@@ -14,6 +14,7 @@
 - [x] User-approved database-backed limits: five checkout attempts per ten minutes; 45 confirmation checks per five minutes to accommodate the required two-minute polling flow. Concrete database limit boundary verified; no IP/device limit claimed.
 
 ## Channel Pay-Per-View — Phase 1
+- [ ] Admin/CMS can fully manage pay-per-view events: create and edit events, set prices and ticket-sales windows, approve or reject channel submissions, toggle protected delivery and allowed countries, cancel or refund, and verify every action from the Admin dashboard across desktop, tablet and mobile.
 - [x] Implement persisted Squad checkout, verified buyer return/signed webhook confirmation, atomic single-receipt settlement and renewable protected PPV viewer delivery; 32 tests pass and authenticated missing-order/closed-sales/forged-webhook checks pass.
 - [ ] Complete real payment → protected playback → refund acceptance; blocked by missing Squad sandbox credentials, approved event and protected video asset. Live sales remain locked.
 - [x] Add server-side buyer/payment/refund gates and fresh Squad verification before issuing short-lived protected playback credentials; no public-source or admin bypass.
