@@ -16,6 +16,8 @@ import { PpvCms } from "@/components/admin/ppv-cms";
 import { NotificationsCms } from "@/components/admin/notifications-cms";
 import { HeroRequestsCms } from "@/components/admin/hero-requests-cms";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { listAdminUsers, updateAdminUser, setUserSuspended, adminDeleteUser } from "@/lib/admin-users.functions";
 import { defaultNav, defaultHero, defaultFooter, defaultBottomNav } from "@/lib/homepage-defaults";
 import { bottomNavIconComponents, bottomNavIcons } from "@/lib/bottom-nav-icons";
 import { SERVICE_CATALOG, fetchChannelServices, saveChannelServices, type ServiceKey } from "@/lib/channel-services";
@@ -751,33 +753,24 @@ function CollectionsCms() {
 }
 
 // ---------- Users CMS ----------
-type UserRow = {
-  id: string;
-  display_name: string | null;
-  handle: string | null;
-  avatar_url: string | null;
-  created_at: string;
-  roles: string[];
-};
+type UserRow = Awaited<ReturnType<typeof listAdminUsers>>[number];
 
 function UsersCms() {
+  const { user } = useAuth();
   const [rows, setRows] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
+  const [editing, setEditing] = useState<UserRow | null>(null);
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const [confirmText, setConfirmText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const listFn = useServerFn(listAdminUsers);
+  const updateFn = useServerFn(updateAdminUser);
+  const suspendFn = useServerFn(setUserSuspended);
+  const deleteFn = useServerFn(adminDeleteUser);
 
   async function refresh() {
-    setLoading(true);
-    const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("id, display_name, handle, avatar_url, created_at").order("created_at", { ascending: false }),
-      supabase.from("user_roles").select("user_id, role"),
-    ]);
-    const roleMap = new Map<string, string[]>();
-    for (const r of roles ?? []) {
-      const arr = roleMap.get(r.user_id) ?? [];
-      arr.push(r.role);
-      roleMap.set(r.user_id, arr);
-    }
-    setRows((profiles ?? []).map((p) => ({ ...p, roles: roleMap.get(p.id) ?? [] })));
+    try { setRows(await listFn()); } catch { toast.error("Couldn't load users."); }
     setLoading(false);
   }
 
@@ -795,21 +788,50 @@ function UsersCms() {
     refresh();
   }
 
-  const filtered = useMemo(
-    () => rows.filter((r) => !filter || (r.display_name ?? "").toLowerCase().includes(filter.toLowerCase()) || (r.handle ?? "").toLowerCase().includes(filter.toLowerCase())),
-    [rows, filter]
-  );
+  async function toggleSuspend(r: UserRow) {
+    const res = await suspendFn({ data: { userId: r.id, suspended: !r.suspended } });
+    if (!res.ok) return toast.error(res.message);
+    toast.success(r.suspended ? "Access restored" : "User removed from the platform");
+    refresh();
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    setBusy(true);
+    try {
+      const res = await updateFn({ data: { userId: editing.id, displayName: editing.display_name ?? "", handle: editing.handle ?? "" } });
+      if (!res.ok) { toast.error(res.message); return; }
+      toast.success("User updated"); setEditing(null); refresh();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save changes."); }
+    finally { setBusy(false); }
+  }
+
+  async function confirmDelete() {
+    if (!deleting || confirmText !== "DELETE") return;
+    setBusy(true);
+    try {
+      const res = await deleteFn({ data: { userId: deleting.id, confirm: "DELETE" } });
+      if (!res.ok) { toast.error(res.message); return; }
+      toast.success("User deleted"); setDeleting(null); setConfirmText(""); refresh();
+    } catch { toast.error("Couldn't delete this user."); }
+    finally { setBusy(false); }
+  }
+
+  const filtered = useMemo(() => {
+    const q = filter.toLowerCase();
+    return rows.filter((r) => !q || [r.display_name, r.handle, r.email].some((v) => (v ?? "").toLowerCase().includes(q)));
+  }, [rows, filter]);
 
   if (loading) return <BrandLoader variant="section" label="Loading" />;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
+      <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold">Users & Roles</h2>
-          <p className="text-xs text-[color:var(--muted-foreground)]">Every account is a Viewer by default. Grant Creator or Admin as needed.</p>
+          <p className="text-xs text-[color:var(--muted-foreground)]">Edit profiles, grant roles, remove access or permanently delete accounts.</p>
         </div>
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search users…" className={`${inputClass} max-w-xs`} />
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name, handle or email…" className={`${inputClass} sm:max-w-xs`} />
       </div>
 
       <Panel>
@@ -819,33 +841,77 @@ function UsersCms() {
               <tr className="border-b border-border">
                 <th className="pb-3 pr-4">User</th>
                 <th className="pb-3 pr-4">Joined</th>
+                <th className="pb-3 pr-4">Status</th>
                 <th className="pb-3 pr-4">Creator</th>
                 <th className="pb-3 pr-4">Admin</th>
+                <th className="pb-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => (
+              {filtered.map((r) => {
+                const self = r.id === user?.id;
+                return (
                 <tr key={r.id} className="border-b border-border/60 last:border-0">
-                  <td className="py-3 pr-4">
-                    <div className="font-medium">{r.display_name ?? "—"}</div>
-                    <div className="text-xs text-[color:var(--muted-foreground)]">{r.handle ?? r.id.slice(0, 8)}</div>
+                  <td className="py-3 pr-4 min-w-[180px]">
+                    <div className="font-medium">{r.display_name ?? "—"}{self && <span className="ml-2 text-xs text-[color:var(--muted-foreground)]">(you)</span>}</div>
+                    <div className="text-xs text-[color:var(--muted-foreground)]" data-allow-copy>{r.email ?? r.handle ?? r.id.slice(0, 8)}</div>
                   </td>
-                  <td className="py-3 pr-4 text-[color:var(--muted-foreground)]">{new Date(r.created_at).toLocaleDateString()}</td>
+                  <td className="py-3 pr-4 text-[color:var(--muted-foreground)] whitespace-nowrap">{new Date(r.created_at).toLocaleDateString()}</td>
                   <td className="py-3 pr-4">
-                    <input type="checkbox" checked={r.roles.includes("creator")} onChange={(e) => toggleRole(r.id, "creator", e.target.checked)} className="size-4 accent-primary" />
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${r.suspended ? "bg-destructive/15 text-destructive" : "bg-elevated"}`}>{r.suspended ? "Removed" : "Active"}</span>
                   </td>
                   <td className="py-3 pr-4">
-                    <input type="checkbox" checked={r.roles.includes("admin")} onChange={(e) => toggleRole(r.id, "admin", e.target.checked)} className="size-4 accent-primary" />
+                    <input type="checkbox" aria-label="Creator" checked={r.roles.includes("creator")} onChange={(e) => toggleRole(r.id, "creator", e.target.checked)} className="size-4 accent-primary" />
+                  </td>
+                  <td className="py-3 pr-4">
+                    <input type="checkbox" aria-label="Admin" checked={r.roles.includes("admin")} disabled={self} onChange={(e) => toggleRole(r.id, "admin", e.target.checked)} className="size-4 accent-primary" />
+                  </td>
+                  <td className="py-3">
+                    <div className="flex justify-end gap-1.5">
+                      <button onClick={() => setEditing({ ...r })} aria-label="Edit user" title="Edit" className="size-8 grid place-items-center rounded-md bg-elevated hover:bg-elevated/70"><Pencil className="size-4" /></button>
+                      <button onClick={() => toggleSuspend(r)} disabled={self} aria-label={r.suspended ? "Restore access" : "Remove access"} title={r.suspended ? "Restore access" : "Remove access"} className="size-8 grid place-items-center rounded-md bg-elevated hover:bg-elevated/70 disabled:opacity-40">{r.suspended ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}</button>
+                      <button onClick={() => { setDeleting(r); setConfirmText(""); }} disabled={self} aria-label="Delete user" title="Delete" className="size-8 grid place-items-center rounded-md bg-destructive/15 text-destructive hover:bg-destructive/25 disabled:opacity-40"><Trash2 className="size-4" /></button>
+                    </div>
                   </td>
                 </tr>
-              ))}
+              );})}
               {filtered.length === 0 && (
-                <tr><td colSpan={4} className="py-8 text-center text-sm text-[color:var(--muted-foreground)]">No users match.</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center text-sm text-[color:var(--muted-foreground)]">No users match.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </Panel>
+
+      {editing && (
+        <ModalShell title="Edit user" onClose={() => setEditing(null)} onSave={saveEdit}>
+          <div className="grid gap-4">
+            <label className="grid gap-1 text-sm">Display name
+              <input value={editing.display_name ?? ""} onChange={(e) => setEditing({ ...editing, display_name: e.target.value })} className={inputClass} />
+            </label>
+            <label className="grid gap-1 text-sm">Handle
+              <input value={editing.handle ?? ""} onChange={(e) => setEditing({ ...editing, handle: e.target.value })} className={inputClass} />
+            </label>
+            <p className="text-xs text-[color:var(--muted-foreground)]">Email: {editing.email ?? "—"}</p>
+          </div>
+        </ModalShell>
+      )}
+
+      {deleting && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setDeleting(null)}>
+          <div role="dialog" aria-label="Delete user" className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-semibold">Delete {deleting.display_name ?? deleting.email ?? "user"}?</h3>
+            <p className="text-sm text-[color:var(--muted-foreground)]">This permanently deletes the account, profile, follows, roles and notifications. It cannot be undone. To block sign-in but keep data, use Remove access instead.</p>
+            <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="Type DELETE to confirm" aria-label="Type DELETE to confirm" className={inputClass} />
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setDeleting(null)} className="h-9 px-4 rounded-md bg-elevated text-sm">Cancel</button>
+              <button onClick={confirmDelete} disabled={confirmText !== "DELETE" || busy} className="h-9 px-4 rounded-md bg-destructive text-destructive-foreground font-semibold text-sm inline-flex items-center gap-2 disabled:opacity-50">
+                {busy && <Loader2 className="size-4 animate-spin" />} Delete user
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
