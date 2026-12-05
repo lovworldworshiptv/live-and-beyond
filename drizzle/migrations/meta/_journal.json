@@ -211,6 +211,13 @@
       "when": 1796490123604,
       "tag": "0029_harden_creator_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796491166257,
+      "tag": "0030_creator_application_on_signup",
+      "breakpoints": true
     }
   ]
 }

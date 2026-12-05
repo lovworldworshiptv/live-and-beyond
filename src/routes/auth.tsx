@@ -90,16 +90,6 @@ function AuthPage() {
     } catch { /* non-blocking */ }
   }
 
-  async function submitCreatorApplication(userId: string) {
-    const { error } = await supabase.from("creator_applications").insert({
-      user_id: userId,
-      channel_name: application.channel_name.trim(),
-      category: application.category,
-      description: application.description.trim(),
-    });
-    if (error) throw error;
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (mode === "signup" && password.length < 12) {
@@ -119,7 +109,14 @@ function AuthPage() {
       if (mode === "signup") {
         const name = displayName.trim();
         const handle = "@" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        const meta = { display_name: name, handle };
+        const meta: Record<string, unknown> = { display_name: name, handle };
+        if (accountType === "creator") {
+          meta.creator_application = {
+            channel_name: application.channel_name.trim(),
+            category: application.category,
+            description: application.description.trim(),
+          };
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -132,12 +129,6 @@ function AuthPage() {
         if (data.user) {
           await recordLogin(data.user.id, true);
           if (accountType === "creator") {
-            try {
-              await submitCreatorApplication(data.user.id);
-            } catch (err) {
-              const msg = err instanceof Error ? err.message : "Could not submit creator application";
-              toast.error(msg);
-            }
             setPendingModal(true);
             return;
           }
