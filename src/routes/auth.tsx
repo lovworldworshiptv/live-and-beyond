@@ -10,6 +10,8 @@ import logoIcon from "@/assets/lettflix-icon.png.asset.json";
 import kingschatLogo from "@/assets/kingschat-logo.svg.asset.json";
 import authCinema from "@/assets/auth-cinema.jpg";
 import { Button } from "@/components/ui/button";
+import { CreatorApplicationFields, useCreatorApplicationDraft } from "@/components/creator/creator-application-form";
+import { validateCreatorApplication } from "@/lib/creator-application";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
@@ -46,6 +48,7 @@ function AuthPage() {
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingModal, setPendingModal] = useState(false);
+  const [application, setApplication] = useCreatorApplicationDraft();
 
   const {
     startLogin: startKingsChat,
@@ -90,6 +93,9 @@ function AuthPage() {
   async function submitCreatorApplication(userId: string) {
     const { error } = await supabase.from("creator_applications").insert({
       user_id: userId,
+      channel_name: application.channel_name.trim(),
+      category: application.category,
+      description: application.description.trim(),
     });
     if (error) throw error;
   }
@@ -103,6 +109,10 @@ function AuthPage() {
     if (mode === "signup" && !displayName.trim()) {
       toast.error("Display name is required");
       return;
+    }
+    if (mode === "signup" && accountType === "creator") {
+      const problem = validateCreatorApplication(application);
+      if (problem) { toast.error(problem); return; }
     }
     setBusy(true);
     try {
@@ -315,6 +325,12 @@ function AuthPage() {
             </div>
             </div>
 
+            {isCreatorSignup && (
+              <fieldset className="space-y-4 rounded-xl border border-border p-4">
+                <legend className="px-1 text-sm font-semibold">Your channel</legend>
+                <CreatorApplicationFields value={application} onChange={setApplication} />
+              </fieldset>
+            )}
             <Button
               type="submit"
               disabled={busy}

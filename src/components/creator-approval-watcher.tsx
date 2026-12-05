@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Sparkles } from "lucide-react";
 
 export function CreatorApprovalWatcher() {
-  const { user } = useAuth();
+  const { user, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [app, setApp] = useState<{ id: string; channel_name: string } | null>(null);
 
@@ -34,6 +34,7 @@ export function CreatorApprovalWatcher() {
       .from("creator_applications")
       .update({ onboarded_at: new Date().toISOString() })
       .eq("id", app.id);
+    await refreshRoles();
     setApp(null);
     if (typeof window !== "undefined") sessionStorage.setItem("lettflix.completeChannel", "1");
     navigate({ to: "/studio" });

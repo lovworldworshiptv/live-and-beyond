@@ -12,6 +12,7 @@ interface AuthCtx {
   isCreator: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
+  refreshRoles: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthCtx | null>(null);
@@ -61,6 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { disposed = true; generation++; sub.subscription.unsubscribe(); };
   }, []);
 
+  async function refreshRoles() {
+    if (!user) return;
+    const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+    if (!error) setRoles((data ?? []).map(r => r.role as Role));
+  }
+
   async function signOut() {
     await supabase.auth.signOut();
   }
@@ -75,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isCreator: roles.includes("creator") || roles.includes("admin"),
         loading,
         signOut,
+        refreshRoles,
       }}
     >
       {children}

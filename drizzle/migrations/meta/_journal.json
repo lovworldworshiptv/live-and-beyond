@@ -204,6 +204,13 @@
       "when": 1795020575049,
       "tag": "0028_open_live_ppv_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796490123604,
+      "tag": "0029_harden_creator_applications",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Radio, Tv, Mic2, Film, Video,
-  ShieldOff, Pencil, Sparkles, ExternalLink, Settings, Check, ArrowRight, RefreshCw,
+  Pencil, Sparkles, ExternalLink, Settings, Check, ArrowRight, RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { HeroRequestPanel } from "@/components/studio/hero-request-panel";
 import { PpvPanel } from "@/components/studio/ppv-panel";
 import { BrandLoader } from "@/components/brand-loader";
+import { CreatorApplicationStatus } from "@/components/creator/creator-application-status";
 import { TeamPanel } from "@/components/studio/team-panel";
 import {
   SERVICE_CATALOG, fetchChannelServices, saveChannelServices, type ServiceKey,
@@ -193,16 +194,7 @@ function StudioPage() {
       <div className="min-h-screen flex flex-col">
         <SiteHeader />
         <main className="flex-1 grid place-items-center px-6">
-          <div className="max-w-md text-center py-24">
-            <ShieldOff className="size-12 text-primary mx-auto mb-4" />
-            <h1 className="text-2xl font-bold">Creator access required</h1>
-            <p className="text-sm text-[color:var(--muted-foreground)] mt-2">
-              Creator Studio is available to approved creators and administrators.
-            </p>
-            <Link to="/" className="mt-6 inline-flex h-10 px-5 items-center rounded-md bg-primary text-primary-foreground font-semibold text-sm">
-              Back to Home
-            </Link>
-          </div>
+          <CreatorApplicationStatus />
         </main>
         <SiteFooter />
       </div>
