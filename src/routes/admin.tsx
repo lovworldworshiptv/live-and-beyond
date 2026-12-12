@@ -1421,7 +1421,7 @@ function SponsorsCms() {
             <Field label="Sponsor name"><input className={inputClass} value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
             <Field label="Priority (higher shows first)"><input type="number" className={inputClass} value={editing.priority ?? 0} onChange={(e) => setEditing({ ...editing, priority: Number(e.target.value) })} /></Field>
             <Field label="Headline"><input className={inputClass} value={editing.headline ?? ""} onChange={(e) => setEditing({ ...editing, headline: e.target.value })} /></Field>
-            <Field label="Image URL"><input className={inputClass} value={editing.image_url ?? ""} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} /></Field>
+            <Field label="Image URL"><MediaPicker value={editing.image_url ?? null} onChange={(url) => setEditing({ ...editing, image_url: url })} folder="sponsors" /></Field>
             <Field label="CTA label"><input className={inputClass} value={editing.cta_label ?? ""} onChange={(e) => setEditing({ ...editing, cta_label: e.target.value })} /></Field>
             <Field label="CTA URL"><input className={inputClass} value={editing.cta_url ?? ""} onChange={(e) => setEditing({ ...editing, cta_url: e.target.value })} /></Field>
           </div>

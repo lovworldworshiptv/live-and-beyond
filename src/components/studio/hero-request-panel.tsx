@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MediaPicker } from "@/components/media-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { HERO_REQUEST_KINDS, type HeroRequest, type HeroRequestKind } from "@/lib/hero-requests";
 
@@ -15,6 +16,7 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
   const [titles, setTitles] = useState<TitleOpt[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [kind, setKind] = useState<HeroRequestKind>("movie");
   const [slug, setSlug] = useState("");
   const [title, setTitle] = useState("");
@@ -92,8 +94,8 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
         )}
         <label className="text-sm grid gap-1 sm:col-span-2">Banner title<Input value={title} maxLength={160} onChange={e => setTitle(e.target.value)} /></label>
         <label className="text-sm grid gap-1 sm:col-span-2">Short description<Textarea value={description} maxLength={600} onChange={e => setDescription(e.target.value)} /></label>
-        <label className="text-sm grid gap-1 sm:col-span-2">Banner image link (wide image)<Input value={imageUrl} placeholder="https://…" onChange={e => setImageUrl(e.target.value)} /></label>
-        <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy && <Loader2 className="size-4 animate-spin" />} Send request</Button></div>
+        <div className="text-sm grid gap-1 sm:col-span-2"><span>Banner image (wide image) — upload or paste a link</span><MediaPicker value={imageUrl} onChange={u => setImageUrl(u ?? "")} folder={`spotlight/${channelId}`} label="Banner image" previewAspect="video" onUploadingChange={setUploading} /></div>
+        <div className="sm:col-span-2"><Button type="submit" disabled={busy || uploading}>{busy && <Loader2 className="size-4 animate-spin" />} Send request</Button></div>
       </form>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Your requests</h3>
