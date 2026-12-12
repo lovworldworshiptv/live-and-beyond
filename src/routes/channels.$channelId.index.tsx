@@ -504,7 +504,7 @@ function ChannelPage() {
 
       {/* META + ACTIONS */}
       <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
-        <div>
+        <div className="min-w-0">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>a]:min-w-0 [&>a]:justify-center [&>button]:min-w-0 [&>button]:px-2 sm:[&>button]:px-5 [&>button]:text-xs sm:[&>button]:text-sm [&>a]:text-xs sm:[&>a]:text-sm">
             {!radioOnHere && <Button
               onClick={startPlayback}
@@ -604,7 +604,7 @@ function ChannelPage() {
           <PpvEvents channelSlug={channelId} />
 
           {/* PROGRAM SCHEDULE */}
-          <div className="mt-10">
+          <div id="schedule" className="mt-10 scroll-mt-24">
             <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
               <Radio className="size-4 text-primary" /> Program Schedule
             </h2>

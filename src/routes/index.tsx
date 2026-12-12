@@ -25,7 +25,7 @@ import { ChannelPlayIndicator } from "@/components/channel-play-indicator";
 
 import { SponsorBanner } from "@/components/sponsor-banner";
 import { useCmsChannels, useCmsTitles, useCmsEvents, useCmsCollections, useCmsSetting } from "@/lib/cms-catalog";
-import { defaultHero, type HeroConfig } from "@/lib/homepage-defaults";
+import { defaultHero, type HeroConfig, type HeroCta } from "@/lib/homepage-defaults";
 import { useProgress } from "@/lib/personal";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -186,7 +186,7 @@ function Index() {
     activeSlide.meta ||
     (linkedTitle ? [linkedTitle.category, linkedTitle.kind, String(linkedTitle.year), linkedTitle.rating].filter(Boolean).join(" · ") : "");
   const hasHeroText = Boolean(activeBadge || activeTitle || activeAccent || activeDesc || activeMeta);
-  const heroCtas = useMemo(() => {
+  const heroCtas = useMemo<HeroCta[]>(() => {
     if (isLegacy) {
       return [hero.primaryCta, hero.secondaryCta, hero.tertiaryCta].filter(
         (c): c is { label: string; to: string } => Boolean(c?.label && c?.to),
@@ -194,10 +194,11 @@ function Index() {
     }
     // Blank CTA fields mean the CTA is turned off for this slide.
     const contentPath = activeSlide.contentId ? `/movies/${activeSlide.contentId}` : "";
-    const list = [activeSlide.primaryCta, activeSlide.secondaryCta, activeSlide.tertiaryCta].map((c) =>
-      c?.label ? { label: c.label, to: c.to || contentPath } : null,
-    );
-    return list.filter((c): c is { label: string; to: string } => Boolean(c?.label && c?.to));
+    return [activeSlide.primaryCta, activeSlide.secondaryCta, activeSlide.tertiaryCta].flatMap((c) => {
+      const to = c?.to || contentPath;
+      if (!c?.label || !to) return [];
+      return [{ label: c.label, to, ...(c.hash ? { hash: c.hash } : {}) }];
+    });
   }, [isLegacy, hero, activeSlide]);
 
 
@@ -271,7 +272,7 @@ function Index() {
                         <Link
                           key={`${cta.to}-${i}`}
                           to={cta.to as never}
-                          hash={heroCtaHash(cta.to) as never}
+                          hash={(cta.hash ?? heroCtaHash(cta.to)) as never}
                           className={
                             i === 0
                               ? "inline-flex shrink-0 items-center justify-center gap-2 px-4 sm:px-6 h-9 sm:h-10 rounded-lg bg-white text-background text-sm font-semibold hover:bg-white/90 transition"

@@ -1,5 +1,10 @@
 # Lettflix Roadmap
 
+## Movie Fest programme and spotlight
+- [x] Moved PRE-LIMA AWARDS WITH PASTOR CHRIS 2026 — 72 HOURS MOVIE FEST from on-demand to the Lettflix Movies schedule: 12 Dec 2026 19:00 through 14 Dec 2026 24:00 West Africa Time; linked its approved banner to the schedule.
+- [x] Admins and creators can request homepage spotlights for published channel programmes, with edit/delete and Admin approval; new-request submit/delete verified at 614px and temporary content removed.
+- [x] Verified programme spotlight navigation, TV billboard and 394/614/1280px layouts with no overflow or runtime errors; seven spotlight regression tests pass.
+
 ## Pay-Per-View discovery and sharing
 - [x] Add separate ticket-sales start and event start, enforce sales timing in availability/order creation; verified authenticated draft save/reload, invalid date rejection and 394/614/1280px layouts. Temporary draft removed; 41 PPV tests pass.
 - [x] Show approved eligible PPV events after Featured On-Demand, before channel Program Schedule, and in a Guide capsule; exact countdowns and account-returning purchase/share QR links, including TV discovery.

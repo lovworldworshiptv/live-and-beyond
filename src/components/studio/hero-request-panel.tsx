@@ -11,16 +11,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { HERO_REQUEST_KINDS, type HeroRequest, type HeroRequestKind } from "@/lib/hero-requests";
 
 type TitleOpt = { slug: string; title: string; kind: string; backdrop_url: string | null; poster_url: string | null; synopsis: string | null };
+type ProgrammeOpt = { id: string; program_title: string; description: string | null; starts_at: string; ends_at: string };
 const STATUS: Record<HeroRequest["status"], string> = { pending: "Awaiting review", approved: "Approved — on the homepage", rejected: "Not approved" };
 
 export function HeroRequestPanel({ channelId }: { channelId: string }) {
   const [rows, setRows] = useState<HeroRequest[]>([]);
   const [titles, setTitles] = useState<TitleOpt[]>([]);
+  const [programmes, setProgrammes] = useState<ProgrammeOpt[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [kind, setKind] = useState<HeroRequestKind>("movie");
   const [slug, setSlug] = useState("");
+  const [programmeId, setProgrammeId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -30,12 +33,14 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: req }, { data: t }] = await Promise.all([
+    const [{ data: req }, { data: t }, { data: p }] = await Promise.all([
       supabase.from("hero_requests").select("*").eq("channel_id", channelId).order("created_at", { ascending: false }),
       supabase.from("cms_titles").select("slug,title,kind,backdrop_url,poster_url,synopsis").eq("channel_id", channelId).eq("is_published", true).is("deleted_at", null).order("title"),
+      supabase.from("cms_schedule").select("id,program_title,description,starts_at,ends_at").eq("channel_id", channelId).eq("is_published", true).is("deleted_at", null).gt("ends_at", new Date().toISOString()).order("starts_at"),
     ]);
     setRows((req ?? []) as HeroRequest[]);
     setTitles((t ?? []) as TitleOpt[]);
+    setProgrammes((p ?? []) as ProgrammeOpt[]);
     setLoading(false);
   }, [channelId]);
   useEffect(() => { void load(); }, [load]);
@@ -46,15 +51,29 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
     if (t) { setTitle(t.title); setDescription(t.synopsis ?? ""); setImageUrl(t.backdrop_url ?? t.poster_url ?? ""); }
   };
 
+  const pickProgramme = (id: string) => {
+    setProgrammeId(id);
+    const p = programmes.find(x => x.id === id);
+    if (p) {
+      setTitle(p.program_title);
+      setDescription(p.description ?? "");
+      const d = new Date(p.starts_at);
+      setStartsAt(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return toast.error("Add a title");
-    if (kind !== "upcoming" && !slug) return toast.error("Choose the published title to feature");
+    if (kind === "programme" && !programmeId) return toast.error("Choose the published programme to feature");
+    if (kind !== "upcoming" && kind !== "programme" && !slug) return toast.error("Choose the published title to feature");
     if (kind === "upcoming" && !startsAt) return toast.error("Add when the show starts");
     setBusy(true);
     const fields = {
       content_kind: kind, title: title.trim(),
-      description: description.trim() || null, content_slug: kind === "upcoming" ? null : slug,
+      description: description.trim() || null,
+      content_slug: kind === "upcoming" || kind === "programme" ? null : slug,
+      programme_id: kind === "programme" ? programmeId : null,
       image_url: imageUrl.trim() || null, starts_at: startsAt ? new Date(startsAt).toISOString() : null,
     };
     let error;
@@ -71,9 +90,9 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
     void load();
   };
 
-  const resetForm = () => { setEditingId(null); setKind("movie"); setSlug(""); setTitle(""); setDescription(""); setImageUrl(""); setStartsAt(""); };
+  const resetForm = () => { setEditingId(null); setKind("movie"); setSlug(""); setProgrammeId(""); setTitle(""); setDescription(""); setImageUrl(""); setStartsAt(""); };
   const startEdit = (r: HeroRequest) => {
-    setEditingId(r.id); setKind(r.content_kind); setSlug(r.content_slug ?? ""); setTitle(r.title);
+    setEditingId(r.id); setKind(r.content_kind); setSlug(r.content_slug ?? ""); setProgrammeId(r.programme_id ?? ""); setTitle(r.title);
     setDescription(r.description ?? ""); setImageUrl(r.image_url ?? "");
     if (r.starts_at) { const d = new Date(r.starts_at); setStartsAt(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)); } else setStartsAt("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -94,17 +113,25 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
     <section className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold flex items-center gap-2"><Sparkles className="size-5 text-accent" /> Homepage spotlight</h2>
-        <p className="text-sm text-muted-foreground">Apply to feature a movie, series, show, podcast or upcoming show on the Lettflix homepage banner. The Lettflix team reviews every request.</p>
+        <p className="text-sm text-muted-foreground">Apply to feature a movie, series, show, podcast, scheduled programme or upcoming show on the Lettflix homepage banner. The Lettflix team reviews every request.</p>
       </div>
       <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
         <label className="text-sm grid gap-1">What to feature
-          <select className={field} value={kind} onChange={e => { setKind(e.target.value as HeroRequestKind); setSlug(""); }}>
+          <select className={field} value={kind} onChange={e => { setKind(e.target.value as HeroRequestKind); setSlug(""); setProgrammeId(""); }}>
             {HERO_REQUEST_KINDS.filter(k => k.value !== "ppv").map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
         </label>
         {kind === "upcoming" ? (
           <label className="text-sm grid gap-1">Starts
             <Input type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} />
+          </label>
+        ) : kind === "programme" ? (
+          <label className="text-sm grid gap-1">Published programme
+            <select className={field} value={programmeId} onChange={e => pickProgramme(e.target.value)}>
+              <option value="">{programmes.length ? "Choose…" : "No current or upcoming published programmes yet"}</option>
+              {programmes.map(p => <option key={p.id} value={p.id}>{p.program_title} — {new Date(p.starts_at).toLocaleString()}</option>)}
+            </select>
+            <span className="text-xs text-muted-foreground">Only programmes already published on this channel’s schedule can be spotlighted.</span>
           </label>
         ) : (
           <label className="text-sm grid gap-1">Published title

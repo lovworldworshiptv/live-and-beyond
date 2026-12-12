@@ -254,8 +254,9 @@
           channels: res[0].map(mapChannel), titles: res[1].map(mapTitle),
           radio: res[2] ? mapRadio(res[2]) : [], rankings: res[3] || [], schedule: res[4] || [],
           features: settings.features || {}, ppvEvents: res[6] || [],
-          // Homepage banner slides linked to a title (admin-set, or approved channel spotlight requests).
-          heroSlugs: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.contentId; }).map(function (x) { return x.contentId; })
+          // Homepage banner slides linked to a title or a scheduled channel programme.
+          heroSlugs: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.contentId; }).map(function (x) { return x.contentId; }),
+          heroProgrammes: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.programmeId && x.primaryCta && /^\/channels\/[^/?#]+/.test(x.primaryCta.to || ""); })
         };
         Catalog.syncedAt = Date.now();
         store.set(CATALOG_KEY, { at: Catalog.syncedAt, data: Catalog.data });

@@ -124,10 +124,16 @@
   function home(go) {
     var d = data(), films = d.titles.filter(function (t) { return !t.isAudio; });
     var featured = d.titles.filter(function (t) { return t.featured && !t.isAudio; });
-    // Billboard follows the website's homepage banner first (title-linked slides), then featured, then newest.
+    // Billboard follows the website's programme and title banners, then featured and newest titles.
+    var bannerP = (d.heroProgrammes || []).map(function (slide) {
+      var match = /^\/channels\/([^/?#]+)/.exec(slide.primaryCta.to || ""), c = match && Catalog.channel(match[1]);
+      if (!c) return null;
+      var programme = Object.assign({}, c, { name: slide.title || c.name, banner: slide.imageUrl || c.banner, description: slide.description || c.description });
+      return UI.channelCard(programme, go.openChannel);
+    }).filter(Boolean)[0];
     var bannerT = (d.heroSlugs || []).map(function (slug) { return Catalog.title(slug); }).filter(function (t) { return t && !t.isAudio; })[0];
     var heroT = bannerT || featured[0] || films.slice().sort(byNewest)[0];
-    var hero = heroT ? UI.titleCard(heroT, go.openTitle) : null;
+    var hero = bannerP || (heroT ? UI.titleCard(heroT, go.openTitle) : null);
     var newest = films.slice().sort(byNewest).slice(0, 12);
     var topYear = newest.length ? newest[0].createdAt : null;
     var rows = [

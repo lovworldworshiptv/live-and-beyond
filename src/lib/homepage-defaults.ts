@@ -4,7 +4,7 @@ export type NavConfig = { items: NavItem[] };
 export type BottomNavItem = { label: string; to: string; icon: string };
 export type BottomNavConfig = { items: BottomNavItem[] };
 
-export type HeroCta = { label: string; to: string };
+export type HeroCta = { label: string; to: string; hash?: string };
 export type HeroStat = { k: string; v: string };
 export type HeroSlide = {
   /** When false, the slide is hidden from the homepage carousel. Defaults to visible. */
@@ -19,6 +19,7 @@ export type HeroSlide = {
   meta?: string;
   /** Slug of the linked on-demand title — powers Watch Now / More Info. */
   contentId?: string;
+  programmeId?: string;
   ppvEventId?: string;
   primaryCta?: HeroCta;
   secondaryCta?: HeroCta;

@@ -11,12 +11,12 @@ import { addSlideToHero, heroSlideFromRequest, HERO_REQUEST_KINDS, type HeroRequ
 
 export function HeroRequestsCms({ onApproved }: { onApproved?: () => void }) {
   const reviewPpv = useServerFn(reviewPpvSpotlight);
-  const [rows, setRows] = useState<(HeroRequest & { cms_channels: { name: string } | null })[]>([]);
+  const [rows, setRows] = useState<(HeroRequest & { cms_channels: { name: string; slug: string } | null })[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from("hero_requests").select("*, cms_channels(name)").eq("status", "pending").order("created_at");
+    const { data } = await supabase.from("hero_requests").select("*, cms_channels(name,slug)").eq("status", "pending").order("created_at");
     setRows((data ?? []) as never);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -34,7 +34,7 @@ export function HeroRequestsCms({ onApproved }: { onApproved?: () => void }) {
       if (approve) {
         const { data } = await supabase.from("cms_settings").select("value").eq("key", "hero").maybeSingle();
         const hero = { ...defaultHero, ...((data?.value as HeroConfig | null) ?? {}) };
-        const next = addSlideToHero(hero, heroSlideFromRequest(r, r.cms_channels?.name ?? "Lettflix"));
+        const next = addSlideToHero(hero, heroSlideFromRequest(r, r.cms_channels?.name ?? "Lettflix", r.cms_channels?.slug ?? ""));
         const { error } = await supabase.from("cms_settings").upsert({ key: "hero", value: next as never });
         if (error) throw error;
       }

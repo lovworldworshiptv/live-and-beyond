@@ -854,6 +854,7 @@ export type Database = {
           id: string
           image_url: string | null
           ppv_event_id: string | null
+          programme_id: string | null
           requested_by: string
           reviewed_at: string | null
           reviewed_by: string | null
@@ -873,6 +874,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           ppv_event_id?: string | null
+          programme_id?: string | null
           requested_by: string
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -891,6 +893,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           ppv_event_id?: string | null
+          programme_id?: string | null
           requested_by?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -912,6 +915,13 @@ export type Database = {
             columns: ["ppv_event_id"]
             isOneToOne: false
             referencedRelation: "ppv_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hero_requests_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "cms_schedule"
             referencedColumns: ["id"]
           },
         ]
