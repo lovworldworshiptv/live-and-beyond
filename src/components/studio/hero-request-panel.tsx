@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Sparkles, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,8 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [startsAt, setStartsAt] = useState("");
+  const { isAdmin } = useAuth();
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -48,22 +52,40 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
     if (kind !== "upcoming" && !slug) return toast.error("Choose the published title to feature");
     if (kind === "upcoming" && !startsAt) return toast.error("Add when the show starts");
     setBusy(true);
-    const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("hero_requests").insert({
-      channel_id: channelId, requested_by: u.user!.id, content_kind: kind, title: title.trim(),
+    const fields = {
+      content_kind: kind, title: title.trim(),
       description: description.trim() || null, content_slug: kind === "upcoming" ? null : slug,
       image_url: imageUrl.trim() || null, starts_at: startsAt ? new Date(startsAt).toISOString() : null,
-    });
+    };
+    let error;
+    if (editingId) {
+      ({ error } = await supabase.from("hero_requests").update(isAdmin ? fields : { ...fields, status: "pending" }).eq("id", editingId));
+    } else {
+      const { data: u } = await supabase.auth.getUser();
+      ({ error } = await supabase.from("hero_requests").insert({ ...fields, channel_id: channelId, requested_by: u.user!.id }));
+    }
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Request sent to the Lettflix team");
-    setSlug(""); setTitle(""); setDescription(""); setImageUrl(""); setStartsAt("");
+    toast.success(editingId ? "Request updated and sent for review" : "Request sent to the Lettflix team");
+    resetForm();
     void load();
   };
 
+  const resetForm = () => { setEditingId(null); setKind("movie"); setSlug(""); setTitle(""); setDescription(""); setImageUrl(""); setStartsAt(""); };
+  const startEdit = (r: HeroRequest) => {
+    setEditingId(r.id); setKind(r.content_kind); setSlug(r.content_slug ?? ""); setTitle(r.title);
+    setDescription(r.description ?? ""); setImageUrl(r.image_url ?? "");
+    if (r.starts_at) { const d = new Date(r.starts_at); setStartsAt(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)); } else setStartsAt("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const kindTitles = titles.filter(t => t.kind === kind || (kind === "show" && !["movie","series","podcast","music"].includes(t.kind)));
+
   const withdraw = async (id: string) => {
+    if (!window.confirm("Delete this spotlight request?")) return;
     const { error } = await supabase.from("hero_requests").delete().eq("id", id);
     if (error) return toast.error(error.message);
+    if (editingId === id) resetForm();
+    toast.success("Request deleted");
     void load();
   };
 
@@ -76,7 +98,7 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
       </div>
       <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
         <label className="text-sm grid gap-1">What to feature
-          <select className={field} value={kind} onChange={e => setKind(e.target.value as HeroRequestKind)}>
+          <select className={field} value={kind} onChange={e => { setKind(e.target.value as HeroRequestKind); setSlug(""); }}>
             {HERO_REQUEST_KINDS.filter(k => k.value !== "ppv").map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
         </label>
@@ -87,15 +109,17 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
         ) : (
           <label className="text-sm grid gap-1">Published title
             <select className={field} value={slug} onChange={e => pickTitle(e.target.value)}>
-              <option value="">{titles.length ? "Choose…" : "No published titles yet"}</option>
-              {titles.map(t => <option key={t.slug} value={t.slug}>{t.title}</option>)}
+              <option value="">{kindTitles.length ? "Choose…" : "No published titles of this type yet"}</option>
+              {kindTitles.map(t => <option key={t.slug} value={t.slug}>{t.title}</option>)}
             </select>
+            <Link to="/studio" search={(prev) => ({ ...prev, section: "content" })} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="size-3" /> Add a new title in Library</Link>
           </label>
         )}
         <label className="text-sm grid gap-1 sm:col-span-2">Banner title<Input value={title} maxLength={160} onChange={e => setTitle(e.target.value)} /></label>
         <label className="text-sm grid gap-1 sm:col-span-2">Short description<Textarea value={description} maxLength={600} onChange={e => setDescription(e.target.value)} /></label>
         <div className="text-sm grid gap-1 sm:col-span-2"><span>Banner image (wide image) — upload or paste a link</span><MediaPicker value={imageUrl} onChange={u => setImageUrl(u ?? "")} folder={`spotlight/${channelId}`} label="Banner image" previewAspect="video" onUploadingChange={setUploading} /></div>
-        <div className="sm:col-span-2"><Button type="submit" disabled={busy || uploading}>{busy && <Loader2 className="size-4 animate-spin" />} Send request</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" disabled={busy || uploading}>{busy && <Loader2 className="size-4 animate-spin" />} {editingId ? "Save changes" : "Send request"}</Button>
+          {editingId && <Button type="button" variant="ghost" className="ml-2" onClick={resetForm}>Cancel editing</Button>}</div>
       </form>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Your requests</h3>
@@ -107,7 +131,8 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
               <p className="text-xs text-muted-foreground">{r.ppv_event_id ? "Pay-Per-View event" : HERO_REQUEST_KINDS.find(k => k.value === r.content_kind)?.label} · {STATUS[r.status]}</p>
               {r.admin_note && <p className="text-xs mt-1">Note: {r.admin_note}</p>}
             </div>
-            {r.status === "pending" && <Button size="icon" variant="ghost" aria-label="Withdraw request" onClick={() => withdraw(r.id)}><Trash2 className="size-4" /></Button>}
+            {(isAdmin || r.status !== "approved") && !r.ppv_event_id && <Button size="icon" variant="ghost" aria-label={`Edit ${r.title}`} onClick={() => startEdit(r)}><Pencil className="size-4" /></Button>}
+            {(isAdmin || r.status !== "approved") && <Button size="icon" variant="ghost" aria-label={`Delete ${r.title}`} onClick={() => withdraw(r.id)}><Trash2 className="size-4" /></Button>}
           </div>
         ))}
       </div>
