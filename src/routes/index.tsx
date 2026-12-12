@@ -92,7 +92,11 @@ function Index() {
   const { collections: cmsCollections } = useCmsCollections();
   const { items: progressItems } = useProgress();
 
-  const liveNow = useMemo(() => channels.filter((c) => c.isLive).slice(0, 10), [channels]);
+  const liveNow = useMemo(() => {
+    // Lettflix Movies always leads the Live Right Now row.
+    const live = channels.filter((c) => c.isLive);
+    return [...live.filter((c) => c.id === "lettflix-movies"), ...live.filter((c) => c.id !== "lettflix-movies")].slice(0, 10);
+  }, [channels]);
   const featuredChannels = useMemo(() => {
     const trending = channels.filter((c) => c.trending);
     return (trending.length ? trending : channels).slice(0, 10);
