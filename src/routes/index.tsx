@@ -35,6 +35,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { selectFeaturedOnDemand, selectTrendingOnDemand } from "@/lib/featured-on-demand";
 import { ppvSlideEligible } from "@/lib/ppv";
+import { heroCtaHash } from "@/lib/hero-targets";
 
 import heroImg from "@/assets/hero-broadcast.jpg";
 import ch1 from "@/assets/channel-1.jpg";
@@ -270,6 +271,7 @@ function Index() {
                         <Link
                           key={`${cta.to}-${i}`}
                           to={cta.to as never}
+                          hash={heroCtaHash(cta.to) as never}
                           className={
                             i === 0
                               ? "inline-flex shrink-0 items-center justify-center gap-2 px-4 sm:px-6 h-9 sm:h-10 rounded-lg bg-white text-background text-sm font-semibold hover:bg-white/90 transition"
