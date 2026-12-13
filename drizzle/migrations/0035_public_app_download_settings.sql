@@ -1,0 +1,1 @@
+CREATE POLICY "settings app links public read" ON public.cms_settings FOR SELECT TO anon, authenticated USING (key = 'appLinks');

@@ -8,9 +8,9 @@ Every channel and creator account has a unique share link (also encoded in the s
 ## What the web page does
 1. Opened inside the app (user agent contains `LettflixApp`): shows content, no redirect.
 2. Android browser: immediately fires
-   `intent://open/<type>/<id>#Intent;scheme=lettflix;package=com.lettflix.app;S.browser_fallback_url=<Play Store URL>;end`
+   `intent://open/<type>/<id>#Intent;scheme=lettflix;package=tv.lettflix.app;S.browser_fallback_url=<configured store URL>;end`
    - App installed -> Android opens the app with `lettflix://open/<type>/<id>`.
-   - App missing -> browser goes to the Play Store link.
+   - App missing -> browser goes to the configured store link (Google Play if set, otherwise Loveworld AppStore).
 3. Buttons: Open in app, Google Play, Loveworld AppStore, Continue on web.
 
 Scheme, package ID and store links are editable in Admin -> Audience -> Phone app links (stored in `cms_settings` key `appLinks`).
@@ -22,7 +22,12 @@ Scheme, package ID and store links are editable in Admin -> Audience -> Phone ap
 2. Recommended: Android App Links for `https://lettflix.com/open/*` (`autoVerify`). Then provide the package name and the release SHA-256 signing fingerprint so the website can publish `/.well-known/assetlinks.json`.
 3. Append `LettflixApp` to the WebView / HTTP user agent so the site knows it is inside the app.
 4. Analytics parity: call the same events as the web (`audience_events` via the site's `recordAudienceEvent` server function, kinds `visit`, `click`, `stream`, `share_open`; services `tv`, `radio`, `vod`, `podcast`). Location is filled in server-side.
-5. Make sure the package ID matches the value in Admin (default `com.lettflix.app`).
+5. Make sure the package ID matches the value in Admin. The published Loveworld AppStore listing identifies it as `tv.lettflix.app`; native intent filters still need device verification.
+
+## Visitor downloads
+- The public welcome page, site header/footer and shared-link page expose Get the app.
+- The configured Loveworld AppStore listing is `https://web.lwappstore.com/single/app/lW-APP-Y26-YN4356`. The store asks visitors to log in before downloading.
+- Home-screen web-app installation is presented separately from the native Android download. No offline app-shell worker is added.
 
 ## Notification taps (Android handoff still needs native verification)
 - New website-issued push messages send a local `data.path`, for example `/channels/lettflix-movies#watch`, rather than an absolute website URL.

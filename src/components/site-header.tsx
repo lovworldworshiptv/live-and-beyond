@@ -22,6 +22,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
+import { GetAppButton } from "@/components/get-app-button";
 
 
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
@@ -136,6 +137,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
+          <GetAppButton compact />
           <button
             onClick={() => setSearchOpen(true)}
             className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-3 h-9 rounded-md bg-surface border border-border text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"

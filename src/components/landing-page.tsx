@@ -4,6 +4,7 @@ import { ChevronDown, Play, MonitorPlay, Clapperboard, AudioLines, BookmarkCheck
 import logoIcon from "@/assets/lettflix-icon.png.asset.json";
 import heroBg from "@/assets/landing-hero.png.asset.json";
 import { Button } from "@/components/ui/button";
+import { GetAppButton } from "@/components/get-app-button";
 import liveImage from "@/assets/ecosystem-live.jpg";
 import cinemaImage from "@/assets/ecosystem-cinema.jpg";
 import radioImage from "@/assets/ecosystem-radio.jpg";
@@ -157,6 +158,7 @@ export function LandingPage() {
                 <Link to="/pricing">Explore plans</Link>
               </Button>
             </div>
+            <div className="mt-4 flex justify-center"><GetAppButton /></div>
             <Button variant="ghost" size="icon" aria-label="Explore more about Lettflix" className="mx-auto mt-10 size-11 rounded-full border border-foreground/20 hover:bg-foreground/10 hover:text-foreground" onClick={() => document.getElementById("landing-discover")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" })}>
               <ChevronDown aria-hidden className="size-5" />
             </Button>

@@ -6,6 +6,7 @@ import { resolveSharedTarget } from "@/lib/share-link.functions";
 import { androidIntentUrl, appDeepLink } from "@/lib/app-open";
 import { trackAudience } from "@/lib/audience";
 import { ShareMenu } from "@/components/share-menu";
+import { GetAppButton } from "@/components/get-app-button";
 
 export const Route = createFileRoute("/open/$type/$id")({
   loader: async ({ params }) => {
@@ -78,6 +79,7 @@ function OpenShared() {
 
         <div className="mt-6 grid gap-3">
           {!inApp && <Button size="lg" className="h-12" onClick={openApp}><Smartphone />Open in Lettflix app</Button>}
+          {!inApp && <GetAppButton />}
           {t.appLinks.playStoreUrl && <Button asChild size="lg" variant="outline" className="h-12"><a href={t.appLinks.playStoreUrl} rel="noopener"><Download />Get it on Google Play</a></Button>}
           {t.appLinks.loveworldAppStoreUrl && <Button asChild size="lg" variant="outline" className="h-12"><a href={t.appLinks.loveworldAppStoreUrl} rel="noopener"><Download />Get it on Loveworld AppStore</a></Button>}
           <Button asChild size="lg" variant="ghost" className="h-12"><a href={t.webPath}><Globe />Continue on the web</a></Button>

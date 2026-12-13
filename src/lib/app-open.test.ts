@@ -10,4 +10,10 @@ describe("app open links", () => {
     expect(url).toContain("package=com.lettflix.app");
     expect(url).toContain(`S.browser_fallback_url=${encodeURIComponent(links.playStoreUrl)}`);
   });
+  it("falls back to Loveworld AppStore when it is the configured store", () => {
+    const store = "https://web.lwappstore.com/single/app/lW-APP-Y26-YN4356";
+    const url = androidIntentUrl({ ...links, playStoreUrl: "", loveworldAppStoreUrl: store, androidPackage: "tv.lettflix.app" }, "channel", "lettflix-movies", "https://lettflix.com/channels/lettflix-movies");
+    expect(url).toContain("package=tv.lettflix.app");
+    expect(url).toContain(`S.browser_fallback_url=${encodeURIComponent(store)}`);
+  });
 });

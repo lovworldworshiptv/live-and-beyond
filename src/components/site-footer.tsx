@@ -4,6 +4,7 @@ import { useCmsSetting } from "@/lib/cms-catalog";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { defaultFooter, type FooterConfig } from "@/lib/homepage-defaults";
 import { resolveFooterHref } from "@/lib/navigation";
+import { GetAppButton } from "@/components/get-app-button";
 
 /** Placeholder hrefs ("#", empty) lead nowhere, so they are not rendered. */
 const isRealHref = (href?: string) => !!href && href.trim() !== "" && href.trim() !== "#";
@@ -35,6 +36,7 @@ export function SiteFooter() {
           {footer.tagline && (
             <p className="mt-4 text-sm leading-relaxed text-[color:var(--muted-foreground)] max-w-sm">{footer.tagline}</p>
           )}
+          <div className="mt-4"><GetAppButton /></div>
         </div>
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="min-w-0">

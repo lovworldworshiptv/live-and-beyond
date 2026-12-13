@@ -246,6 +246,13 @@
       "when": 1797102853591,
       "tag": "0034_programme_spotlight_schedule_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797138917048,
+      "tag": "0035_public_app_download_settings",
+      "breakpoints": true
     }
   ]
 }
