@@ -1,12 +1,14 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Smartphone, Download, Globe } from "lucide-react";
+import { Smartphone, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolveSharedTarget } from "@/lib/share-link.functions";
 import { androidIntentUrl, appDeepLink } from "@/lib/app-open";
+import { appInstallPlatform } from "@/lib/app-install";
+import type { AppDownloadPlatform } from "@/lib/app-download";
 import { trackAudience } from "@/lib/audience";
 import { ShareMenu } from "@/components/share-menu";
-import { GetAppButton } from "@/components/get-app-button";
+import { AppDownloadActions } from "@/components/app-download-actions";
 
 export const Route = createFileRoute("/open/$type/$id")({
   loader: async ({ params }) => {
@@ -42,11 +44,13 @@ function OpenShared() {
   const navigate = useNavigate();
   const [android, setAndroid] = useState(false);
   const [inApp, setInApp] = useState(false);
+  const [platform, setPlatform] = useState<AppDownloadPlatform>("desktop");
 
   useEffect(() => {
     const ua = navigator.userAgent;
     const isAndroid = /Android/i.test(ua);
     setAndroid(isAndroid);
+    setPlatform(appInstallPlatform(ua, navigator.maxTouchPoints));
     setInApp(/LettflixApp/i.test(ua));
     trackAudience({ kind: "share_open", targetType: t.type, channelId: t.type === "channel" ? t.id : null, creatorId: t.type === "creator" ? t.id : null });
     trackAudience({ kind: "visit", targetType: t.type, channelId: t.type === "channel" ? t.id : null, creatorId: t.type === "creator" ? t.id : null });
@@ -79,9 +83,7 @@ function OpenShared() {
 
         <div className="mt-6 grid gap-3">
           {!inApp && <Button size="lg" className="h-12" onClick={openApp}><Smartphone />Open in Lettflix app</Button>}
-          {!inApp && <GetAppButton />}
-          {t.appLinks.playStoreUrl && <Button asChild size="lg" variant="outline" className="h-12"><a href={t.appLinks.playStoreUrl} rel="noopener"><Download />Get it on Google Play</a></Button>}
-          {t.appLinks.loveworldAppStoreUrl && <Button asChild size="lg" variant="outline" className="h-12"><a href={t.appLinks.loveworldAppStoreUrl} rel="noopener"><Download />Get it on Loveworld AppStore</a></Button>}
+          {!inApp && <AppDownloadActions links={t.appLinks} platform={platform} />}
           <Button asChild size="lg" variant="ghost" className="h-12"><a href={t.webPath}><Globe />Continue on the web</a></Button>
         </div>
 

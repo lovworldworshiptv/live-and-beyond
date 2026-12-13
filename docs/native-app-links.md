@@ -11,7 +11,7 @@ Every channel and creator account has a unique share link (also encoded in the s
    `intent://open/<type>/<id>#Intent;scheme=lettflix;package=tv.lettflix.app;S.browser_fallback_url=<configured store URL>;end`
    - App installed -> Android opens the app with `lettflix://open/<type>/<id>`.
    - App missing -> browser goes to the configured store link (Google Play if set, otherwise Loveworld AppStore).
-3. Buttons: Open in app, Google Play, Loveworld AppStore, Continue on web.
+3. Buttons: Open in app, direct Android APK, Google Play when configured, Loveworld AppStore, Continue on web.
 
 Scheme, package ID and store links are editable in Admin -> Audience -> Phone app links (stored in `cms_settings` key `appLinks`).
 
@@ -25,9 +25,10 @@ Scheme, package ID and store links are editable in Admin -> Audience -> Phone ap
 5. Make sure the package ID matches the value in Admin. The published Loveworld AppStore listing identifies it as `tv.lettflix.app`; native intent filters still need device verification.
 
 ## Visitor downloads
-- The public welcome page, site header/footer and shared-link page expose Get the app.
+- The public welcome page and shared-link page show both direct-APK and Loveworld AppStore actions. The site header/footer app dialog offers the same choices, and a session-dismissible prompt is mounted across website routes.
+- The owner-supplied `app-release.apk` is served as `Lettflix-Android.apk` through the Lovable asset URL referenced by `src/assets/lettflix-android.apk.asset.json`; its displayed size is 12 MB. Replace that asset pointer and the size assertion in `src/lib/app-download.test.ts` together for future releases.
 - The configured Loveworld AppStore listing is `https://web.lwappstore.com/single/app/lW-APP-Y26-YN4356`. The store asks visitors to log in before downloading.
-- Home-screen web-app installation is presented separately from the native Android download. No offline app-shell worker is added.
+- Home-screen web-app installation is presented separately from the native Android download. No offline app-shell worker is added. Physical Android installation still requires device acceptance testing.
 
 ## Notification taps (Android handoff still needs native verification)
 - New website-issued push messages send a local `data.path`, for example `/channels/lettflix-movies#watch`, rather than an absolute website URL.

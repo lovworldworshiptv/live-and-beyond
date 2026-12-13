@@ -1,5 +1,10 @@
 # Lettflix Roadmap
 
+## Visitor Android downloads
+- [x] Published the owner-supplied release APK as `Lettflix-Android.apk`; browser download matched all 11,999,328 bytes and the upload's SHA-256. Physical Android installation remains device acceptance testing.
+- [x] Added prominent Loveworld AppStore and direct-APK actions to the welcome page, app dialog and shared-link pages; full labels verified without truncation.
+- [x] Added a session-dismissible app prompt across website routes; verified 14 public URLs, prompt/navigation clearance and no horizontal overflow at 320/375/614px, plus desktop layouts. Nine download/handoff tests pass.
+
 ## Movie Fest programme and spotlight
 - [x] Moved PRE-LIMA AWARDS WITH PASTOR CHRIS 2026 — 72 HOURS MOVIE FEST from on-demand to the Lettflix Movies schedule: 12 Dec 2026 19:00 through 14 Dec 2026 24:00 West Africa Time; linked its approved banner to the schedule.
 - [x] Admins and creators can request homepage spotlights for published channel programmes, with edit/delete and Admin approval; new-request submit/delete verified at 614px and temporary content removed.

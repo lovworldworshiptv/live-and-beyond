@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Download, Smartphone } from "lucide-react";
+import { Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AppDownloadActions } from "@/components/app-download-actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { DEFAULT_APP_LINKS, type AppLinks } from "@/lib/share-link.functions";
@@ -70,10 +71,8 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
           <DialogTitle>Get Lettflix on your device</DialogTitle>
           <DialogDescription>Keep live TV, radio and movies within easy reach.</DialogDescription>
         </DialogHeader>
-        {(playStore || loveworldStore) && <div className="grid gap-3">
-          {playStore && <Button asChild className="min-h-11"><a href={playStore} target="_blank" rel="noopener noreferrer"><Download aria-hidden="true" />Get it on Google Play</a></Button>}
-          {loveworldStore && <Button asChild variant="outline" className="min-h-11"><a href={loveworldStore} target="_blank" rel="noopener noreferrer"><Download aria-hidden="true" />Get it on Loveworld AppStore</a></Button>}
-        </div>}
+        <AppDownloadActions links={links} platform={platform} />
+        <p className="text-xs leading-relaxed text-muted-foreground">Android may ask you to allow installs from your browser. Loveworld AppStore may require sign-in.</p>
         <section className="rounded-xl bg-elevated p-4 text-sm leading-relaxed">
           <h2 className="font-semibold">Add the web app to your home screen</h2>
           <p className="mt-2 text-muted-foreground">This adds the Lettflix website as an app shortcut; it is not the separate Android app.</p>
@@ -82,7 +81,7 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
           </p>}
           {notice && <p role="status" className="mt-3 text-muted-foreground">{notice}</p>}
         </section>
-        {!playStore && !loveworldStore && <p className="text-xs leading-relaxed text-muted-foreground">The separate mobile app’s download link has not been added yet. You can keep watching here.</p>}
+        {!playStore && !loveworldStore && <p className="text-xs leading-relaxed text-muted-foreground">No app-store link is currently configured. The direct Android download remains available on supported devices.</p>}
       </DialogContent>
     </Dialog>
   );

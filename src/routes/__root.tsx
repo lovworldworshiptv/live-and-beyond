@@ -21,6 +21,7 @@ import { RouteProgress } from "@/components/brand-loader";
 import { NotificationPopup } from "@/components/notification-popup";
 import { ReminderWatcher } from "@/components/reminder-watcher";
 import { FeatureGate } from "@/components/feature-gate";
+import { AppDownloadPrompt } from "@/components/app-download-prompt";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -145,6 +146,7 @@ function RootComponent() {
           <RouteProgress active={navigating} />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <FeatureGate><Outlet /></FeatureGate>
+          <AppDownloadPrompt />
           <CreatorApprovalWatcher />
           <NetworkWatcher />
           <ContentProtection />

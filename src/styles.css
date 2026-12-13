@@ -226,6 +226,26 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
   html:has([data-bottom-nav]) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Site-wide app download prompt: stack above existing viewer controls and keep
+   the final content reachable. Dismissal removes all reserved space. */
+[data-app-download-prompt] { bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 1023.98px) {
+  body:has([data-bottom-nav]) [data-app-download-prompt] { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-radio-player]) [data-app-download-prompt] { bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-app-download-prompt]) { --app-prompt-space: 10rem; padding-bottom: calc(var(--app-prompt-space) + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]):has([data-app-download-prompt]) { --app-prompt-space: 14.5rem; }
+  body:has([data-radio-player]):has([data-app-download-prompt]) { --app-prompt-space: 20rem; }
+  body:has([data-bottom-nav]):has([data-site-footer]):has([data-app-download-prompt]) { padding-bottom: 0; }
+  body:has([data-bottom-nav]):has([data-app-download-prompt]) [data-site-footer] { padding-bottom: calc(var(--app-prompt-space) + env(safe-area-inset-bottom, 0px)); }
+  html:has([data-app-download-prompt]) { scroll-padding-bottom: calc(var(--app-prompt-space, 10rem) + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-app-download-prompt]) .feedback-toaster { bottom: calc(var(--app-prompt-space) + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (min-width: 1024px) {
+  [data-app-download-prompt] { bottom: 1.5rem; }
+  body:has([data-app-download-prompt]) { padding-bottom: 7rem; }
+  body:has([data-app-download-prompt]) .feedback-toaster { bottom: 10rem !important; }
+}
+
 /* Long-form legal text */
 .legal-prose { color: var(--secondary-foreground); font-size: 0.9375rem; line-height: 1.75; }
 .legal-prose > * + * { margin-top: 1rem; }

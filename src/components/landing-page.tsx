@@ -4,7 +4,11 @@ import { ChevronDown, Play, MonitorPlay, Clapperboard, AudioLines, BookmarkCheck
 import logoIcon from "@/assets/lettflix-icon.png.asset.json";
 import heroBg from "@/assets/landing-hero.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { GetAppButton } from "@/components/get-app-button";
+import { AppDownloadActions } from "@/components/app-download-actions";
+import { appInstallPlatform } from "@/lib/app-install";
+import type { AppDownloadPlatform } from "@/lib/app-download";
+import { useCmsSetting } from "@/lib/cms-catalog";
+import { DEFAULT_APP_LINKS, type AppLinks } from "@/lib/share-link.functions";
 import liveImage from "@/assets/ecosystem-live.jpg";
 import cinemaImage from "@/assets/ecosystem-cinema.jpg";
 import radioImage from "@/assets/ecosystem-radio.jpg";
@@ -107,6 +111,12 @@ function StartHereCta({ label = "Create your account", className = "" }: { label
 
 export function LandingPage() {
   const [open, setOpen] = useState<number | null>(null);
+  const [platform, setPlatform] = useState<AppDownloadPlatform>("desktop");
+  const { value: appLinks } = useCmsSetting<AppLinks>("appLinks", DEFAULT_APP_LINKS);
+
+  useEffect(() => {
+    setPlatform(appInstallPlatform(navigator.userAgent, navigator.maxTouchPoints));
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -158,7 +168,11 @@ export function LandingPage() {
                 <Link to="/pricing">Explore plans</Link>
               </Button>
             </div>
-            <div className="mt-4 flex justify-center"><GetAppButton /></div>
+            <div style={{ animationDelay: "650ms" }} className="landing-fade-up mx-auto mt-5 w-full max-w-2xl">
+              <p className="text-sm font-semibold">Get the Lettflix app for a better experience</p>
+              <AppDownloadActions links={appLinks} platform={platform} className="mt-3 sm:grid-cols-2" />
+              <p className="mt-2 text-xs leading-relaxed text-[color:var(--muted-foreground)]">Direct download for Android · Loveworld AppStore may require sign-in.</p>
+            </div>
             <Button variant="ghost" size="icon" aria-label="Explore more about Lettflix" className="mx-auto mt-10 size-11 rounded-full border border-foreground/20 hover:bg-foreground/10 hover:text-foreground" onClick={() => document.getElementById("landing-discover")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" })}>
               <ChevronDown aria-hidden className="size-5" />
             </Button>
