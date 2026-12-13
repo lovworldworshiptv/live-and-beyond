@@ -5,58 +5,31 @@ import { AppDownloadActions } from "@/components/app-download-actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { DEFAULT_APP_LINKS, type AppLinks } from "@/lib/share-link.functions";
-import { appInstallPlatform, safeAppDownloadUrl } from "@/lib/app-install";
+import { appInstallPlatform } from "@/lib/app-install";
+import logoIcon from "@/assets/lettflix-icon.png.asset.json";
 
-interface InstallPrompt extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-/** Uses existing store settings; home-screen installation never implies a native app download. */
+/** Uses existing store settings; the dialog offers the APK and Loveworld AppStore only. */
 export function GetAppButton({ compact = false }: { compact?: boolean }) {
   const { value: links } = useCmsSetting<AppLinks>("appLinks", DEFAULT_APP_LINKS);
   const [open, setOpen] = useState(false);
   const [platform, setPlatform] = useState<"ios" | "android" | "desktop">("desktop");
   const [installed, setInstalled] = useState(false);
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     setPlatform(appInstallPlatform(navigator.userAgent, navigator.maxTouchPoints));
     const standalone = window.matchMedia("(display-mode: standalone)");
     const sync = () => setInstalled(standalone.matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone) || /LettflixApp/i.test(navigator.userAgent));
-    const onPrompt = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
-    const onInstalled = () => { setInstalled(true); setPrompt(null); setOpen(false); };
+    const onInstalled = () => setInstalled(true);
     sync();
     standalone.addEventListener("change", sync);
-    window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       standalone.removeEventListener("change", sync);
-      window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
-  async function install() {
-    if (!prompt || busy) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      setPrompt(null);
-      setNotice(choice.outcome === "accepted" ? "Installation requested. Follow your browser’s instructions to finish." : "You can add Lettflix later using your browser menu.");
-    } catch {
-      setPrompt(null);
-      setNotice("Use your browser menu to add Lettflix to your home screen.");
-    } finally { setBusy(false); }
-  }
-
   if (installed) return null;
-  const playStore = safeAppDownloadUrl(links.playStoreUrl);
-  const loveworldStore = safeAppDownloadUrl(links.loveworldAppStoreUrl);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -66,22 +39,19 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
           <span className={compact ? "hidden xl:inline" : ""}>Get the app</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl border-border">
-        <DialogHeader>
-          <DialogTitle>Get Lettflix on your device</DialogTitle>
-          <DialogDescription>Keep live TV, radio and movies within easy reach.</DialogDescription>
-        </DialogHeader>
-        <AppDownloadActions links={links} platform={platform} />
-        <p className="text-xs leading-relaxed text-muted-foreground">Android may ask you to allow installs from your browser. Loveworld AppStore may require sign-in.</p>
-        <section className="rounded-xl bg-elevated p-4 text-sm leading-relaxed">
-          <h2 className="font-semibold">Add the web app to your home screen</h2>
-          <p className="mt-2 text-muted-foreground">This adds the Lettflix website as an app shortcut; it is not the separate Android app.</p>
-          {prompt ? <Button className="mt-4 min-h-11 w-full" disabled={busy} onClick={() => void install()}>{busy ? "Opening installation…" : "Install Lettflix web app"}</Button> : <p className="mt-3">
-            {platform === "ios" ? "Open this page in Safari. Tap Share, then Add to Home Screen and Add." : platform === "android" ? "Open this page in Chrome. Open the browser menu, then choose Add to Home screen or Install app, if available." : "In Chrome or Edge, look for the install icon in the address bar or the browser menu. If it is unavailable, bookmark Lettflix for quick access."}
-          </p>}
-          {notice && <p role="status" className="mt-3 text-muted-foreground">{notice}</p>}
-        </section>
-        {!playStore && !loveworldStore && <p className="text-xs leading-relaxed text-muted-foreground">No app-store link is currently configured. The direct Android download remains available on supported devices.</p>}
+      <DialogContent className="app-dialog-shell w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl">
+        <div className="relative flex items-center gap-3">
+          <span className="app-logo-tile grid size-11 shrink-0 place-items-center rounded-xl">
+            <img src={logoIcon.url} alt="" className="size-7 object-contain" />
+          </span>
+          <DialogHeader className="min-w-0 text-left">
+            <DialogTitle className="font-display tracking-tight">Get Lettflix on your device</DialogTitle>
+            <DialogDescription>Keep live TV, radio and movies within easy reach.</DialogDescription>
+          </DialogHeader>
+        </div>
+        <AppDownloadActions links={links} platform={platform} className="relative mt-4" />
+        <p className="relative mt-3 text-xs leading-relaxed text-muted-foreground">Android may ask you to allow installs from your browser. Loveworld AppStore may require sign-in.</p>
+        {!links.loveworldAppStoreUrl && <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">No app-store link is currently configured. The direct Android download remains available on supported devices.</p>}
       </DialogContent>
     </Dialog>
   );

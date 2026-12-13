@@ -226,6 +226,57 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
   html:has([data-bottom-nav]) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Cinematic app download surfaces: brand-lit glass with a slow projector sweep. */
+.app-prompt-shell {
+  overflow: hidden;
+  border: 1px solid oklch(1 0 0 / 12%);
+  background:
+    radial-gradient(120% 150% at 0% 0%, oklch(0.24 0.59 359.4 / 0.32), transparent 55%),
+    radial-gradient(130% 150% at 100% 110%, oklch(0.58 0.22 264 / 0.28), transparent 60%),
+    oklch(0.15 0.01 240 / 0.92);
+  box-shadow: 0 30px 80px -30px oklch(0 0 0 / 0.9);
+  backdrop-filter: blur(18px);
+  animation: app-surface-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-prompt-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 32%, oklch(0.95 0.015 240 / 0.06) 46%, transparent 62%);
+}
+.app-dialog-shell {
+  position: relative;
+  overflow: hidden;
+  border-color: oklch(1 0 0 / 14%);
+  background:
+    radial-gradient(120% 120% at 0% 0%, oklch(0.24 0.59 359.4 / 0.28), transparent 55%),
+    radial-gradient(130% 130% at 100% 100%, oklch(0.58 0.22 264 / 0.24), transparent 60%),
+    var(--color-background);
+  box-shadow: 0 40px 120px -40px oklch(0 0 0 / 0.95);
+}
+.app-logo-tile {
+  border: 1px solid oklch(0.24 0.59 359.4 / 0.45);
+  background: oklch(0.24 0.59 359.4 / 0.16);
+  box-shadow: 0 0 28px -8px oklch(0.36 0.59 359.4 / 0.8);
+}
+.app-cta-apk {
+  background: linear-gradient(135deg, oklch(0.24 0.59 359.4), oklch(0.36 0.59 359.4));
+  box-shadow: 0 18px 45px -18px oklch(0.36 0.59 359.4 / 0.85);
+}
+.app-cta-store {
+  border-color: oklch(0.58 0.22 264 / 0.45);
+  background: oklch(0.58 0.22 264 / 0.10);
+  box-shadow: 0 18px 45px -22px oklch(0.58 0.22 264 / 0.6);
+}
+@keyframes app-surface-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-prompt-shell { animation: none; }
+}
+
 /* Site-wide app download prompt: stack above existing viewer controls and keep
    the final content reachable. Dismissal removes all reserved space. */
 [data-app-download-prompt] { bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }

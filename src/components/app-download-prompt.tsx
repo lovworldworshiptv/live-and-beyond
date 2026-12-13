@@ -47,18 +47,18 @@ export function AppDownloadPrompt() {
     <aside
       data-app-download-prompt
       aria-label="Download the Lettflix app"
-      className="fixed inset-x-2 z-40 rounded-2xl border border-primary/30 bg-background/95 p-3 shadow-2xl backdrop-blur-xl sm:inset-x-4 lg:inset-x-auto lg:right-6 lg:w-[440px] lg:p-4"
+      className="app-prompt-shell fixed inset-x-2 z-40 rounded-2xl p-3 sm:inset-x-4 lg:inset-x-auto lg:right-6 lg:w-[440px] lg:p-4"
     >
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss app download prompt"
-        className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+        className="absolute right-2 top-2 z-10 grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
-      <div className="flex min-w-0 items-center gap-3 pr-7">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-elevated">
+      <div className="relative flex min-w-0 items-center gap-3 pr-7">
+        <span className="app-logo-tile grid size-11 shrink-0 place-items-center rounded-xl">
           <img src={logoIcon.url} alt="" className="size-7 object-contain" />
         </span>
         <div className="min-w-0">
@@ -66,7 +66,7 @@ export function AppDownloadPrompt() {
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Keep Lettflix live TV, radio and movies on your phone.</p>
         </div>
       </div>
-      <AppDownloadActions links={links} platform={platform} compact className="mt-3" />
+      <AppDownloadActions links={links} platform={platform} compact className="relative mt-3" />
     </aside>
   );
 }
