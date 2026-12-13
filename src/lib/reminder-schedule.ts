@@ -13,6 +13,19 @@ export function upcomingSlots(slots: Slot[], now = Date.now()): Slot[] {
     .sort((a, b) => ts(a.time) - ts(b.time));
 }
 
+/** The published programme currently on air, in schedule order. */
+export function currentProgramme(slots: Slot[], now = Date.now()): Slot | null {
+  return slots
+    .filter((s) => ts(s.time) <= now && Number.isFinite(ts(s.endsAt)) && ts(s.endsAt) > now)
+    .sort((a, b) => ts(a.time) - ts(b.time))[0] ?? null;
+}
+
+/** A real scheduled programme takes precedence over manually entered playlist metadata. */
+export function resolveScheduledNowPlaying<T extends { title: string; startsAt: string; endsAt: string }>(fallback: T, slots: Slot[], now = Date.now()): T {
+  const current = currentProgramme(slots, now);
+  return current ? { ...fallback, title: current.title, startsAt: current.time, endsAt: current.endsAt ?? fallback.endsAt } : fallback;
+}
+
 /** The next programme that hasn't started yet. */
 export function nextProgramme(slots: Slot[], now = Date.now()): Slot | null {
   return upcomingSlots(slots, now).find((s) => ts(s.time) > now) ?? null;

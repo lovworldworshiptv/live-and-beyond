@@ -14,4 +14,7 @@ describe("Studio return location", () => {
   it("retains the Pay-Per-View section on return", () => {
     expect(studioSearch({ section: "ppv" })).toEqual({ section: "ppv" });
   });
+  it("retains the programme schedule and Admin-selected channel on return", () => {
+    expect(studioSearch({ channel: "any-channel", section: "schedule" })).toEqual({ channel: "any-channel", section: "schedule" });
+  });
 });

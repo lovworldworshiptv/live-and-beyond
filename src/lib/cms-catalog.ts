@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { channels as staticChannels, titles as staticTitles, type Channel, type Title } from "./catalog";
 import { channelArtwork } from "./channel-artwork";
+import { resolveScheduledNowPlaying } from "./reminder-schedule";
 
 const staticChannelMap = new Map(staticChannels.map((c) => [c.id, c]));
 const staticTitleMap = new Map(staticTitles.map((t) => [t.id, t]));
@@ -139,7 +140,11 @@ export function useCmsChannels() {
         if (data?.length) {
           void supabase.from("cms_schedule").select("*").eq("is_published", true).is("deleted_at", null).order("starts_at", { ascending: true }).then(({ data: schedules }) => {
             if (!schedules) return;
-            setChannels(data.map((r) => ({ ...mapChannelRow(r as ChannelRow), schedule: schedules.filter((slot) => slot.channel_id === r.id).map((slot) => ({ time: slot.starts_at, endsAt: slot.ends_at, title: slot.program_title, kind: slot.category ?? "Programme", live: new Date(slot.starts_at).getTime() <= Date.now() && new Date(slot.ends_at).getTime() > Date.now() })) })));
+            setChannels(data.map((r) => {
+              const channel = mapChannelRow(r as ChannelRow);
+              const schedule = schedules.filter((slot) => slot.channel_id === r.id).map((slot) => ({ time: slot.starts_at, endsAt: slot.ends_at, title: slot.program_title, kind: slot.category ?? "Programme", live: new Date(slot.starts_at).getTime() <= Date.now() && new Date(slot.ends_at).getTime() > Date.now() }));
+              return { ...channel, schedule, nowPlaying: resolveScheduledNowPlaying(channel.nowPlaying, schedule) };
+            }));
           });
         }
         setLoading(false);

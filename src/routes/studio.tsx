@@ -19,6 +19,7 @@ import { RadioPanel } from "@/components/studio/radio-panel";
 import { studioSearch, type StudioTab as Tab } from "@/lib/studio-navigation";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { HeroRequestPanel } from "@/components/studio/hero-request-panel";
+import { ProgrammeSchedulePanel } from "@/components/studio/programme-schedule-panel";
 import { PpvPanel } from "@/components/studio/ppv-panel";
 import { BrandLoader } from "@/components/brand-loader";
 import { CreatorApplicationStatus } from "@/components/creator/creator-application-status";
@@ -92,7 +93,7 @@ function StudioPage() {
   const groups: { label: string; items: [Tab, string][] }[] = [
     { label: "Workspace", items: [["overview", "Overview"]] },
     { label: "Channel", items: [["channel", "Branding"], ["services", "Services"]] },
-    { label: "Content", items: [["content", "Library"], ["spotlight", "Homepage spotlight"], ["ppv", "Pay-Per-View"]] },
+    { label: "Content", items: [["content", "Library"], ["schedule", "Programme Schedule"], ["spotlight", "Homepage spotlight"], ["ppv", "Pay-Per-View"]] },
     { label: "Broadcast", items: [["broadcast", "Live TV"], ["radio", "Radio"]] },
     { label: "Audience & analytics", items: [["analytics", "Analytics"], ["team", "Team"]] },
   ];
@@ -444,6 +445,7 @@ function StudioPage() {
         )}
 
         {tab === "content" && channel?.id && <MediaLibraryPanel key={channel.id} channelId={channel.id} />}
+        {tab === "schedule" && channel?.id && <ProgrammeSchedulePanel key={channel.id} channelId={channel.id} />}
 
 
 

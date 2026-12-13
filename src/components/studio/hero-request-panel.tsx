@@ -132,6 +132,7 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
               {programmes.map(p => <option key={p.id} value={p.id}>{p.program_title} — {new Date(p.starts_at).toLocaleString()}</option>)}
             </select>
             <span className="text-xs text-muted-foreground">Only programmes already published on this channel’s schedule can be spotlighted.</span>
+            <Link to="/studio" search={(prev) => ({ ...prev, section: "schedule" })} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="size-3" /> Add or manage programmes in Programme Schedule</Link>
           </label>
         ) : (
           <label className="text-sm grid gap-1">Published title

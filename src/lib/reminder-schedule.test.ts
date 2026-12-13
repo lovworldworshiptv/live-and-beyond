@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReminderDue, nextProgramme, upcomingSlots } from "./reminder-schedule";
+import { currentProgramme, isReminderDue, nextProgramme, resolveScheduledNowPlaying, upcomingSlots } from "./reminder-schedule";
 
 const now = new Date("2026-11-10T10:00:00Z").getTime();
 const slots = [
@@ -19,5 +19,15 @@ describe("channel schedule and reminders", () => {
   it("a reminder fires within 5 minutes of the start", () => {
     expect(isReminderDue("2026-11-10T10:04:00Z", now)).toBe(true);
     expect(isReminderDue("2026-11-10T10:10:00Z", now)).toBe(false);
+  });
+  it("shows the current Upper Deck Fest programme instead of the playlist", () => {
+    const upperDeck = [{ time: "2026-12-13T17:00:00Z", endsAt: "2026-12-13T21:00:00Z", title: "THE UPPER DECK FEST", kind: "Music" }];
+    const atSixPmWat = new Date("2026-12-13T17:00:00Z").getTime();
+    expect(currentProgramme(upperDeck, atSixPmWat)?.title).toBe("THE UPPER DECK FEST");
+    expect(resolveScheduledNowPlaying({ title: "The playlist", startsAt: "00:00", endsAt: "00:00" }, upperDeck, atSixPmWat).title).toBe("THE UPPER DECK FEST");
+  });
+  it("restores the fallback label when Upper Deck Fest has ended", () => {
+    const upperDeck = [{ time: "2026-12-13T17:00:00Z", endsAt: "2026-12-13T21:00:00Z", title: "THE UPPER DECK FEST", kind: "Music" }];
+    expect(resolveScheduledNowPlaying({ title: "The playlist", startsAt: "00:00", endsAt: "00:00" }, upperDeck, new Date("2026-12-13T21:00:00Z").getTime()).title).toBe("The playlist");
   });
 });

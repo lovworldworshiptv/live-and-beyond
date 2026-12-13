@@ -31,6 +31,7 @@ import { fetchRadioSettings, type RadioSettings, type RadioFormat } from "@/lib/
 import { RadioNowPlaying, useRadio } from "@/components/radio-player";
 import { Button } from "@/components/ui/button";
 import { scrollToProgrammeSchedule } from "@/lib/hero-targets";
+import { formatSlotTime, resolveScheduledNowPlaying } from "@/lib/reminder-schedule";
 
 export const Route = createFileRoute("/channels/$channelId/")({
   head: () => ({
@@ -317,6 +318,7 @@ function ChannelPage() {
   const featured = libraryTitles.filter((t) => (channel.featuredContent ?? []).includes(t.id));
   const isRadio = channel.streamKind === "radio";
   const radioOnHere = !!radioPlayer.station && radioPlayer.station.slug === channelId;
+  const currentNowPlaying = resolveScheduledNowPlaying(channel.nowPlaying, schedule.map((slot) => ({ time: slot.starts_at, endsAt: slot.ends_at, title: slot.program_title, kind: slot.category ?? "Programme" })));
 
 
 
@@ -487,15 +489,15 @@ function ChannelPage() {
                 <div className="text-xs text-white/70 uppercase tracking-wider">
                   {isRadio ? "On Air Now" : "Now Playing"}
                 </div>
-                <div className="font-semibold text-lg truncate text-white">{channel.nowPlaying.title}</div>
+                <div className="font-semibold text-lg truncate text-white">{currentNowPlaying.title}</div>
               </div>
             </div>
             <div className="mt-3 h-1 rounded-full bg-white/15 overflow-hidden">
               <div className="h-full w-1/3 bg-primary" />
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[11px] text-white/60">
-              <span>{channel.nowPlaying.startsAt}</span>
-              <span>{channel.nowPlaying.endsAt}</span>
+              <span>{formatSlotTime(currentNowPlaying.startsAt)}</span>
+              <span>{formatSlotTime(currentNowPlaying.endsAt)}</span>
             </div>
           </div>
           {playbackError && <div role="alert" className="pointer-events-none absolute bottom-2 inset-x-2 rounded bg-background/90 px-3 py-2 text-center text-xs text-foreground">{playbackError}</div>}

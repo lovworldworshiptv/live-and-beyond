@@ -19,6 +19,8 @@
 - [x] Admins and creators can request homepage spotlights for published channel programmes, with edit/delete and Admin approval; new-request submit/delete verified at 614px and temporary content removed.
 - [x] Verified creator request → Admin approval → homepage → visible channel schedule at 390/615/1280px with no overflow or runtime errors; fixed post-load schedule scrolling, and eight spotlight regression tests pass.
 - [x] Moved Upper Deck Fest from Lettflix Gospel VOD to its published schedule for 13 Dec 2026, 6–10 PM WAT; its single approved homepage Watch Live banner opens `/channels/lettflix-gospel#watch`. Verified the click-through, schedule, VOD removal and no overflow/page errors at 614/1280px.
+- [x] Added Creator Studio → Programme Schedule for creators and Admins to create, edit, publish and delete channel programmes; Admins can open any channel’s Studio, and a direct spotlight-form link lists published current/upcoming programmes. Verified creator publish → spotlight request and Admin create/edit/delete with temporary content at 614/1280px; 17 related tests pass and no overflow or page errors occurred.
+- [x] Current published channel programmes now override manual playlist metadata on web channel cards and the channel player, matching TV. Verified Upper Deck Fest on Live Right Now, the channel directory, Lettflix Gospel player and schedule, Guide Now and TV at 614px; 22 related tests pass and no page errors occurred.
 
 ## Pay-Per-View discovery and sharing
 - [x] Add separate ticket-sales start and event start, enforce sales timing in availability/order creation; verified authenticated draft save/reload, invalid date rejection and 394/614/1280px layouts. Temporary draft removed; 41 PPV tests pass.
