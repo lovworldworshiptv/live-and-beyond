@@ -18,6 +18,7 @@
 - [x] Moved PRE-LIMA AWARDS WITH PASTOR CHRIS 2026 — 72 HOURS MOVIE FEST from on-demand to the Lettflix Movies schedule: 12 Dec 2026 19:00 through 14 Dec 2026 24:00 West Africa Time; linked its approved banner to the schedule.
 - [x] Admins and creators can request homepage spotlights for published channel programmes, with edit/delete and Admin approval; new-request submit/delete verified at 614px and temporary content removed.
 - [x] Verified creator request → Admin approval → homepage → visible channel schedule at 390/615/1280px with no overflow or runtime errors; fixed post-load schedule scrolling, and eight spotlight regression tests pass.
+- [x] Moved Upper Deck Fest from Lettflix Gospel VOD to its published schedule for 13 Dec 2026, 6–10 PM WAT; its single approved homepage Watch Live banner opens `/channels/lettflix-gospel#watch`. Verified the click-through, schedule, VOD removal and no overflow/page errors at 614/1280px.
 
 ## Pay-Per-View discovery and sharing
 - [x] Add separate ticket-sales start and event start, enforce sales timing in availability/order creation; verified authenticated draft save/reload, invalid date rejection and 394/614/1280px layouts. Temporary draft removed; 41 PPV tests pass.
