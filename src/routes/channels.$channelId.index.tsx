@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { fetchRadioSettings, type RadioSettings, type RadioFormat } from "@/lib/radio";
 import { RadioNowPlaying, useRadio } from "@/components/radio-player";
 import { Button } from "@/components/ui/button";
+import { scrollToProgrammeSchedule } from "@/lib/hero-targets";
 
 export const Route = createFileRoute("/channels/$channelId/")({
   head: () => ({
@@ -256,6 +257,14 @@ function ChannelPage() {
     startPlayback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId, channel, streamSrc]);
+  const scheduleRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!channel) return;
+    const frame = window.requestAnimationFrame(() => {
+      scrollToProgrammeSchedule(window.location.hash, scheduleRef.current);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [channel, channelId]);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const fullscreen = usePlayerFullscreen(frameRef, mediaRef, playing && channel?.streamKind !== "radio");
 
@@ -604,7 +613,7 @@ function ChannelPage() {
           <PpvEvents channelSlug={channelId} />
 
           {/* PROGRAM SCHEDULE */}
-          <div id="schedule" className="mt-10 scroll-mt-24">
+          <div ref={scheduleRef} id="schedule" className="mt-10 scroll-mt-24">
             <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
               <Radio className="size-4 text-primary" /> Program Schedule
             </h2>

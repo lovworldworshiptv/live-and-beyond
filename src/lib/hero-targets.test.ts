@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { heroCtaHash, isChannelHeroTarget } from "./hero-targets";
+import { describe, expect, it, vi } from "vitest";
+import { heroCtaHash, isChannelHeroTarget, scrollToProgrammeSchedule } from "./hero-targets";
 
 describe("hero CTA targets", () => {
   it("anchors a channel link on the live player", () => {
@@ -13,5 +13,15 @@ describe("hero CTA targets", () => {
     expect(heroCtaHash("/movies/the-first-extraction")).toBeUndefined();
     expect(heroCtaHash("/channels")).toBeUndefined();
     expect(heroCtaHash("/guide")).toBeUndefined();
+  });
+
+  it("scrolls a programme spotlight to the schedule, not the live player", () => {
+    const target = { scrollIntoView: vi.fn() };
+    expect(scrollToProgrammeSchedule("#schedule", target)).toBe(true);
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    target.scrollIntoView.mockClear();
+    expect(scrollToProgrammeSchedule("#watch", target)).toBe(false);
+    expect(scrollToProgrammeSchedule("#schedule", null)).toBe(false);
+    expect(target.scrollIntoView).not.toHaveBeenCalled();
   });
 });

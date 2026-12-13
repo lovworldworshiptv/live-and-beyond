@@ -15,3 +15,12 @@ export function isChannelHeroTarget(to: string): boolean {
 export function heroCtaHash(to: string): string | undefined {
   return isChannelHeroTarget(to) ? "watch" : undefined;
 }
+
+type ScrollTarget = { scrollIntoView: (options?: ScrollIntoViewOptions) => void };
+
+/** Scroll a loaded channel page to the programme section linked by a spotlight. */
+export function scrollToProgrammeSchedule(hash: string, target: ScrollTarget | null): boolean {
+  if (hash !== "#schedule" || !target) return false;
+  target.scrollIntoView({ behavior: "auto", block: "start" });
+  return true;
+}
