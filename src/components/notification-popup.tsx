@@ -80,9 +80,9 @@ function NotificationPopupInner() {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) dismiss(); }}>
-      <DialogContent className="max-w-md overflow-hidden p-0">
+      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto overflow-x-hidden p-0">
         {current.image_url && (
-          <img src={current.image_url} alt="" className="aspect-video w-full object-cover" />
+          <img src={current.image_url} alt={current.title} className="block h-auto max-h-[55vh] w-full bg-black object-contain" />
         )}
         <div className="p-6">
           <DialogHeader>
