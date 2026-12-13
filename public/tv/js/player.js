@@ -12,6 +12,7 @@
   var seconds = 0, started = false, onClose = null, seekPreview = null, seekTimer = null;
   var loadGeneration = 0, radioTimer = null, reactiveContext = null, reactiveFrame = null, reactiveStream = null;
   var provider = null, youtube = null, youtubeState = -1, providerHost = null;
+  var retryResolver = null;
   var nextTimer = null, nextTitle = null, titleFinished = false;
   function cancelNext() {
     clearInterval(nextTimer); nextTimer = null; nextTitle = null;
@@ -34,7 +35,7 @@
     var current = Api.Catalog.title(src.id), titles = Api.Catalog.data.titles;
     var candidates = titles.filter(function (t) {
       var type = VideoSource.resolve(t.stream).type;
-      return t.slug !== src.id && (type === "media" || type === "youtube");
+      return Api.Catalog.titleEnabled(t) && t.slug !== src.id && (type === "media" || type === "youtube");
     });
     var same = candidates.filter(function (t) { return current && t.category === current.category; });
     var pool = same.length ? same : candidates;
@@ -314,7 +315,13 @@
     if (autoRecover()) return;
     root.classList.add("failed"); root.classList.remove("buffering");
     ui.error.innerHTML = "";
-    U.append(ui.error, [h("h2", { text: msg }), UI.button("Retry", "replay", function () { if (src) load(src); }, "primary"), h("p", { text: "Press Back to return." })]);
+    var retry = UI.button("Retry", "replay", function () {
+      autoRetries = 0;
+      if (src) { load(src); Nav.focus(ui.play); }
+      else if (retryResolver) resolveOpening();
+    }, "primary");
+    U.append(ui.error, [h("h2", { text: msg }), retry, h("p", { text: "Press OK to retry or Back to return." })]);
+    Nav.focus(retry);
   }
 
   function save() {
@@ -323,7 +330,8 @@
 
   function reloadChannel() {
     root.classList.add("buffering");
-    Playback.resolveChannel(src.id).then(function (s) { load(s); }, function (e) { fail(e.message); });
+    var generation = loadGeneration;
+    Playback.resolveChannel(src.id).then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message); });
   }
 
   function load(s) {
@@ -366,7 +374,7 @@
       cancelNext();
     }
     if (provider && provider.type === "embed") { if (k === KEY.BACK || k === KEY.STOP) { close(); return true; } return false; }
-    if (root.classList.contains("failed")) { if (k === KEY.BACK) close(); else if (k === KEY.OK && src) load(src); return true; }
+    if (root.classList.contains("failed")) { if (k === KEY.BACK || k === KEY.STOP) { close(); return true; } return false; }
     var visible = root.classList.contains("controls");
     switch (k) {
       case KEY.BACK:
@@ -401,11 +409,17 @@
     document.body.classList.remove("playing");
     Nav.pop(root);
     if (root.parentNode) root.parentNode.removeChild(root);
-    src = null;
+    src = null; retryResolver = null;
     var cb = onClose; onClose = null;
     if (cb) cb();
   }
 
+  function resolveOpening() {
+    root.className = "player buffering controls";
+    ui.error.innerHTML = ""; Nav.focus(ui.play);
+    var generation = ++loadGeneration;
+    retryResolver().then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message || "This isn't available to play yet."); });
+  }
   function open(resolver, closed) {
     if (root && root.parentNode) close();
     if (!root) build();
@@ -415,8 +429,7 @@
     root.className = "player buffering controls";
     ui.error.innerHTML = ""; ui.title.textContent = ""; ui.sub.textContent = "";
     Nav.push(root, { focus: ui.play, onKey: onKey });
-    var generation = ++loadGeneration;
-    resolver.then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message || "This isn't available to play yet."); });
+    autoRetries = 0; retryResolver = resolver; resolveOpening();
     clearInterval(tick);
     tick = setInterval(function () {
       if (!src) return;
@@ -431,9 +444,9 @@
   }
 
   window.Player = {
-    playTitle: function (slug, resume, closed) { open(Playback.resolveTitle(slug, resume), closed); },
-    playChannel: function (slug, closed) { open(Playback.resolveChannel(slug), closed); },
-    playRadio: function (slug, closed) { open(Playback.resolveRadio(slug), closed); },
-    isOpen: function () { return !!src; }
+    playTitle: function (slug, resume, closed) { open(function () { return Playback.resolveTitle(slug, resume); }, closed); },
+    playChannel: function (slug, closed) { open(function () { return Playback.resolveChannel(slug); }, closed); },
+    playRadio: function (slug, closed) { open(function () { return Playback.resolveRadio(slug); }, closed); },
+    isOpen: function () { return !!(root && root.parentNode); }
   };
 })();

@@ -55,7 +55,7 @@
         setArt([d.backdrop, d.poster]);
       } else {
         kicker.innerHTML = ""; U.append(kicker, [h("span.live-badge", null, [h("i.live-dot"), item.type === "radio" ? "ON AIR" : "LIVE"])]);
-        title.textContent = d.name; title.className = "bb-title";
+        title.textContent = d.name; title.className = "bb-title" + (d.name.length > 22 ? " long" : "");
         U.append(meta, [U.titleCase(d.category), d.language, d.country].filter(Boolean).map(function (m) { return h("span", { text: m }); }));
         var now = item.type === "channel" ? Catalog.nowOn(d) : [d.nowTitle, d.nowArtist].filter(Boolean).join(" — ");
         syn.textContent = now ? "Now playing: " + now : (d.description || d.tagline || "");
@@ -78,7 +78,7 @@
       var heroItem = hero.__item;
       var t = heroItem.data, isTitle = heroItem.type === "title";
       var playBtn = UI.button(isTitle ? (Personal.progress(t.slug) ? "Resume" : "Play") : "Watch live", "play", function () { go.play(heroItem); }, "primary autofocus");
-      var infoBtn = isTitle ? UI.button("More info", "info", function () { go.open(heroItem); }) : null;
+      var infoBtn = t.programmeId ? UI.button("View Programme", "info", function () { go.openProgramme(t); }) : isTitle ? UI.button("More info", "info", function () { go.open(heroItem); }) : null;
       var listBtn = isTitle ? UI.button(Personal.inList(t.slug) ? "In My List" : "My List", Personal.inList(t.slug) ? "check" : "add", function () {
         var added = Personal.toggleList(t.slug);
         listBtn.innerHTML = ""; U.append(listBtn, [icon(added ? "check" : "add"), h("span", { text: added ? "In My List" : "My List" })]);
@@ -122,28 +122,29 @@
   // ---------------- Home ----------------
 
   function home(go) {
-    var d = data(), films = d.titles.filter(function (t) { return !t.isAudio; });
-    var featured = d.titles.filter(function (t) { return t.featured && !t.isAudio; });
+    var d = data(), films = d.titles.filter(function (t) { return !t.isAudio && Catalog.titleEnabled(t); });
+    var featured = films.filter(function (t) { return t.featured; });
     // Billboard follows the website's programme and title banners, then featured and newest titles.
     var bannerP = (d.heroProgrammes || []).map(function (slide) {
       var match = /^\/channels\/([^/?#]+)/.exec(slide.primaryCta.to || ""), c = match && Catalog.channel(match[1]);
-      if (!c) return null;
-      var programme = Object.assign({}, c, { name: slide.title || c.name, banner: slide.imageUrl || c.banner, description: slide.description || c.description });
+      if (!c || !Catalog.featureOn("channels")) return null;
+      var programme = Object.assign({}, c, { programmeId: slide.programmeId, name: slide.title || c.name, banner: slide.imageUrl || c.banner, description: slide.description || c.description });
       return UI.channelCard(programme, go.openChannel);
     }).filter(Boolean)[0];
-    var bannerT = (d.heroSlugs || []).map(function (slug) { return Catalog.title(slug); }).filter(function (t) { return t && !t.isAudio; })[0];
+    var bannerT = (d.heroSlugs || []).map(function (slug) { return Catalog.title(slug); }).filter(function (t) { return t && !t.isAudio && Catalog.titleEnabled(t); })[0];
     var heroT = bannerT || featured[0] || films.slice().sort(byNewest)[0];
     var hero = bannerP || (heroT ? UI.titleCard(heroT, go.openTitle) : null);
     var newest = films.slice().sort(byNewest).slice(0, 12);
     var topYear = newest.length ? newest[0].createdAt : null;
     var rows = [
-      UI.row("Live Right Now", videoChannels().filter(function (c) { return c.isLive; }).slice(0, 15).map(function (c) { return UI.channelCard(c, go.openChannel); }), { cls: "live-channel-row" }),
-      UI.row("Continue watching for " + (Auth.displayName() || "you"), cardsFor(continueWatching(), go)),
+      UI.row("Live Right Now", Catalog.liveChannels().map(function (c) { return UI.channelCard(c, go.openChannel); }), { cls: "live-channel-row" }),
+      UI.row("Continue watching for " + (Auth.displayName() || "you"), cardsFor(continueWatching().filter(Catalog.titleEnabled), go)),
       UI.row("New on Lettflix", cardsFor(newest, go, function (t) { return t.createdAt === topYear ? "Recently added" : null; })),
       UI.row("Featured On-Demand", cardsFor(Catalog.featured(), go)),
+      UI.row("Trending On Lettflix", cardsFor(Catalog.trending(), go, function (t) { return "#" + (Catalog.trending().indexOf(t) + 1); })),
       UI.row("Pay-Per-View", ppvCards(data().ppvEvents)),
-      UI.row("Podcasts", cardsFor(d.titles.filter(function (t) { return t.isAudio; }), go)),
-      UI.row("Radio", d.radio.map(function (r) { return UI.radioCard(r, go.openRadio); }))
+      UI.row("Podcasts", cardsFor(d.titles.filter(function (t) { return t.isAudio && Catalog.titleEnabled(t); }), go)),
+      UI.row("Radio", (Catalog.featureOn("radio") ? d.radio : []).map(function (r) { return UI.radioCard(r, go.openRadio); }))
     ].concat(categories(films).map(function (cat) {
       return UI.row(cat, cardsFor(films.filter(function (t) { return t.category === cat; }), go));
     }));
@@ -156,7 +157,7 @@
   function hub(kind, go) {
     var match = kind === "movies" ? function (t) { return t.kind === "Film" || t.kind === "Documentary" || t.kind === "Concert" || t.kind === "Event"; }
       : kind === "series" ? function (t) { return t.kind === "Series"; } : function (t) { return t.isAudio; };
-    var titles = data().titles.filter(match);
+    var titles = data().titles.filter(function (t) { return match(t) && Catalog.titleEnabled(t); });
     if (!titles.length) {
       return { el: h("div.screen", null, empty("No " + (kind === "movies" ? "movies" : kind) + " yet", "Check back soon — new titles appear here as soon as they are published.")) };
     }
@@ -211,7 +212,7 @@
 
   function myList(go) {
     var slugs = Personal.myList();
-    var titles = slugs.map(Catalog.title).filter(Boolean);
+    var titles = slugs.map(Catalog.title).filter(Catalog.titleEnabled);
     return gridScreen("My List", titles.length ? titles.length + (titles.length === 1 ? " title" : " titles") : "", null,
       titles.map(function (t) { return UI.titleCard(t, go.openTitle); }),
       ["Your list is empty", "Add movies, series and podcasts with “My List” to watch them later."]);
@@ -230,8 +231,8 @@
       results.innerHTML = "";
       var n = q.trim().toLowerCase();
       var d = data();
-      var titles = d.titles.filter(function (t) { return !n || (t.title + " " + t.category + " " + t.kind + " " + t.cast.join(" ")).toLowerCase().indexOf(n) >= 0; });
-      var chans = d.channels.filter(function (c) { return n && (c.name + " " + c.category + " " + c.tagline).toLowerCase().indexOf(n) >= 0; });
+      var titles = d.titles.filter(function (t) { return Catalog.titleEnabled(t) && (!n || (t.title + " " + t.category + " " + t.kind + " " + t.cast.join(" ")).toLowerCase().indexOf(n) >= 0); });
+      var chans = d.channels.filter(function (c) { return Catalog.featureOn("channels") && n && (c.name + " " + c.category + " " + c.tagline).toLowerCase().indexOf(n) >= 0; });
       if (!n) titles = titles.slice().sort(byNewest).slice(0, 12);
       var events = (d.ppvEvents || []).filter(function (e) { return (e.title + " " + e.channel_name + " Pay-Per-View").toLowerCase().indexOf(n) >= 0; });
       var cards = ppvCards(events).concat(chans.map(function (c) { return UI.channelCard(c, go.openChannel); }).concat(titles.map(function (t) { return UI.titleCard(t, go.openTitle); })));
@@ -269,7 +270,7 @@
     var liveRadio = homeRadio && homeRadio.stream;
     var backToLive = home && (liveTv || liveRadio) ? h("div.back-to-live", null, [
       h("span", null, ["Back to live on ", h("b", { text: home.name })]),
-      liveTv ? UI.button("Live TV", "live", function () { Player.playChannel(home.slug); }) : null,
+      liveTv && Catalog.featureOn("channels") ? UI.button("Live TV", "live", function () { Player.playChannel(home.slug); }) : null,
       liveRadio ? UI.button("Live Radio", "radio", function () { Player.playRadio(home.slug); }) : null
     ]) : null;
     var meta = [t.kind, t.category, t.year, t.duration, t.seasons ? t.seasons + (t.seasons === 1 ? " season" : " seasons") : null].filter(Boolean)
@@ -301,13 +302,13 @@
   function channel(slug, go) {
     var c = Catalog.channel(slug);
     if (!c) return { el: h("div.screen", null, empty("This channel is no longer available", "")) };
-    var station = Catalog.radioStation(slug), titles = Catalog.library(c), active = "All";
+    var station = Catalog.radioStation(slug), titles = Catalog.library(c).filter(Catalog.titleEnabled), active = "All";
     var grid = h("div.grid"), actions = h("div.bb-actions"), mode = c.filterMode;
-    if (!c.isRadio) actions.appendChild(UI.button("Watch Live TV", "live", function () { Player.playChannel(slug); }, "primary autofocus"));
-    if (station && station.stream) actions.appendChild(UI.button("Listen To Radio", "radio", function () { Player.playRadio(slug); }, c.isRadio ? "primary autofocus" : ""));
+    if (!c.isRadio && Catalog.featureOn("channels")) actions.appendChild(UI.button("Watch Live TV", "live", function () { Player.playChannel(slug); }, "primary autofocus"));
+    if (station && station.stream && Catalog.featureOn("radio")) actions.appendChild(UI.button("Listen To Radio", "radio", function () { Player.playRadio(slug); }, c.isRadio ? "primary autofocus" : ""));
     // Web parity: Follow with the public follower count, and per-channel notifications for followers.
     var Follows = Api.Follows, followers = null, busy = false;
-    function setLabel(btn, iconName, label) { btn.innerHTML = ""; U.append(btn, [icon(iconName), h("span", { text: label })]); }
+    function setLabel(btn, iconName, label) { btn.innerHTML = ""; btn.setAttribute("aria-label", label); U.append(btn, [icon(iconName), h("span", { text: label })]); }
     function paintFollow() {
       var on = Follows.following(c.id);
       setLabel(followBtn, on ? "check" : "add", (on ? "Following" : "Follow") + (followers != null ? " · " + Api.formatFollowers(followers) : ""));

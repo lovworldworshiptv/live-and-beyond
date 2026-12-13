@@ -246,14 +246,15 @@
         soft(rest("rpc/featured_on_demand_rankings", "", { method: "POST", jsonResult: true })),
         soft(rest("cms_schedule", "select=id,channel_id,program_title,category,starts_at,ends_at&is_published=eq.true&deleted_at=is.null&ends_at=gte." + encodeURIComponent(since) + "&order=starts_at.asc")),
         soft(rest("cms_settings", "select=key,value&key=in.(features,hero)")),
-        soft(rest("rpc/public_ppv_events", "", { method: "POST", jsonResult: true }))
+        soft(rest("rpc/public_ppv_events", "", { method: "POST", jsonResult: true })),
+        soft(rest("rpc/trending_on_demand_rankings", "", { method: "POST", jsonResult: true }))
       ]).then(function (res) {
         var settings = {};
         (res[5] || []).forEach(function (r) { settings[r.key] = r.value; });
         Catalog.data = {
           channels: res[0].map(mapChannel), titles: res[1].map(mapTitle),
           radio: res[2] ? mapRadio(res[2]) : [], rankings: res[3] || [], schedule: res[4] || [],
-          features: settings.features || {}, ppvEvents: res[6] || [],
+          features: settings.features || {}, ppvEvents: res[6] || [], trendingRankings: res[7] || [],
           // Homepage banner slides linked to a title or a scheduled channel programme.
           heroSlugs: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.contentId; }).map(function (x) { return x.contentId; }),
           heroProgrammes: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.programmeId && x.primaryCta && /^\/channels\/[^/?#]+/.test(x.primaryCta.to || ""); })
@@ -277,9 +278,28 @@
       return ["All"].concat(values.sort(function (a, b) { return a.localeCompare(b); }));
     },
     matchesFilter: function (title, mode, value) { return value === "All" || (mode === "genres" ? title.category.trim() : title.rawKind) === value; },
+    titleEnabled: function (t) {
+      return !!t && Catalog.featureOn(t.kind === "Series" ? "series" : t.isAudio || t.kind === "Podcast" ? "podcasts" : "movies");
+    },
+    liveChannels: function () {
+      if (!Catalog.featureOn("channels")) return [];
+      return Catalog.data.channels.filter(function (c) { return !c.isRadio && c.isLive; }).sort(function (a, b) {
+        return (b.slug === "lettflix-movies" ? 1 : 0) - (a.slug === "lettflix-movies" ? 1 : 0) || a.position - b.position;
+      }).slice(0, 10);
+    },
+    trending: function () {
+      var pinned = Catalog.title("sister-wisdom-in-the-name-of-jesus-60b417"), seen = {}, out = [];
+      if (Catalog.titleEnabled(pinned)) { seen[pinned.slug] = true; out.push(pinned); }
+      (Catalog.data.trendingRankings || []).forEach(function (r) {
+        var t = Catalog.title(r.slug);
+        if (!Catalog.titleEnabled(t) || Number(r.plays) <= 0 || seen[r.slug]) return;
+        seen[r.slug] = true; out.push(t);
+      });
+      return out.slice(0, 10);
+    },
     featured: function () {
       var seen = {};
-      return (Catalog.data.rankings || []).map(function (r) { var t = Catalog.title(r.slug); if (!t || r.plays <= 0 || seen[r.slug] || ["movie", "series", "podcast"].indexOf(t.rawKind) < 0) return null; seen[r.slug] = true; return t; }).filter(Boolean).slice(0, 12);
+      return (Catalog.data.rankings || []).map(function (r) { var t = Catalog.title(r.slug); if (!t || !Catalog.titleEnabled(t) || r.plays <= 0 || seen[r.slug] || ["movie", "film", "series", "podcast"].indexOf(t.rawKind) < 0) return null; seen[r.slug] = true; return t; }).filter(Boolean).slice(0, 12);
     },
     /** What a channel is airing now: its schedule, else the CMS now_playing title. */
     nowOn: function (ch) {
@@ -401,6 +421,7 @@
     resolveTitle: function (slug, resume) {
       var t = Catalog.title(slug);
       if (!t) return Promise.reject(new Error("This title is no longer available."));
+      if (!Catalog.titleEnabled(t)) return Promise.reject(new Error("This section is temporarily unavailable."));
       if (!t.stream) return Promise.reject(new Error("This isn't available to play yet."));
       var p = resume === false ? null : Personal.progress(slug);
       return Promise.resolve({
@@ -410,6 +431,7 @@
       });
     },
     resolveChannel: function (slug) {
+      if (!Catalog.featureOn("channels")) return Promise.reject(new Error("Channels are temporarily unavailable."));
       var c = Catalog.channel(slug);
       if (!c) return Promise.reject(new Error("This channel is no longer available."));
       var base = {
@@ -433,6 +455,7 @@
       });
     },
     resolveRadio: function (slug) {
+      if (!Catalog.featureOn("radio")) return Promise.reject(new Error("Radio is temporarily unavailable."));
       var r = Catalog.radioStation(slug);
       if (r && r.stream) {
         return Promise.resolve({
@@ -441,7 +464,7 @@
           artwork: r.artwork || r.logo || r.banner
         });
       }
-      return Playback.resolveChannel(slug).then(function (s) { return Object.assign(s, { kind: "radio", isAudio: true }); });
+      return Promise.reject(new Error("This radio station is not available right now."));
     },
     /** Fire-and-forget analytics for creator Studio (playback_events). */
     record: function (src, event, seconds) {

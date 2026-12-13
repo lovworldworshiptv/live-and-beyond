@@ -4,7 +4,7 @@
   var h = U.h, icon = U.icon, Personal = Api.Personal, Catalog = Api.Catalog;
 
   /** A selectable element: OK (or click) runs [fn]. */
-  function sel(el, fn) { el.classList.add("focusable"); el.onselect = fn; return el; }
+  function sel(el, fn) { el.classList.add("focusable"); if (!el.hasAttribute("role")) el.setAttribute("role", "button"); if (!el.hasAttribute("aria-label") && el.textContent.trim()) el.setAttribute("aria-label", el.textContent.trim()); el.setAttribute("tabindex", "-1"); el.onselect = fn; return el; }
 
   function button(label, iconName, fn, cls) {
     return sel(h("div.btn" + (cls ? "." + cls : ""), { role: "button", "aria-label": label, title: label }, [iconName ? icon(iconName) : null, h("span", { text: label })]), fn);
@@ -52,7 +52,7 @@
     };
     el.refreshUser = function () {
       var name = Api.Auth.displayName() || "You";
-      avatar.textContent = name.charAt(0).toUpperCase(); myName.textContent = name;
+      avatar.textContent = name.charAt(0).toUpperCase(); myName.textContent = name; me.setAttribute("aria-label", "Account");
       var image = Api.Auth.avatar(); if (image) { avatar.textContent = ""; avatar.appendChild(h("img", { src: image, alt: "", onerror: function () { avatar.textContent = name.charAt(0).toUpperCase(); } })); }
     };
     el.refreshUser();

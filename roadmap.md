@@ -1,5 +1,13 @@
 # Lettflix Roadmap
 
+## TV compatibility review
+- [x] Studied the full official Android TV checklist and recorded mandatory Tier 3 and optional Tier 2/1 requirements in docs/android-tv-readiness.md; native packaging cannot be added in this web-only project.
+- [x] Synchronized Movies-first Live Right Now, real Trending rankings, film eligibility, programme actions and viewer CMS gates; TV stays free of mobile-download prompts and creator/admin editors.
+- [x] Browser checked remote arrows/OK/Back through all populated TV sections and honest empty screens, programme focus restoration, Retry, actual fixture video pause/resume/seek, media key and latest-request takeover. Physical remote acceptance remains below.
+- [x] Checked remote/source failure paths and programme layout at 720p/1080p/4K with reduced motion; catalogue/provider/auth and remote regression tests pass, non-vendor scripts parse as ES2017.
+- [x] Documented VIDAA acceptance and Google TV packaging requirements.
+- [ ] Native TV AAB, launcher/OS media/lifecycle/voice requirements and physical VIDAA/Google TV certification require the Android source project, signed release workflow and target devices.
+
 ## Visitor Android downloads
 - [x] Download notification shows only the direct APK and Loveworld AppStore; the home-screen web-app section and Google Play button were removed, and the prompt/dialog were restyled as brand-lit glass. Verified no "home screen"/"Google Play" wording and no horizontal overflow at 320/375/390/614px.
 - [x] Published the owner-supplied release APK as `Lettflix-Android.apk`; browser download matched all 11,999,328 bytes and the upload's SHA-256. Physical Android installation remains device acceptance testing.

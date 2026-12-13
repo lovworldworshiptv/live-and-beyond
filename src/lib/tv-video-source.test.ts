@@ -11,3 +11,11 @@ it("keeps TV provider links identical to web resolution", () => {
   }
   expect(window.VideoSource.isHls("https://cdn.example.com/a.m3u8#live")).toBe(true);
 });
+it("resolves provider links on VIDAA without URL or URLSearchParams", () => {
+  const window: Record<string, any> = {};
+  const document = { createElement: () => { const anchor: any = {}; Object.defineProperty(anchor, "href", { set(value: string) { const url = new URL(value); for (const key of ["protocol", "hostname", "host", "pathname", "search", "hash"]) anchor[key] = (url as any)[key]; } }); return anchor; } };
+  runInNewContext(readFileSync("public/tv/js/video-source.js", "utf8"), { window, document });
+  for (const url of ["https://youtu.be/dQw4w9WgXcQ?t=1m30s", "https://vimeo.com/123456/abc123", "https://dropbox.com/s/video/file.mp4?dl=0", "javascript:alert(1)"]) {
+    expect(window.VideoSource.resolve(url)).toEqual(resolveVideoSource(url));
+  }
+});

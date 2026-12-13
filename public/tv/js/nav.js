@@ -48,6 +48,7 @@
 
   function focus(el, opts) {
     if (!el) return;
+    if (!visible(el)) return;
     if (current && current !== el) {
       current.classList.remove("focused");
       if (current.onblurtv) current.onblurtv();
@@ -186,13 +187,15 @@
     current: function () { return current; },
     move: move,
     reveal: reveal,
-    defaultFocus: function () { return scope().querySelector(".focusable.autofocus") || scope().querySelector(".focusable"); },
+    defaultFocus: function () { return Nav.firstVisible(scope()); },
+    visible: visible,
+    firstVisible: function (root) { var all = root.querySelectorAll(".focusable:not(.disabled)"), first = null; for (var i = 0; i < all.length; i++) if (visible(all[i])) { if (all[i].classList.contains("autofocus")) return all[i]; if (!first) first = all[i]; } return first; },
     /** Pushes a modal layer: focus stays inside it until it is popped. */
     push: function (root, opts) {
       opts = opts || {};
       // Remember where focus was so closing the layer returns there.
       layers.push({ root: root, onKey: opts.onKey, onBack: opts.onBack, restore: current });
-      var f = opts.focus || root.querySelector(".focusable.autofocus") || root.querySelector(".focusable");
+      var f = visible(opts.focus) ? opts.focus : Nav.firstVisible(root);
       if (f) focus(f, { instant: true });
     },
     pop: function (root) {

@@ -30,6 +30,7 @@
     exit: confirmExit,
     openTitle: function (t) { go.push("title", t.slug); },
     openChannel: function (c) { go.push("channel", c.slug); },
+    openProgramme: function (c) { go.push("channel", c.slug); var slot = main.querySelector(".channel-detail .sched-row.live") || main.querySelector(".channel-detail .sched-row"); if (slot) Nav.focus(slot); },
     openRadio: function (r) { Player.playRadio(r.slug); },
     open: function (item) { if (item.type === "title") go.openTitle(item.data); else go.play(item); },
     play: function (item) {
@@ -50,7 +51,8 @@
   var SCREEN_FEATURE = { movies: "movies", series: "series", podcasts: "podcasts", channels: "channels", channel: "channels", radio: "radio", title: "movies" };
   function build(name, arg) {
     if (railEl) railEl.applyFeatures();
-    if (SCREEN_FEATURE[name] && !Catalog.featureOn(SCREEN_FEATURE[name])) return Screens.unavailable(go);
+    if (name === "title" && !Catalog.titleEnabled(Catalog.title(arg))) return Screens.unavailable(go);
+    if (name !== "title" && SCREEN_FEATURE[name] && !Catalog.featureOn(SCREEN_FEATURE[name])) return Screens.unavailable(go);
     return name === "title" ? Screens.title(arg, go) : name === "channel" ? Screens.channel(arg, go) : Screens[name](go);
   }
   function rebuild(entry) {
@@ -81,7 +83,7 @@
   }
   function focusScreen(entry) {
     var f = entry.screen.focus ? entry.screen.focus() : null;
-    Nav.focus(f || entry.screen.el.querySelector(".focusable") || (railEl && railEl.querySelector(".active")), { instant: true });
+    Nav.focus(Nav.visible(f) ? f : Nav.firstVisible(entry.screen.el) || (railEl && railEl.querySelector(".active")), { instant: true });
   }
 
   function back() {
@@ -198,15 +200,23 @@
   }
   setInterval(checkAnnouncement, 60 * 1000);
   // CMS/admin edits reach the TV within a minute: compare a tiny fingerprint, refresh the catalogue
-  // when it moves. The current screen is left as is (no focus jump); the next screen shows the update,
-  // and the side menu applies feature switches straight away.
+  // when it moves. Rebuild the current screen while preserving its selected item where possible.
   var lastPrint = null;
   function checkCms() {
     if (document.hidden || !signedIn() || Player.isOpen()) return;
     Catalog.fingerprint().then(function (fp) {
-      var changed = lastPrint !== null && fp !== lastPrint;
+      var changed = fp !== lastPrint;
       lastPrint = fp;
-      if (changed) return Catalog.refresh().then(function () { if (railEl) railEl.applyFeatures(); });
+      if (changed) return Catalog.refresh().then(function () {
+        if (railEl) railEl.applyFeatures();
+        var current = stack[stack.length - 1], focused = Nav.current(), item = focused && focused.__item;
+        if (!current) return;
+        rebuild(current);
+        var cards = current.screen.el.querySelectorAll(".focusable"), replacement = null;
+        for (var i = 0; item && i < cards.length; i++) if (cards[i].__item && cards[i].__item.type === item.type && cards[i].__item.data.slug === item.data.slug) replacement = cards[i];
+        if (railEl && railEl.contains(focused) && Nav.visible(focused)) Nav.focus(focused);
+        else if (replacement) Nav.focus(replacement); else focusScreen(current);
+      });
     }).catch(function () {});
   }
   setInterval(checkCms, 60 * 1000);
