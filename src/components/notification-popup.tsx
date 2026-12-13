@@ -95,7 +95,7 @@ function NotificationPopupInner() {
           <DialogFooter className="mt-5 gap-2">
             {current.link && (
               <Button asChild>
-                <NotificationLink href={current.link} onClick={dismiss}>Open</NotificationLink>
+                <NotificationLink href={current.link} onClick={dismiss}>Watch Now</NotificationLink>
               </Button>
             )}
             <Button variant="outline" onClick={dismiss}>Dismiss</Button>
