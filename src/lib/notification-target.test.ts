@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationPath, notificationTarget } from "./notification-target";
+import { notificationActionLabel, notificationPath, notificationTarget } from "./notification-target";
 
 describe("notification destinations", () => {
   it("keeps the Movie Fest notification inside the channel", () => {
@@ -21,5 +21,9 @@ describe("notification destinations", () => {
     for (const url of ["javascript:alert(1)", "data:text/html,test", "//evil.example", "/\\evil.example"]) {
       expect(notificationTarget(url)).toBeNull();
     }
+  });
+  it("labels the Loveworld AppStore destination as an app update", () => {
+    expect(notificationActionLabel("https://web.lwappstore.com/single/app/lW-APP-Y26-YN4356")).toBe("Update app");
+    expect(notificationActionLabel("https://lettflix.com/channels/lettflix-gospel#watch")).toBe("Watch Now");
   });
 });

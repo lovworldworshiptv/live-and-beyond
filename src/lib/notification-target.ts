@@ -24,3 +24,9 @@ export function notificationTarget(value: string) {
 export function notificationPath(value: string) {
   return notificationTarget(value)?.href ?? "/";
 }
+
+export function notificationActionLabel(value: string): string {
+  const target = notificationTarget(value);
+  if (target && !target.internal && new URL(target.href).hostname === "web.lwappstore.com") return "Update app";
+  return "Watch Now";
+}

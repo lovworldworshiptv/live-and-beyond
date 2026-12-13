@@ -9,6 +9,7 @@
 - [ ] Native TV AAB, launcher/OS media/lifecycle/voice requirements and physical VIDAA/Google TV certification require the Android source project, signed release workflow and target devices.
 
 ## Visitor Android downloads
+- [x] Replaced the direct download with the newly supplied signed `app-release-2.apk`; its signing certificate matches the previous release, the browser download matched all 12,032,136 uploaded bytes and SHA-256, and both AppStore buttons opened the real listing. Sent the Lettflix App Update inbox/pop-up to 321 users and verified Update app opens Loveworld AppStore; no phone alerts were sent.
 - [x] Download notification shows only the direct APK and Loveworld AppStore; the home-screen web-app section and Google Play button were removed, and the prompt/dialog were restyled as brand-lit glass. Verified no "home screen"/"Google Play" wording and no horizontal overflow at 320/375/390/614px.
 - [x] Published the owner-supplied release APK as `Lettflix-Android.apk`; browser download matched all 11,999,328 bytes and the upload's SHA-256. Physical Android installation remains device acceptance testing.
 - [x] Added prominent Loveworld AppStore and direct-APK actions to the welcome page, app dialog and shared-link pages; full labels verified without truncation.

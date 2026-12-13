@@ -6,7 +6,7 @@ describe("direct Android app download", () => {
     expect(ANDROID_APK_DOWNLOAD.url).toMatch(/^\/__l5e\/assets-v1\/.+\/lettflix-android\.apk$/);
     expect(ANDROID_APK_DOWNLOAD.filename).toBe("Lettflix-Android.apk");
     expect(ANDROID_APK_DOWNLOAD.contentType).toBe("application/vnd.android.package-archive");
-    expect(ANDROID_APK_DOWNLOAD.size).toBe(11999328);
+    expect(ANDROID_APK_DOWNLOAD.size).toBe(12032136);
   });
 
   it("offers the APK on Android and desktop but not as an iPhone download", () => {
