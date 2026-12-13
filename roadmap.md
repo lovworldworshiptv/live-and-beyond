@@ -1,6 +1,7 @@
 # Lettflix Roadmap
 
 ## Visitor Android downloads
+- [x] Download notification shows only the direct APK and Loveworld AppStore; the home-screen web-app section and Google Play button were removed, and the prompt/dialog were restyled as brand-lit glass. Verified no "home screen"/"Google Play" wording and no horizontal overflow at 320/375/390/614px.
 - [x] Published the owner-supplied release APK as `Lettflix-Android.apk`; browser download matched all 11,999,328 bytes and the upload's SHA-256. Physical Android installation remains device acceptance testing.
 - [x] Added prominent Loveworld AppStore and direct-APK actions to the welcome page, app dialog and shared-link pages; full labels verified without truncation.
 - [x] Added a session-dismissible app prompt across website routes; verified 14 public URLs, prompt/navigation clearance and no horizontal overflow at 320/375/614px, plus desktop layouts. Nine download/handoff tests pass.

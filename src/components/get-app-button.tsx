@@ -50,8 +50,8 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
           </DialogHeader>
         </div>
         <AppDownloadActions links={links} platform={platform} className="relative mt-4" />
-        <p className="relative mt-3 text-xs leading-relaxed text-muted-foreground">Android may ask you to allow installs from your browser. Loveworld AppStore may require sign-in.</p>
-        {!links.loveworldAppStoreUrl && <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">No app-store link is currently configured. The direct Android download remains available on supported devices.</p>}
+        <p className="relative mt-3 text-xs leading-relaxed text-secondary-foreground">Android may ask you to allow installs from your browser. Loveworld AppStore may require sign-in.</p>
+        {!links.loveworldAppStoreUrl && <p className="relative mt-2 text-xs leading-relaxed text-secondary-foreground">No app-store link is currently configured. The direct Android download remains available on supported devices.</p>}
       </DialogContent>
     </Dialog>
   );

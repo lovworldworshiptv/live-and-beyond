@@ -63,7 +63,7 @@ export function AppDownloadPrompt() {
         </span>
         <div className="min-w-0">
           <p className="font-display text-sm font-bold tracking-tight sm:text-base">A better experience in the app</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Keep Lettflix live TV, radio and movies on your phone.</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-secondary-foreground">Keep Lettflix live TV, radio and movies on your phone.</p>
         </div>
       </div>
       <AppDownloadActions links={links} platform={platform} compact className="relative mt-3" />
