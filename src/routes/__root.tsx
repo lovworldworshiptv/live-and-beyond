@@ -22,6 +22,8 @@ import { NotificationPopup } from "@/components/notification-popup";
 import { ReminderWatcher } from "@/components/reminder-watcher";
 import { FeatureGate } from "@/components/feature-gate";
 import { AppDownloadPrompt } from "@/components/app-download-prompt";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { isKidsViewerPath } from "@/lib/viewer-content";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -135,6 +137,15 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function ViewerProfileGate({ children }: { children: ReactNode }) {
+  const { active } = useViewerProfiles();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  if (!active?.kids || isKidsViewerPath(pathname)) return children;
+  return <main className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
+    <div className="max-w-md"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Kids profile</p><h1 className="mt-3 text-3xl font-bold">This area isn't available for {active.name}</h1><p className="mt-3 text-sm text-muted-foreground">Kids profiles can open only content categorized Kids or Children.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link to="/" className="inline-flex h-11 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground">Kids home</Link><Link to="/profiles" className="inline-flex h-11 items-center rounded-md border border-border px-5 font-semibold">Switch profile</Link></div></div>
+  </main>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const navigating = useRouterState({ select: (s) => s.status === "pending" || s.isLoading });
@@ -145,7 +156,7 @@ function RootComponent() {
         <RadioPlayerProvider>
           <RouteProgress active={navigating} />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <FeatureGate><Outlet /></FeatureGate>
+          <FeatureGate><ViewerProfileGate><Outlet /></ViewerProfileGate></FeatureGate>
           <AppDownloadPrompt />
           <CreatorApprovalWatcher />
           <NetworkWatcher />

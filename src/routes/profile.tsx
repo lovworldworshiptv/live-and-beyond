@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Bookmark, Clock, Bell, Heart, Trash2, Pencil, ArrowRight, Camera } from "lucide-react";
+import { Bookmark, Clock, Bell, Heart, Trash2, Pencil, ArrowRight, Camera, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
@@ -14,6 +14,7 @@ import { useAccountProfile } from "@/lib/account-profile";
 import { useProfile, useProgress, useMyList, useReminders, useFollowing } from "@/lib/personal";
 import { useCmsChannels, useCmsTitles } from "@/lib/cms-catalog";
 import { BrandLoader } from "@/components/brand-loader";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
@@ -36,6 +37,7 @@ function ProfilePage() {
   const { titles, loading: titlesLoading } = useCmsTitles();
   const { channels, loading: channelsLoading } = useCmsChannels();
   const { profile: account, avatarSrc } = useAccountProfile();
+  const { active: viewer } = useViewerProfiles();
   const [greeting, setGreeting] = useState("Welcome back");
   const [active, setActive] = useState<Activity>("list");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -44,7 +46,7 @@ function ProfilePage() {
     setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
   }, []);
   const metadataName = typeof user?.user_metadata?.display_name === "string" ? user.user_metadata.display_name : "";
-  const name = account?.display_name || metadataName || profile.displayName || "there";
+  const name = viewer?.name || account?.display_name || metadataName || profile.displayName || "there";
   const memberSince = account?.created_at ? new Date(account.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : null;
   const history = progress.flatMap(p => { const t = titles.find(t => t.id === p.titleId); return t ? [{ p, t }] : []; });
   const continuing = history.filter(({ p }) => p.positionPct > 0 && p.positionPct < 95);
@@ -64,8 +66,8 @@ function ProfilePage() {
         <div aria-hidden className="profile-hero-glow absolute inset-0" />
         <div className="relative grid gap-6 p-5 sm:p-8 lg:p-10 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center">
           <div className="relative mx-auto md:mx-0 w-max">
-            <UserAvatar src={avatarSrc} name={name === "there" ? null : name} className="size-24 sm:size-28 lg:size-32 text-4xl ring-4 ring-background shadow-[var(--shadow-card)]" />
-            {user && <button type="button" onClick={() => setPickerOpen(true)} aria-label="Change avatar" className="absolute bottom-1 right-1 grid size-10 place-items-center rounded-full bg-accent text-accent-foreground ring-4 ring-background transition hover:scale-105 focus-visible:outline-none focus-visible:ring-accent/60"><Camera className="size-4" /></button>}
+            <UserAvatar src={viewer ? null : avatarSrc} name={name === "there" ? null : name} className="size-24 sm:size-28 lg:size-32 text-4xl ring-4 ring-background shadow-[var(--shadow-card)]" />
+            {user && !viewer && <button type="button" onClick={() => setPickerOpen(true)} aria-label="Change avatar" className="absolute bottom-1 right-1 grid size-10 place-items-center rounded-full bg-accent text-accent-foreground ring-4 ring-background transition hover:scale-105 focus-visible:outline-none focus-visible:ring-accent/60"><Camera className="size-4" /></button>}
           </div>
           <div className="min-w-0 text-center md:text-left">
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">Your profile</p>
@@ -76,13 +78,14 @@ function ProfilePage() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row md:flex-col gap-2 justify-center">
-            {user && <Button variant="secondary" className="h-11" onClick={() => setPickerOpen(true)}><Camera />Change avatar</Button>}
-            <Button asChild variant="outline" className="h-11 bg-background/40"><Link to="/account"><Pencil />Edit profile</Link></Button>
+            {user && !viewer && <Button variant="secondary" className="h-11" onClick={() => setPickerOpen(true)}><Camera />Change avatar</Button>}
+            <Button asChild variant="secondary" className="h-11"><Link to="/profiles"><Users />Switch profile</Link></Button>
+            <Button asChild variant="outline" className="h-11 bg-background/40"><Link to="/account"><Pencil />Edit account</Link></Button>
           </div>
         </div>
       </header>
       <p className="-mt-4 text-xs text-muted-foreground text-center md:text-left">Saved activity is stored on this device.</p>
-      <AvatarPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} />
+      {!viewer && <AvatarPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} />}
       {busy ? <BrandLoader variant="section" label="Loading your activity" /> : continuing.length ? <section aria-labelledby="continue-heading">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 mb-4"><h2 id="continue-heading" className="min-w-0 text-xl font-semibold">Continue watching</h2><span className="shrink-0 text-sm text-muted-foreground">{continuing.length} titles</span></div>
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">{continuing.map(({ p, t }) => <div key={t.id} className="min-w-0"><TitleCard t={t} portrait={false} preview={false} /><progress aria-label={`${t.title} viewing progress`} value={p.positionPct} max={100} className="mt-2 w-full h-1.5 accent-accent" /><p className="text-xs text-muted-foreground mt-1">{Math.round(p.positionPct)}% watched</p></div>)}</div>
@@ -106,7 +109,7 @@ function ProfilePage() {
         </div>
       </section>
       <PlaybackPreferences />
-      <section className="border-t border-border pt-6" aria-labelledby="profiles-heading"><div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3"><UserAvatar src={avatarSrc} name={name === "there" ? null : name} className="size-12 text-lg" /><div className="min-w-0"><h2 id="profiles-heading" className="text-lg font-semibold">Watching profile</h2><p className="text-sm text-muted-foreground mt-1 truncate">{user ? `${name === "there" ? "Your account" : name} · Current profile` : "Sign in to manage your account profile."}</p></div><Button asChild variant="outline" className="h-11"><Link to={user ? "/account" : "/auth"}>{user ? "Manage" : "Sign in"}</Link></Button></div></section>
+      <section className="border-t border-border pt-6" aria-labelledby="profiles-heading"><div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3"><UserAvatar src={viewer ? null : avatarSrc} name={name === "there" ? null : name} className="size-12 text-lg" /><div className="min-w-0"><h2 id="profiles-heading" className="text-lg font-semibold">Watching profile</h2><p className="text-sm text-muted-foreground mt-1 truncate">{viewer ? `${viewer.name} · ${viewer.kids ? "Kids profile" : "Device profile"}` : user ? `${name === "there" ? "Your account" : name} · Current profile` : "Your device activity"}</p></div><Button asChild variant="outline" className="h-11"><Link to="/profiles">Switch</Link></Button></div></section>
     </main><SiteFooter />
   </div>;
 }

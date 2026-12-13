@@ -168,3 +168,10 @@
 - [x] PPV admin: allowed countries as dropdown; explain Event / Protected Stream video ID in UI
 - [x] Squad: adopt Encyclovia key-prefix detection (sandbox_ key on SQUAD_SECRET_KEY works for test mode)
 - [x] Channel Language field: dropdown of languages (Admin editor + Studio wizard)
+
+## Viewer profiles and bottom navigation
+- [x] Fix account/viewer switching and provide obvious ways to leave profile selection or creation; allow at most seven viewing profiles.
+- [x] Keep progress, likes, reminders, follows and playback preferences separate per profile; rank recommendations from that profile's actual activity.
+- [x] Restrict Kids profiles to published Kids/Children-category content across discovery, search and direct playback; test boundaries and non-kids content denial.
+- [x] Verify responsive CMS bottom navigation, active states and every configured destination on narrow phones, tablets and desktop.
+- [x] Sent the all-user Upper Deck Fest inbox and pop-up announcement with the supplied flyer and truthful new-user rewards wording to 321 users; verified the image and Watch Now live-channel destination, with no phone alerts sent.

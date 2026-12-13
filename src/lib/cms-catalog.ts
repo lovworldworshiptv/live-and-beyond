@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { channels as staticChannels, titles as staticTitles, type Channel, type Title } from "./catalog";
 import { channelArtwork } from "./channel-artwork";
 import { resolveScheduledNowPlaying } from "./reminder-schedule";
+import { useViewerProfiles } from "./viewer-profiles";
+import { filterForViewer } from "./viewer-content";
 
 const staticChannelMap = new Map(staticChannels.map((c) => [c.id, c]));
 const staticTitleMap = new Map(staticTitles.map((t) => [t.id, t]));
@@ -126,6 +128,7 @@ export function mapTitleRow(r: TitleRow): Title {
 }
 
 export function useCmsChannels() {
+  const { active } = useViewerProfiles();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -150,10 +153,11 @@ export function useCmsChannels() {
         setLoading(false);
       });
   }, []);
-  return { channels, loading };
+  return { channels: filterForViewer(channels, active?.kids === true), loading };
 }
 
 export function useCmsTitles() {
+  const { active } = useViewerProfiles();
   const [titles, setTitles] = useState<Title[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -168,7 +172,7 @@ export function useCmsTitles() {
         setLoading(false);
       });
   }, []);
-  return { titles, loading };
+  return { titles: filterForViewer(titles, active?.kids === true), loading };
 }
 
 export type CmsEvent = {

@@ -6,7 +6,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LandscapeCard, NetflixRow } from "@/components/landscape-card";
 import { useCmsTitles } from "@/lib/cms-catalog";
-import { useProgress } from "@/lib/personal";
+import { useLikes, useProgress } from "@/lib/personal";
+import { selectPersonalRecommendations } from "@/lib/recommendations";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { useAccountProfile } from "@/lib/account-profile";
 import { MovieArtwork } from "@/components/movie-artwork";
@@ -29,7 +30,9 @@ function Movies() {
   const { titles: all } = useCmsTitles();
   const titles = useMemo(() => all.filter((t) => t.kind === "Film"), [all]);
   const { items: progress } = useProgress();
+  const { ids: likedIds } = useLikes();
   const { active } = useViewerProfiles();
+  const recommendations = useMemo(() => selectPersonalRecommendations(titles, progress, likedIds), [titles, progress, likedIds]);
   const { profile: account } = useAccountProfile();
   const viewer = active?.name || account?.display_name;
 
@@ -90,6 +93,9 @@ function Movies() {
             {continuing.map(({ t, pct }) => <LandscapeCard key={t.id} t={t} progressPct={pct} />)}
           </NetflixRow>
         )}
+        {recommendations.length > 0 && <NetflixRow title={viewer ? `Top picks for ${viewer}` : "Top picks for you"}>
+          {recommendations.map((title) => <LandscapeCard key={title.id} t={title} />)}
+        </NetflixRow>}
         <NetflixRow title="New on Lettflix">
           {newest.slice(0, 12).map((t) => <LandscapeCard key={t.id} t={t} badge={t.year === topYear ? "Recently added" : undefined} />)}
         </NetflixRow>

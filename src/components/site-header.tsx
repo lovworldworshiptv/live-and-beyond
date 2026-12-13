@@ -23,14 +23,17 @@ import { UserAvatar } from "@/components/user-avatar";
 import { useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { GetAppButton } from "@/components/get-app-button";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
   const { flags } = useFeatureFlags();
+  const { active: viewer } = useViewerProfiles();
   const navItems = nav.items
-    .filter((i) => isPathEnabled(flags, i.to))
-    .map((i) => ({ ...i, children: i.children?.filter((c) => isPathEnabled(flags, c.to)) }));
+    .filter((i) => isPathEnabled(flags, i.to) && (!viewer?.kids || isKidsViewerPath(i.to)))
+    .map((i) => ({ ...i, children: i.children?.filter((c) => isPathEnabled(flags, c.to) && (!viewer?.kids || isKidsViewerPath(c.to))) }));
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -60,8 +63,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
 
   const { profile: account, avatarSrc } = useAccountProfile();
-  const displayName = account?.display_name || (user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? profile.displayName);
-  const handle = user?.email ?? profile.handle;
+  const displayName = viewer?.name || account?.display_name || (user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? profile.displayName);
+  const handle = viewer ? "Viewing profile on this device" : user?.email ?? profile.handle;
   const initial = (displayName as string).charAt(0).toUpperCase();
 
   async function onSignOut() {
@@ -174,7 +177,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                   className="size-9 rounded-full overflow-hidden ring-2 ring-border hover:ring-foreground/40 transition grid place-items-center text-primary-foreground text-sm font-bold"
                   aria-label="Profile"
                 >
-                  <UserAvatar src={avatarSrc} name={initial} className="size-full text-sm" />
+                  <UserAvatar src={viewer ? null : avatarSrc} name={initial} className="size-full text-sm" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

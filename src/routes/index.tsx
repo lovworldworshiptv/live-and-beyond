@@ -26,7 +26,10 @@ import { ChannelPlayIndicator } from "@/components/channel-play-indicator";
 import { SponsorBanner } from "@/components/sponsor-banner";
 import { useCmsChannels, useCmsTitles, useCmsEvents, useCmsCollections, useCmsSetting } from "@/lib/cms-catalog";
 import { defaultHero, type HeroConfig, type HeroCta } from "@/lib/homepage-defaults";
-import { useProgress } from "@/lib/personal";
+import { useLikes, useProgress } from "@/lib/personal";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { selectPersonalRecommendations } from "@/lib/recommendations";
+import { KidsHome } from "@/components/kids-home";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { LandingPage } from "@/components/landing-page";
@@ -56,8 +59,10 @@ export const Route = createFileRoute("/")({
 
 function HomeRoute() {
   const { user, loading } = useAuth();
+  const { active } = useViewerProfiles();
   if (loading) return <BrandLoader variant="full" label="Tuning in" />;
   if (!user) return <LandingPage />;
+  if (active?.kids) return <KidsHome profileName={active.name} />;
   return <Index />;
 }
 
@@ -92,6 +97,9 @@ function Index() {
   const { events } = useCmsEvents(8);
   const { collections: cmsCollections } = useCmsCollections();
   const { items: progressItems } = useProgress();
+  const { ids: likedIds } = useLikes();
+  const { active: viewer } = useViewerProfiles();
+  const recommendations = useMemo(() => selectPersonalRecommendations(titles, progressItems, likedIds), [titles, progressItems, likedIds]);
 
   const liveNow = useMemo(() => {
     // Lettflix Movies always leads the Live Right Now row.
@@ -343,6 +351,12 @@ function Index() {
           {liveNow.map((c) => (
             <LiveNowCard key={c.id} c={c} />
           ))}
+        </Row>
+      )}
+
+      {recommendations.length > 0 && (
+        <Row title={viewer ? `Top picks for ${viewer.name}` : "Top picks for you"} subtitle="Based on this profile's likes and actual watching.">
+          {recommendations.map((title) => <TitleCard key={title.id} t={title} portrait={false} layout="rail" />)}
         </Row>
       )}
 

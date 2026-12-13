@@ -119,14 +119,14 @@ const plans: Plan[] = [
   {
     id: "family",
     name: "Family",
-    tagline: "Up to 5 profiles",
+    tagline: "Up to 7 profiles",
     monthly: 22.99,
     yearly: 229,
     icon: Users,
     cta: "Start Family",
     features: [
       "Everything in Premium",
-      "Up to 5 personalised profiles",
+      "Up to 7 personalised profiles",
       "Kids mode with parental controls",
       "Shared watchlists & family rooms",
       "Watch on 6 devices at a time",
@@ -165,7 +165,7 @@ const comparisonRows: {
     section: "Household",
     rows: [
       { label: "Simultaneous streams", values: ["1", "2", "4", "6"] },
-      { label: "Profiles", values: ["1", "2", "3", "5"] },
+      { label: "Profiles", values: ["1", "2", "3", "7"] },
       { label: "Kids mode", values: [false, true, true, true] },
     ],
   },

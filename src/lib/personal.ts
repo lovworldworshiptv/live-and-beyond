@@ -1,15 +1,21 @@
 // Client-side personalization store — localStorage-backed hooks for progress,
 // my list, reminders and following. Simple, synchronous, SSR-safe.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useViewerProfiles } from "./viewer-profiles";
 
 const KEYS = {
   progress: "lettflix.progress",
   myList: "lettflix.mylist",
+  likes: "lettflix.likes",
   reminders: "lettflix.reminders",
   following: "lettflix.following",
   profile: "lettflix.profile",
   settings: "lettflix.settings",
 } as const;
+
+export function personalStorageKey(base: string, profileId: string | null): string {
+  return profileId ? `${base}.${profileId}` : base;
+}
 
 export type ProgressEntry = {
   titleId: string;
@@ -97,33 +103,38 @@ function write<T>(key: string, value: T) {
   }
 }
 
-function useStore<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(fallback);
-  const current = useRef(value);
+function useStore<T>(key: string, fallback: T, scoped = true) {
+  const { active } = useViewerProfiles();
+  const storageKey = personalStorageKey(key, scoped ? active?.id ?? null : null);
+  const [snapshot, setSnapshot] = useState(() => ({ key: storageKey, value: read(storageKey, fallback) }));
+  const current = useRef(snapshot.value);
+  const value = snapshot.key === storageKey ? snapshot.value : read(storageKey, fallback);
+  if (snapshot.key !== storageKey) current.current = value;
 
   useEffect(() => {
     const handler = () => {
-      current.current = read(key, fallback);
-      setValue(current.current);
+      const next = read(storageKey, fallback);
+      current.current = next;
+      setSnapshot({ key: storageKey, value: next });
     };
     handler();
-    window.addEventListener(`lettflix:${key}`, handler);
+    window.addEventListener(`lettflix:${storageKey}`, handler);
     window.addEventListener("storage", handler);
     return () => {
-      window.removeEventListener(`lettflix:${key}`, handler);
+      window.removeEventListener(`lettflix:${storageKey}`, handler);
       window.removeEventListener("storage", handler);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [storageKey]);
 
   const setAndPersist = useCallback(
     (next: T | ((prev: T) => T)) => {
       const resolved = typeof next === "function" ? (next as (p: T) => T)(current.current) : next;
       current.current = resolved;
-      write(key, resolved);
-      setValue(resolved);
+      write(storageKey, resolved);
+      setSnapshot({ key: storageKey, value: resolved });
     },
-    [key]
+    [storageKey]
   );
 
   return [value, setAndPersist] as const;
@@ -162,6 +173,17 @@ export function useMyList() {
   return { ids, has, toggle };
 }
 
+// -------- Likes --------
+export function useLikes() {
+  const [ids, setIds] = useStore<string[]>(KEYS.likes, []);
+  const has = useCallback((id: string) => ids.includes(id), [ids]);
+  const toggle = useCallback(
+    (id: string) => setIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev])),
+    [setIds]
+  );
+  return { ids, has, toggle };
+}
+
 // -------- Reminders --------
 export function useReminders() {
   const [items, setItems] = useStore<ReminderEntry[]>(KEYS.reminders, []);
@@ -191,7 +213,7 @@ export function useFollowing() {
 
 // -------- Profile --------
 export function useProfile() {
-  const [profile, setProfile] = useStore<ProfileData>(KEYS.profile, DEFAULT_PROFILE);
+  const [profile, setProfile] = useStore<ProfileData>(KEYS.profile, DEFAULT_PROFILE, false);
   return { profile, setProfile };
 }
 

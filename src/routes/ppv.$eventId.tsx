@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getPublicPpvEvent } from "@/lib/ppv.functions";
 import { PpvPurchase } from "@/components/ppv-purchase";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
 
 const eventQuery = (id: string) => queryOptions({ queryKey: ["public-ppv-event", id], queryFn: () => getPublicPpvEvent({ data: { id } }), staleTime: 0, refetchInterval: 1000 });
 export const Route = createFileRoute("/ppv/$eventId")({
@@ -23,7 +24,9 @@ export const Route = createFileRoute("/ppv/$eventId")({
 });
 function EventPage() {
   const { eventId } = Route.useParams();
+  const { active } = useViewerProfiles();
   const { data: event } = useSuspenseQuery(eventQuery(eventId));
+  if (active?.kids) return <div className="min-h-screen flex flex-col"><SiteHeader /><main className="flex-1 mx-auto w-full max-w-5xl px-6 py-20"><h1 className="text-2xl font-bold">Not available on this Kids profile</h1><p className="mt-3 text-muted-foreground">Pay-Per-View events are not part of the Kids catalogue.</p><Button asChild variant="outline" className="mt-6"><Link to="/">Back to Home</Link></Button></main><SiteFooter /></div>;
   if (!event) return <div className="min-h-screen flex flex-col"><SiteHeader /><main className="flex-1 mx-auto w-full max-w-5xl px-6 py-20"><h1 className="text-2xl font-bold">Event unavailable</h1><p className="mt-3 text-muted-foreground">This PPV event is not currently available.</p><Button asChild variant="outline" className="mt-6"><Link to="/">Back to Home</Link></Button></main><SiteFooter /></div>;
   const money = (currency: string, minor: number) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(minor / 100);
   const salesPending = Boolean(event.sales_starts_at && Date.parse(event.sales_starts_at) > Date.now());

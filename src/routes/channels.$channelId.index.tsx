@@ -32,6 +32,8 @@ import { RadioNowPlaying, useRadio } from "@/components/radio-player";
 import { Button } from "@/components/ui/button";
 import { scrollToProgrammeSchedule } from "@/lib/hero-targets";
 import { formatSlotTime, resolveScheduledNowPlaying } from "@/lib/reminder-schedule";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { canOpenForViewer, filterForViewer } from "@/lib/viewer-content";
 
 export const Route = createFileRoute("/channels/$channelId/")({
   head: () => ({
@@ -83,6 +85,8 @@ function ChannelError({ error, reset }: ErrorComponentProps) {
 }
 
 function ChannelPage() {
+  const { active } = useViewerProfiles();
+  const kids = active?.kids === true;
   const { channelId } = Route.useParams();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [notFoundState, setNotFoundState] = useState(false);
@@ -105,7 +109,7 @@ function ChannelPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleTheatre]);
-  const notifyOn = Boolean(dbChannelId && signedIn ? followingDb && notifyDb : settings.liveAlerts);
+  const notifyOn = Boolean(dbChannelId && signedIn && !active ? followingDb && notifyDb : settings.liveAlerts);
   const [radio, setRadio] = useState<RadioSettings | null>(null);
   const [libraryTitles, setLibraryTitles] = useState<Title[]>([]);
   const [schedule, setSchedule] = useState<{ program_title: string; category: string | null; starts_at: string; ends_at: string }[]>([]);
@@ -128,7 +132,12 @@ function ChannelPage() {
         .maybeSingle();
       if (cancelled) return;
       if (data) {
-        setChannel(mapChannelRow(data as never));
+        const mapped = mapChannelRow(data as never);
+        if (!canOpenForViewer(mapped, kids)) {
+          setNotFoundState(true);
+          return;
+        }
+        setChannel(mapped);
         const id = (data as { id: string }).id;
         setDbChannelId(id);
         fetchRadioSettings(id).then((r) => { if (!cancelled) setRadio(r); }).catch(() => {});
@@ -136,14 +145,14 @@ function ChannelPage() {
           .eq("is_published", true).is("deleted_at", null).gt("ends_at", new Date().toISOString())
           .order("starts_at", { ascending: true }).limit(12)
           .then(({ data: slots }) => { if (!cancelled && slots) setSchedule(slots); });
-        fetchChannelLibrary(id, mapChannelRow(data as never)).then((titles) => {
-          if (!cancelled) setLibraryTitles(titles);
+        fetchChannelLibrary(id, mapped).then((titles) => {
+          if (!cancelled) setLibraryTitles(filterForViewer(titles, kids));
         }).catch(() => {});
       }
       else setNotFoundState(true);
     })();
     return () => { cancelled = true; };
-  }, [channelId]);
+  }, [channelId, kids]);
 
   const playerRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
@@ -238,7 +247,8 @@ function ChannelPage() {
   }, [playout]);
 
   const followOn = useFeature("follow");
-  const isFollowing = dbChannelId ? followingDb : isFollowingLocal(channel?.id ?? "");
+  const useAccountFollow = signedIn && !active;
+  const isFollowing = useAccountFollow ? followingDb : isFollowingLocal(channel?.id ?? "");
 
   const streamSrc =
     liveUrl ||
@@ -537,7 +547,7 @@ function ChannelPage() {
             <Button variant="outline"
               onClick={async () => {
                 const wasFollowing = isFollowing;
-                if (dbChannelId) await toggleFollowDb();
+                if (useAccountFollow && dbChannelId) await toggleFollowDb();
                 else toggleFollowLocal(channel.id);
                 toast(wasFollowing ? "Unfollowed channel" : "Following channel", { description: channel.name });
               }}
@@ -553,7 +563,7 @@ function ChannelPage() {
             </Button>
             <Button variant="outline"
               onClick={async () => {
-                if (dbChannelId && signedIn) {
+                if (useAccountFollow && dbChannelId) {
                   if (!followingDb) { toast("Follow this channel first", { description: "Followers get alerts for new uploads and programmes." }); return; }
                   try {
                     await setNotifyDb(!notifyDb);
@@ -563,7 +573,8 @@ function ChannelPage() {
                   } catch { toast.error("Couldn't update notifications. Try again."); }
                   return;
                 }
-                if (dbChannelId) { toast("Sign in to get notifications", { description: "Follow while signed in to receive alerts." }); return; }
+                if (!active && dbChannelId) { toast("Sign in to get notifications", { description: "Follow while signed in to receive alerts." }); return; }
+                if (!isFollowing) { toast("Follow this channel first", { description: "Followers can turn on live alerts." }); return; }
                 const next = !settings.liveAlerts;
                 setSettings({ ...settings, liveAlerts: next });
                 toast(next ? "Live alerts on" : "Live alerts off", {

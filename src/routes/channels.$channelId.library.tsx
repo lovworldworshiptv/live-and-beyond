@@ -14,6 +14,8 @@ import { fetchChannelLibrary } from "@/lib/channel-library";
 import { libraryFilterOptions, matchesLibraryFilter } from "@/lib/library-filters";
 import { titleCase } from "@/lib/title-case";
 import { Button } from "@/components/ui/button";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { canOpenForViewer, filterForViewer } from "@/lib/viewer-content";
 
 export const Route = createFileRoute("/channels/$channelId/library")({
   head: () => ({
@@ -61,6 +63,8 @@ function ErrorView({ error, reset }: ErrorComponentProps) {
 const PAGE_SIZE = 18;
 
 function ChannelLibraryPage() {
+  const { active } = useViewerProfiles();
+  const kids = active?.kids === true;
   const { channelId } = Route.useParams();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [notFoundState, setNotFoundState] = useState(false);
@@ -90,12 +94,12 @@ function ChannelLibraryPage() {
         .maybeSingle();
       const merged: Channel | null = chRow ? mapChannelRow(chRow as never) : null;
       if (cancelled) return;
-      if (!merged || !chRow) { setNotFoundState(true); setLoading(false); return; }
+      if (!merged || !chRow || !canOpenForViewer(merged, kids)) { setNotFoundState(true); setLoading(false); return; }
       setChannel(merged);
 
       try {
         const collected = await fetchChannelLibrary(chRow.id, merged);
-        if (!cancelled) setTitles(collected);
+        if (!cancelled) setTitles(filterForViewer(collected, kids));
       } catch {
         if (!cancelled) setLibraryError(true);
       } finally {
@@ -103,7 +107,7 @@ function ChannelLibraryPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [channelId]);
+  }, [channelId, kids]);
 
   const filterMode = channel?.libraryFilterMode ?? "categories";
   const filterOptions = useMemo(() => libraryFilterOptions(titles, filterMode), [titles, filterMode]);

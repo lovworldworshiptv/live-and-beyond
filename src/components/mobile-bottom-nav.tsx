@@ -3,6 +3,9 @@ import { bottomNavIcon } from "@/lib/bottom-nav-icons";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { defaultBottomNav, type BottomNavConfig } from "@/lib/homepage-defaults";
+import { activeBottomNavIndex, usableBottomNavItems } from "@/lib/bottom-navigation";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { isKidsViewerPath } from "@/lib/viewer-content";
 
 // Locked bar height (content area, excluding safe-area inset).
 const BAR_HEIGHT = "64px";
@@ -12,16 +15,19 @@ const INDICATOR_WIDTH = 28; // px
 export function MobileBottomNav() {
   const { value: config } = useCmsSetting<BottomNavConfig>("bottomNav", defaultBottomNav);
   const { flags } = useFeatureFlags();
-  const items = (config?.items?.length ? config.items : defaultBottomNav.items).filter((i) => isPathEnabled(flags, i.to)).slice(0, 5);
+  const { active } = useViewerProfiles();
+  const configured = usableBottomNavItems(config?.items?.length ? config.items : defaultBottomNav.items);
+  const items = configured.filter((item) => isPathEnabled(flags, item.to) && (!active?.kids || isKidsViewerPath(item.to)));
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const matches = (to: string) =>
-    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
-  const activeIndex = Math.max(0, items.findIndex((i) => matches(i.to)));
-  const hasActive = items.some((i) => matches(i.to));
+  const matchedIndex = activeBottomNavIndex(items, pathname);
+  const activeIndex = Math.max(0, matchedIndex);
+  const hasActive = matchedIndex >= 0;
 
   const tabCount = items.length || 1;
   const tabCenterPct = ((activeIndex + 0.5) * 100) / tabCount;
+
+  if (!items.length) return null;
 
   return (
     <nav

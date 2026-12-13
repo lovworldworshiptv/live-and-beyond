@@ -12,7 +12,9 @@ import { ShareMenu } from "@/components/share-menu";
 import { titles as staticTitles, getTitle, type Title } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { mapTitleRow, useCmsTitles } from "@/lib/cms-catalog";
-import { useMyList } from "@/lib/personal";
+import { useLikes, useMyList } from "@/lib/personal";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { canOpenForViewer } from "@/lib/viewer-content";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MovieArtwork } from "@/components/movie-artwork";
@@ -37,11 +39,13 @@ export const Route = createFileRoute("/movies/$titleId")({
 });
 
 function TitleNotFound() {
+  const { active } = useViewerProfiles();
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <div className="mx-auto max-w-[900px] px-6 py-24 text-center">
-        <h1 className="text-3xl font-bold">Title not found</h1>
+        <h1 className="text-3xl font-bold">{active?.kids ? "Not available on this Kids profile" : "Title not found"}</h1>
+        {active?.kids && <p className="mt-3 text-muted-foreground">Choose a title from the Kids or Children catalogue, or switch profiles.</p>}
         <Link to="/movies" className="inline-flex mt-6 px-5 h-11 items-center rounded-md bg-primary text-primary-foreground font-semibold">
           Browse On Demand
         </Link>
@@ -73,10 +77,12 @@ function TitleDetail() {
   const [title, setTitle] = useState<Title | null>(null);
   const [analyticsIds, setAnalyticsIds] = useState<{ titleId: string; channelId: string | null } | null>(null);
   const [notFoundState, setNotFoundState] = useState(false);
-  const [rated, setRated] = useState(false);
   const downloadsOn = useFeature("downloads");
   const [playerKey, setPlayerKey] = useState(0);
   const { has: hasInList, toggle: toggleList } = useMyList();
+  const { has: hasLiked, toggle: toggleLike } = useLikes();
+  const { active } = useViewerProfiles();
+  const kids = active?.kids === true;
   const { titles: allTitles } = useCmsTitles();
 
   useEffect(() => {
@@ -93,13 +99,18 @@ function TitleDetail() {
         .maybeSingle();
       if (cancelled) return;
       if (data) {
-        setTitle(mapTitleRow(data as never));
+        const mapped = mapTitleRow(data as never);
+        if (!canOpenForViewer(mapped, kids)) {
+          setNotFoundState(true);
+          return;
+        }
+        setTitle(mapped);
         setAnalyticsIds({ titleId: data.id, channelId: data.channel_id });
       }
       else setNotFoundState(true);
     })();
     return () => { cancelled = true; };
-  }, [titleId]);
+  }, [titleId, kids]);
 
   if (notFoundState) return <TitleNotFound />;
   if (!title) {
@@ -202,16 +213,17 @@ function TitleDetail() {
             </Button>
             <Button variant="ghost"
               onClick={() => {
-                setRated((r) => !r);
-                toast.success(rated ? "Rating removed" : "Thanks for rating!", { description: title.title });
+                const liked = hasLiked(title.id);
+                toggleLike(title.id);
+                toast.success(liked ? "Rating removed" : "Thanks for rating!", { description: title.title });
               }}
               className={`inline-flex items-center gap-2 px-5 h-12 rounded-md border transition font-medium ${
-                rated
+                hasLiked(title.id)
                   ? "bg-accent text-accent-foreground border-accent"
                   : "bg-elevated border-border hover:bg-elevated/70"
               }`}
             >
-              <ThumbsUp className={`size-4 ${rated ? "fill-current" : ""}`} /> {rated ? "Rated" : "Rate"}
+              <ThumbsUp className={`size-4 ${hasLiked(title.id) ? "fill-current" : ""}`} /> {hasLiked(title.id) ? "Rated" : "Rate"}
             </Button>
             {downloadsOn && <Button variant="ghost"
               onClick={() => toast("Download unavailable", { description: "Offline downloads are not currently available." })}
@@ -287,6 +299,7 @@ type LiveChannel = { id: string; slug: string; name: string; tagline: string | n
 
 /** Quiet return path from on-demand to the title's live TV channel and live radio. */
 function BackToLive({ channelId, onRadio }: { channelId: string; onRadio: () => void }) {
+  const { active } = useViewerProfiles();
   const radioPlayer = useRadio();
   const [channel, setChannel] = useState<LiveChannel | null>(null);
   const [radio, setRadio] = useState<Awaited<ReturnType<typeof fetchRadioSettings>>>(null);
@@ -298,7 +311,7 @@ function BackToLive({ channelId, onRadio }: { channelId: string; onRadio: () => 
     fetchRadioSettings(channelId).then((r) => { if (!cancelled) setRadio(r?.is_enabled && r.stream_url ? r : null); }).catch(() => {});
     return () => { cancelled = true; };
   }, [channelId]);
-  if (!channel) return null;
+  if (!channel || !canOpenForViewer({ category: channel.category ?? "" }, active?.kids === true)) return null;
   const hasTv = !!channel.stream_url;
   if (!hasTv && !radio) return null;
   const listen = () => {

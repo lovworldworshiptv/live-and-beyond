@@ -7,6 +7,8 @@ import { useRadio } from "@/components/radio-player";
 import { fetchRadioStations, type RadioStation } from "@/lib/radio";
 import { Button } from "@/components/ui/button";
 import { BrandLoader } from "@/components/brand-loader";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { filterForViewer } from "@/lib/viewer-content";
 
 
 export const Route = createFileRoute("/radio")({
@@ -31,6 +33,8 @@ export const Route = createFileRoute("/radio")({
 });
 
 function RadioPage() {
+  const { active } = useViewerProfiles();
+  const kids = active?.kids === true;
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -38,10 +42,13 @@ function RadioPage() {
   const { station: current, playing, toggle } = useRadio();
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
     fetchRadioStations()
-      .then(setStations)
-      .finally(() => setLoading(false));
-  }, []);
+      .then((items) => { if (!cancelled) setStations(filterForViewer(items, kids)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [kids]);
 
   const categories = useMemo(
     () => ["All", ...Array.from(new Set(stations.map((s) => s.category).filter(Boolean) as string[]))],

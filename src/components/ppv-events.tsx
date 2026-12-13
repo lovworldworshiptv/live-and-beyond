@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ShareMenu } from "@/components/share-menu";
 import { Row } from "@/components/row";
 import brandArt from "@/assets/auth-cinema.jpg";
+import { useViewerProfiles } from "@/lib/viewer-profiles";
 
 export function PpvCountdownBlocks({ startsAt, label }: { startsAt: string; label: string }) {
   const [now, setNow] = useState<number | null>(null);
@@ -57,8 +58,10 @@ function PpvEventCard({ event, rail }: { event: PublicPpvEvent; rail: boolean })
 }
 
 export function PpvEvents({ channelSlug, query = "", layout = "grid", showEmpty = false }: { channelSlug?: string; query?: string; layout?: "grid" | "rail"; showEmpty?: boolean }) {
-  const result = useQuery(publicPpvEventsQuery);
+  const { active } = useViewerProfiles();
+  const result = useQuery({ ...publicPpvEventsQuery, enabled: active?.kids !== true });
   const events = (result.data ?? []).filter(event => matchesPpvSearch(event, query, channelSlug));
+  if (active?.kids) return null;
   if (!events.length) return showEmpty ? <section className="mt-8"><h2 className="text-xl font-semibold">{PPV_CATEGORY}</h2><p role="status" className="mt-4 text-sm text-muted-foreground">{result.isPending ? "Loading events…" : result.isError ? "Events could not be loaded. Please try again." : "No Pay-Per-View events available."}</p></section> : null;
   if (layout === "rail") return <Row title={PPV_CATEGORY}>{events.map(event => <PpvEventCard key={event.id} event={event} rail />)}</Row>;
   return <section className="mt-10"><h2 className="flex items-center gap-2 text-xl font-semibold"><Ticket className="size-5 text-accent" />{PPV_CATEGORY}</h2><div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{events.map(event => <PpvEventCard key={event.id} event={event} rail={false} />)}</div></section>;
