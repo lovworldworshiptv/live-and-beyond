@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Megaphone } from "lucide-react";
+import { NotificationLink } from "@/components/notification-link";
 
 type Announcement = {
   id: string;
@@ -94,7 +95,7 @@ function NotificationPopupInner() {
           <DialogFooter className="mt-5 gap-2">
             {current.link && (
               <Button asChild>
-                <a href={current.link} onClick={dismiss}>Open</a>
+                <NotificationLink href={current.link} onClick={dismiss}>Open</NotificationLink>
               </Button>
             )}
             <Button variant="outline" onClick={dismiss}>Dismiss</Button>

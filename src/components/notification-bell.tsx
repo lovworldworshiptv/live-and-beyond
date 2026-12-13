@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useNotifications } from "@/lib/notifications";
 import { useAuth } from "@/hooks/use-auth";
+import { NotificationLink } from "@/components/notification-link";
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -91,7 +92,7 @@ export function NotificationBell() {
             </div>
           );
           return n.link ? (
-            <a key={n.id} href={n.link} className="block">{body}</a>
+            <NotificationLink key={n.id} href={n.link} className="block">{body}</NotificationLink>
           ) : (
             <div key={n.id}>{body}</div>
           );

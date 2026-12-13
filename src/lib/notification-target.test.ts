@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { notificationPath, notificationTarget } from "./notification-target";
+
+describe("notification destinations", () => {
+  it("keeps the Movie Fest notification inside the channel", () => {
+    expect(notificationTarget("https://lettflix.com/channels/lettflix-movies")).toEqual({
+      internal: true, path: "/channels/lettflix-movies", hash: "", href: "/channels/lettflix-movies",
+    });
+  });
+  it("preserves live playback and schedule destinations across both domains", () => {
+    expect(notificationTarget("https://www.lettflix.com/channels/lettflix-movies#watch")).toMatchObject({ internal: true, hash: "watch" });
+    expect(notificationPath("https://lettflix.com/channels/lettflix-movies#schedule")).toBe("/channels/lettflix-movies#schedule");
+  });
+  it("preserves local routes and queries for native notification taps", () => {
+    expect(notificationPath("/channels/lettflix-movies?service=tv#watch")).toBe("/channels/lettflix-movies?service=tv#watch");
+  });
+  it("does not disguise external sites as app destinations", () => {
+    expect(notificationTarget("https://lettflix.com.evil.example/channels/a")).toMatchObject({ internal: false });
+  });
+  it("rejects unsafe schemes and protocol-relative links", () => {
+    for (const url of ["javascript:alert(1)", "data:text/html,test", "//evil.example", "/\\evil.example"]) {
+      expect(notificationTarget(url)).toBeNull();
+    }
+  });
+});

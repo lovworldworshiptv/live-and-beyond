@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Smartphone, Download, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/open/$type/$id")({
 
 function OpenShared() {
   const t = Route.useLoaderData();
+  const navigate = useNavigate();
   const [android, setAndroid] = useState(false);
   const [inApp, setInApp] = useState(false);
 
@@ -48,11 +49,16 @@ function OpenShared() {
     setInApp(/LettflixApp/i.test(ua));
     trackAudience({ kind: "share_open", targetType: t.type, channelId: t.type === "channel" ? t.id : null, creatorId: t.type === "creator" ? t.id : null });
     trackAudience({ kind: "visit", targetType: t.type, channelId: t.type === "channel" ? t.id : null, creatorId: t.type === "creator" ? t.id : null });
-    // Android: hand off to the installed app; without it the browser goes to the store.
-    if (isAndroid && !/LettflixApp/i.test(ua) && t.appLinks.playStoreUrl) {
+    // Inside the app, continue to the resolved channel instead of presenting a web handoff.
+    if (/LettflixApp/i.test(ua)) {
+      void navigate({ to: t.webPath, hash: window.location.hash.slice(1) || (t.type === "channel" ? "watch" : ""), replace: true });
+      return;
+    }
+    // An installed app can open even when no download-store URL has been configured.
+    if (isAndroid) {
       window.location.href = androidIntentUrl(t.appLinks, t.type, t.id, window.location.origin + t.webPath);
     }
-  }, [t]);
+  }, [t, navigate]);
 
   const openApp = () => {
     window.location.href = android

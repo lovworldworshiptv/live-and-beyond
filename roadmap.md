@@ -39,6 +39,8 @@
 - [x] On-demand videos stop live TV and radio and vice versa — last action wins via a shared player registry (web); TV app parity still open.
 
 ## Admin notifications
+- [ ] Replace/verify the native Android notification handler and verify OS taps on a physical phone; Android sources were not found in this repository or by connected-project search.
+- [x] Verified popup/inbox absolute channel links stay in the current app without reload, and identified Android WebView shared links open the live channel at 394px; ten destination/worker/handoff tests pass. Physical phone push remains unverified.
 - [x] Admin Notifications tab: composer (title, message, image, link, audience), campaign history, in-app inbox and dismissible pop-ups.
 - [ ] Phone push: Firebase connection card was cancelled — reconnect with "Include web push" to activate; opt-in controls already shipped in the bell menu and admin tab.
 - [ ] Adapt viewer notifications for TV and verify admin-to-viewer delivery across screen sizes.

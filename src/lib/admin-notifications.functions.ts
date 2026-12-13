@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { notificationPath } from "./notification-target";
 
 const sendSchema = z.object({
   title: z.string().min(1).max(120),
@@ -70,7 +71,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
               message: {
                 token: row.token,
                 notification: { title: data.title, body: data.body },
-                data: { path: data.link || "/" },
+                data: { path: notificationPath(data.link || "/") },
               },
             }),
           });
