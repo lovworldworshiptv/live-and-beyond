@@ -114,8 +114,8 @@ function GamesPage() {
         </section>
       </div>
 
-      <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-lg">
+      <Dialog modal={false} open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
+        <DialogContent className="max-w-lg max-h-[calc(100dvh-10rem)] overflow-y-auto">
           {open && <>
             <DialogHeader>
               <DialogTitle>{open.name}</DialogTitle>

@@ -5,7 +5,7 @@ export function usableBottomNavItems(items: BottomNavItem[] | undefined): Bottom
     const label = item?.label?.trim();
     const to = item?.to?.trim();
     return label && to?.startsWith("/") && !to.startsWith("//")
-      ? [{ label, to, icon: item.icon }]
+      ? [{ label, to, icon: to.split(/[?#]/)[0]?.replace(/\/$/, "") === "/games" ? "gamepad" : item.icon }]
       : [];
   }).slice(0, 5);
 }

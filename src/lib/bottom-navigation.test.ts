@@ -8,6 +8,17 @@ const items = [
 ];
 
 describe("bottom navigation", () => {
+  it("keeps Games distinct from Home even with an old saved icon", () => {
+    const configured = usableBottomNavItems([
+      { label: "Home", to: "/", icon: "home" },
+      { label: "Games", to: "/games", icon: "home" },
+    ]);
+    expect(configured[1]?.icon).toBe("gamepad");
+    expect(configured[0]?.icon).toBe("home");
+    expect(activeBottomNavIndex(configured, "/games")).toBe(1);
+    expect(activeBottomNavIndex(configured, "/")).toBe(0);
+  });
+
   it("marks nested destinations without marking Home", () => {
     expect(activeBottomNavIndex(items, "/movies/caught-up1")).toBe(2);
     expect(activeBottomNavIndex(items, "/profile")).toBe(-1);

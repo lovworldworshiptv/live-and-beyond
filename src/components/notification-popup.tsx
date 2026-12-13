@@ -79,8 +79,8 @@ function NotificationPopupInner() {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) dismiss(); }}>
-      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto overflow-x-hidden p-0">
+    <Dialog modal={false} open onOpenChange={(open) => { if (!open) dismiss(); }}>
+      <DialogContent className="max-h-[calc(100dvh-10rem)] lg:max-h-[92vh] max-w-lg overflow-y-auto overflow-x-hidden p-0">
         {current.image_url && (
           <img src={current.image_url} alt={current.title} className="block h-auto max-h-[55vh] w-full bg-black object-contain" />
         )}
