@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANDROID_APK_DOWNLOAD, canDownloadAndroidApk, formatAppDownloadSize, shouldShowAppDownloadPrompt } from "./app-download";
+import { ANDROID_APK_DOWNLOAD, canDownloadAndroidApk, formatAppDownloadSize } from "./app-download";
 
 describe("direct Android app download", () => {
   it("uses the uploaded release APK through the same-origin asset download URL", () => {
@@ -20,14 +20,4 @@ describe("direct Android app download", () => {
     expect(formatAppDownloadSize(0)).toBe("APK");
   });
 
-  it("keeps the floating app prompt off the home page but available elsewhere", () => {
-    expect(shouldShowAppDownloadPrompt({ pathname: "/", dismissed: false, installed: false })).toBe(false);
-    expect(shouldShowAppDownloadPrompt({ pathname: "/movies", dismissed: false, installed: false })).toBe(true);
-    expect(shouldShowAppDownloadPrompt({ pathname: "/channels/lettflix-movies", dismissed: false, installed: false })).toBe(true);
-  });
-
-  it("stays hidden after dismissal or inside the installed app", () => {
-    expect(shouldShowAppDownloadPrompt({ pathname: "/movies", dismissed: true, installed: false })).toBe(false);
-    expect(shouldShowAppDownloadPrompt({ pathname: "/movies", dismissed: false, installed: true })).toBe(false);
-  });
 });

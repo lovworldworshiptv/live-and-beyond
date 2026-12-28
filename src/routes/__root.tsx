@@ -21,7 +21,6 @@ import { RouteProgress } from "@/components/brand-loader";
 import { NotificationPopup } from "@/components/notification-popup";
 import { ReminderWatcher } from "@/components/reminder-watcher";
 import { FeatureGate } from "@/components/feature-gate";
-import { AppDownloadPrompt } from "@/components/app-download-prompt";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
@@ -157,7 +156,6 @@ function RootComponent() {
           <RouteProgress active={navigating} />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <FeatureGate><ViewerProfileGate><Outlet /></ViewerProfileGate></FeatureGate>
-          <AppDownloadPrompt />
           <CreatorApprovalWatcher />
           <NetworkWatcher />
           <ContentProtection />
