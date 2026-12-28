@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import logoIcon from "@/assets/lettflix-icon.png.asset.json";
 import { AppDownloadActions } from "@/components/app-download-actions";
 import { appInstallPlatform } from "@/lib/app-install";
-import { type AppDownloadPlatform } from "@/lib/app-download";
+import { shouldShowAppDownloadPrompt, type AppDownloadPlatform } from "@/lib/app-download";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { DEFAULT_APP_LINKS, type AppLinks } from "@/lib/share-link.functions";
 
@@ -15,19 +16,24 @@ function isInstalledApp(): boolean {
     || /LettflixApp/i.test(navigator.userAgent);
 }
 
-/** One graceful, session-dismissible prompt is available across every website route. */
+/** One graceful, session-dismissible prompt is available on every website route except the home page. */
 export function AppDownloadPrompt() {
   const { value: links } = useCmsSetting<AppLinks>("appLinks", DEFAULT_APP_LINKS);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [platform, setPlatform] = useState<AppDownloadPlatform>("desktop");
-  const [visible, setVisible] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
     setPlatform(appInstallPlatform(navigator.userAgent, navigator.maxTouchPoints));
-    let dismissed = false;
-    try { dismissed = window.sessionStorage.getItem(DISMISS_KEY) === "1"; } catch { /* Storage may be unavailable. */ }
-    setVisible(!dismissed && !isInstalledApp());
+    let wasDismissed = false;
+    try { wasDismissed = window.sessionStorage.getItem(DISMISS_KEY) === "1"; } catch { /* Storage may be unavailable. */ }
+    setDismissed(wasDismissed);
+    setInstalled(isInstalledApp());
+    setReady(true);
     const standalone = window.matchMedia("(display-mode: standalone)");
-    const onChange = () => { if (isInstalledApp()) setVisible(false); };
+    const onChange = () => { if (isInstalledApp()) setInstalled(true); };
     standalone.addEventListener("change", onChange);
     window.addEventListener("appinstalled", onChange);
     return () => {
@@ -38,10 +44,10 @@ export function AppDownloadPrompt() {
 
   function dismiss() {
     try { window.sessionStorage.setItem(DISMISS_KEY, "1"); } catch { /* Dismiss still works for this render. */ }
-    setVisible(false);
+    setDismissed(true);
   }
 
-  if (!visible) return null;
+  if (!ready || !shouldShowAppDownloadPrompt({ pathname, dismissed, installed })) return null;
 
   return (
     <aside
