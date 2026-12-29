@@ -20,19 +20,34 @@
     { id: "series", label: "Series", icon: "series" },
     { id: "podcasts", label: "Podcasts", icon: "mic" },
     { id: "radio", label: "Radio", icon: "radio" },
-    { id: "mylist", label: "My List", icon: "bookmark" }
+    { id: "mylist", label: "My List", icon: "bookmark" },
+    { id: "enter-music", label: "LETT Music", icon: "note" }
+  ];
+  /** Inside LETT Music the rail holds only music pages, and Lettflix to go back. */
+  var MUSIC_RAIL = [
+    { id: "music", label: "Home", icon: "home" },
+    { id: "musicsongs", label: "Songs", icon: "queue" },
+    { id: "musicalbums", label: "Albums", icon: "album" },
+    { id: "musicartists", label: "Artists", icon: "mic" },
+    { id: "musiclibrary", label: "My Library", icon: "library" },
+    { id: "musicnew", label: "New", icon: "wave" },
+    { id: "musicsearch", label: "Discover", icon: "explore" },
+    { id: "leave-music", label: "Lettflix", icon: "live" }
   ];
 
   /** Built once; screens call setActive(id). */
   function rail(go) {
-    var items = RAIL.map(function (r) {
-      return sel(h("div.rail-item", { data: { id: r.id } }, [icon(r.icon), h("span.rail-label", { text: r.label })]),
+    var place = "lettflix";
+    var items = RAIL.map(function (r) { return [r, "lettflix"]; }).concat(MUSIC_RAIL.map(function (r) { return [r, "music"]; }), [[{ id: "now-playing", label: "Now playing", icon: "play" }, "both"]]).map(function (x) {
+      var r = x[0];
+      return sel(h("div.rail-item", { data: { id: r.id, place: x[1] } }, [icon(r.icon), h("span.rail-label", { text: r.label })]),
         function () { go(r.id); });
     });
+    var symbol = h("img.rail-symbol", { src: "assets/lettflix_symbol.png", alt: "" }), word = h("img.rail-word", { src: "assets/lettflix_horizontal.png", alt: "Lettflix" });
     var avatar = h("span.rail-avatar"), myName = h("span.rail-label");
     var me = sel(h("div.rail-item.rail-me", { data: { id: "account" } }, [avatar, myName]), function () { go("account"); });
     var el = h("nav.rail", null, [
-      h("div.rail-logo", null, [h("img.rail-symbol", { src: "assets/lettflix_symbol.png", alt: "" }), h("img.rail-word", { src: "assets/lettflix_horizontal.png", alt: "Lettflix" })]),
+      h("div.rail-logo", null, [symbol, word]),
       h("div.rail-items", null, items), me
     ]);
     // The rail opens (labels slide out over a dark scrim) while it has focus.
@@ -41,21 +56,31 @@
       var all = el.querySelectorAll(".rail-item");
       for (var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i].getAttribute("data-id") === id);
     };
+    el.setPlace = function (next) {
+      if (next === place) return;
+      place = next; el.classList.toggle("in-music", next === "music");
+      symbol.src = next === "music" ? "assets/lett_music_symbol.png" : "assets/lettflix_symbol.png";
+      word.src = next === "music" ? "assets/lett_music.png" : "assets/lettflix_horizontal.png"; word.alt = next === "music" ? "LETT Music" : "Lettflix";
+      el.applyFeatures();
+    };
     // Sections an admin switched off drop out of the rail (web nav parity).
     el.applyFeatures = function () {
       var all = el.querySelectorAll(".rail-item");
       for (var i = 0; i < all.length; i++) {
         var id = all[i].getAttribute("data-id");
         var key = { channels: "channels", movies: "movies", series: "series", podcasts: "podcasts", radio: "radio" }[id];
-        all[i].style.display = key && !Api.Catalog.featureOn(key) ? "none" : "";
+        var where = all[i].getAttribute("data-place"), off = where && where !== "both" && where !== place || key && !Api.Catalog.featureOn(key) ||
+          id === "enter-music" && !(window.Music && window.Music.isOpen()) || id === "now-playing" && !(window.Music && window.Music.playing());
+        all[i].style.display = off ? "none" : "";
       }
     };
     el.refreshUser = function () {
-      var name = Api.Auth.displayName() || "You";
+      var viewer = Api.Viewers.active(), name = viewer ? viewer.name : Api.Auth.displayName() || "You";
+      avatar.style.background = viewer ? viewer.color : "";
       avatar.textContent = name.charAt(0).toUpperCase(); myName.textContent = name; me.setAttribute("aria-label", "Account");
-      var image = Api.Auth.avatar(); if (image) { avatar.textContent = ""; avatar.appendChild(h("img", { src: image, alt: "", onerror: function () { avatar.textContent = name.charAt(0).toUpperCase(); } })); }
+      var image = viewer ? null : Api.Auth.avatar(); if (image) { avatar.textContent = ""; avatar.appendChild(h("img", { src: image, alt: "", onerror: function () { avatar.textContent = name.charAt(0).toUpperCase(); } })); }
     };
-    el.refreshUser();
+    el.refreshUser(); el.applyFeatures();
     return el;
   }
 

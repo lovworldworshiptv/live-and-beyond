@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { SongUploads } from "./song-uploads";
 import { LyricsEditor } from "./lyrics-editor";
 import { loadSong, SongEditor, type SongDraft } from "./song-editor";
-import { attempt, proposeChange, useArtistMode, useCanPublish, ConfirmDialog, Cover, Editor, field, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, area, type Album, type Artist, type Confirmation, type Track } from "./shared";
+import { attempt, isLocked, proposeChange, useArtistMode, useCanPublish, ConfirmDialog, Cover, Editor, field, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, area, type Album, type Artist, type Confirmation, type Track } from "./shared";
 
 const PAGE = 50;
 
@@ -78,15 +78,11 @@ export function SongsPanel({ artists, albums }: { artists: Artist[]; albums: Alb
             detail={<>{[artists.find((a) => a.id === t.primary_artist_id)?.name, album?.title, formatDuration(t.duration_seconds), t.access === "free" ? "Free" : "Premium"].filter(Boolean).join(" · ")}{shown.length > 0 && <span className="block">Still needs: {shown.join(", ")}</span>}{t.status === "rejected" && <span className="block">Reason: {t.rejection_reason}</span>}</>}>
             {t.audio_ready && <RowButton aria-label={`Play ${t.title}`} onClick={() => void listen(t, false)}>Play</RowButton>}
             {t.preview_ready && <RowButton aria-label={`Play preview of ${t.title}`} onClick={() => void listen(t, true)}>Preview</RowButton>}
-            {mode ? mode.canEdit && !t.deleted_at && <>
-              <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>{t.status === "approved" || t.status === "submitted" ? "Propose change" : "Edit"}</RowButton>
+            {!canPublish ? (!mode || mode.canEdit) && !t.deleted_at && <>
+              <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>{isLocked(canPublish, t.status) ? "Propose change" : "Edit"}</RowButton>
               <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>
-              {(t.status === "draft" || t.status === "rejected") && <RowButton aria-label={`Submit ${t.title}`} disabled={missing.some((m) => m !== "rights confirmation")} onClick={() => void update(t.id, { status: "submitted" }, `${t.title} sent for approval`)}>Submit for approval</RowButton>}
-              {t.status === "approved" && <RowButton aria-label={`Ask to take down ${t.title}`} onClick={() => setConfirming({ title: `Ask to take down ${t.title}?`, body: "Lettflix will review your request. The song stays live until then.", action: "Send request", run: () => attempt(() => proposeChange(mode.artistId, "takedown", t.id, {}), "Request sent") })}>Ask for takedown</RowButton>}</>
-            : !canPublish ? !t.deleted_at && <>
-              <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>Edit</RowButton>
-              <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>
-              {(t.status === "draft" || t.status === "rejected") && <RowButton aria-label={`Submit ${t.title}`} disabled={shown.length > 0} onClick={() => void update(t.id, { status: "submitted" }, `${t.title} sent for approval`)}>Submit for approval</RowButton>}</>
+              {(t.status === "draft" || t.status === "rejected") && <RowButton aria-label={`Submit ${t.title}`} disabled={shown.length > 0} onClick={() => void update(t.id, { status: "submitted" }, `${t.title} sent for approval`)}>Submit for approval</RowButton>}
+              {t.status === "approved" && <RowButton aria-label={`Ask to take down ${t.title}`} onClick={() => setConfirming({ title: `Ask to take down ${t.title}?`, body: "A LETT Music admin will review your request. The song stays live until then.", action: "Send request", run: () => attempt(() => proposeChange(t.primary_artist_id, "takedown", t.id, {}), "Request sent") })}>Ask for takedown</RowButton>}</>
             : t.deleted_at ? <RowButton aria-label={`Restore ${t.title}`} onClick={() => void update(t.id, { deleted_at: null }, `${t.title} restored`)}>Restore</RowButton> : <>
               <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>Edit</RowButton>
               <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>

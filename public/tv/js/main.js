@@ -3,6 +3,8 @@
   "use strict";
   var h = U.h, Auth = Api.Auth, Catalog = Api.Catalog;
   var ROOTS = ["search", "home", "channels", "movies", "series", "podcasts", "radio", "mylist", "account"];
+  var MUSIC_ROOTS = ["music", "musicsongs", "musicalbums", "musicartists", "musiclibrary", "musicnew", "musicsearch"];
+  function inMusic() { return !!stack[0] && MUSIC_ROOTS.indexOf(stack[0].name) >= 0; }
 
   var stage = document.getElementById("stage");
   var main = document.getElementById("main");
@@ -24,7 +26,16 @@
 
   // ---- Navigation actions handed to screens ----
   var go = {
-    root: function (name) { show(name, null, true); },
+    root: function (name) {
+      if (name === "now-playing") { Music.openFull(); return; }
+      if (name === "enter-music") name = "music";
+      if (name === "leave-music") name = "home";
+      var left = inMusic() && MUSIC_ROOTS.indexOf(name) < 0;
+      show(name, null, true);
+      if (left) UI.toast("You're now on Lettflix");
+    },
+    /** Another person is watching: their own list, progress and (for Kids) catalogue. */
+    viewer: function (id) { Api.Viewers.select(id); Music.reset(); startApp(true); },
     push: function (name, arg) { show(name, arg, false); },
     back: back,
     exit: confirmExit,
@@ -53,6 +64,7 @@
     if (railEl) railEl.applyFeatures();
     if (name === "title" && !Catalog.titleEnabled(Catalog.title(arg))) return Screens.unavailable(go);
     if (name !== "title" && SCREEN_FEATURE[name] && !Catalog.featureOn(SCREEN_FEATURE[name])) return Screens.unavailable(go);
+    if (/^m(usic|page|section)/.test(name)) return Music.isOpen() ? Screens[name](go, arg) : Screens.unavailable(go);
     return name === "title" ? Screens.title(arg, go) : name === "channel" ? Screens.channel(arg, go) : Screens[name](go);
   }
   function rebuild(entry) {
@@ -68,7 +80,7 @@
       if (cur && cur.name === name && stack.length === 1) { focusScreen(cur); return; }
       stack.forEach(function (e) { if (e.screen.destroy) e.screen.destroy(); });
       stack = []; main.innerHTML = "";
-      if (railEl) railEl.setActive(name);
+      if (railEl) { railEl.setPlace(MUSIC_ROOTS.indexOf(name) >= 0 ? "music" : "lettflix"); railEl.setActive(name); }
       if (signedIn()) Catalog.refreshIfStale().catch(function () {});
     } else if (cur) {
       cur.lastFocus = Nav.current();
@@ -99,7 +111,7 @@
     var name = stack[0] ? stack[0].name : null;
     // In the rail: Back returns to the page. On a page other than Home: Back goes Home. On Home / welcome: exit.
     if (railEl && railEl.contains(Nav.current()) && stack[0]) { focusScreen(stack[0]); return; }
-    if (signedIn() && name !== "home") { go.root("home"); return; }
+    if (signedIn() && name !== "home") { go.root(inMusic() && name !== "music" ? "music" : "home"); return; }
     confirmExit();
   }
 
@@ -112,7 +124,7 @@
   Nav.onBack = back;
 
   // ---- Signed in / out ----
-  function startApp() {
+  function startApp(home) {
     stage.classList.toggle("signed-out", !signedIn());
     stack = []; main.innerHTML = "";
     if (signedIn()) {
@@ -120,13 +132,15 @@
       railEl.refreshUser();
       railEl.style.display = "";
       var ready = Catalog.hasData() ? Promise.resolve() : loading(Catalog.refresh());
-      ready.then(function () { var saved = U.store.get("lf.screen." + (Auth.userId() || "guest"), null); if (saved && ROOTS.indexOf(saved.name) >= 0) go.root(saved.name); else if (saved && (saved.name === "title" || saved.name === "channel")) { go.root("home"); go.push(saved.name, saved.arg); } else go.root("home"); setTimeout(checkAnnouncement, 1500); }, function () { offline(); });
+      ready.then(function () {
+        var music = Music.load().catch(function () {}).then(function () { railEl.applyFeatures(); });
+        var saved = home === true ? null : U.store.get("lf.screen." + (Auth.userId() || "guest"), null); if (saved && MUSIC_ROOTS.indexOf(saved.name) >= 0) { loading(music).then(function () { go.root(Music.isOpen() ? saved.name : "home"); }); } else if (saved && ROOTS.indexOf(saved.name) >= 0) go.root(saved.name); else if (saved && (saved.name === "title" || saved.name === "channel")) { go.root("home"); go.push(saved.name, saved.arg); } else go.root("home"); setTimeout(checkAnnouncement, 1500); }, function () { offline(); });
     } else {
       if (railEl) railEl.style.display = "none";
       go.root("welcome");
     }
   }
-  Auth.onChange(function () { startApp(); });
+  Auth.onChange(function () { Catalog.applyViewer(); Music.reset(); startApp(); });
 
   function loading(p) {
     main.innerHTML = "";
@@ -193,7 +207,7 @@
   // Admin announcements (web parity): the latest unread one pops up once per session; never over the player.
   function checkAnnouncement() {
     if (!Auth.signedIn() || preview || Player.isOpen() || document.querySelector(".dialog-wrap") || !Catalog.featureOn("popups")) return;
-    Api.Announcements.next().then(function (n) {
+    Api.Announcements.next(inMusic() ? "music" : "lettflix").then(function (n) {
       if (!n || Player.isOpen()) return;
       UI.dialog(n.title, n.body || null, [{ label: "Dismiss", primary: true, run: function () { Api.Announcements.markRead(n.id).catch(function () {}); } }]);
     }, function () {});
@@ -207,7 +221,9 @@
     Catalog.fingerprint().then(function (fp) {
       var changed = fp !== lastPrint;
       lastPrint = fp;
-      if (changed) return Catalog.refresh().then(function () {
+      return Promise.all([changed ? Catalog.refresh() : null, Music.load().catch(function () { return false; })]).then(function (r) {
+        // Rebuilding would drop someone's place in the page they are using, so only do it for real changes.
+        if (!changed && !(r[1] && inMusic())) { if (railEl) railEl.applyFeatures(); return; }
         if (railEl) railEl.applyFeatures();
         var current = stack[stack.length - 1], focused = Nav.current(), item = focused && focused.__item;
         if (!current) return;

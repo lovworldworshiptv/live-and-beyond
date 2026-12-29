@@ -244,3 +244,11 @@
 - [x] Music player colour follows the song or album artwork in all three sizes.
 - [x] Every side menu item and every music home row ("See all") opens its own page.
 - [x] Side menu order: Home, Songs, Albums, Artists, My Library, with new icons.
+- [ ] Bring all recent updates, including LETT Music, to the VIDAA TV version.
+
+## Before Phase 7, second round (owner request; no billing, no launch; stop after the test results)
+- [x] 1. LETT Music editors' changes to anything submitted or live wait for a LETT Music admin's approval (songs, albums, credits, lyrics, published artist pages), enforced in the database.
+- [x] 2. Database tests for migration 0042 across seven roles and channels, titles, schedules, events, collections, profiles and settings; creators manage only their own channels.
+- [x] 3. Launch payment check needs a confirmed subscription payment; "not done" until billing exists.
+- [x] 4. A song file that fails online retries once with a new link, then skips within the 3-failure limit; offline stops with Try again.
+- [x] 5. No free audio downloads; downloads are for paid subscribers in the Android app only.

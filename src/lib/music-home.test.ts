@@ -18,10 +18,10 @@ describe("music home shelves", () => {
     expect(ids(musicPromoSlides(published(), readMusicHome({ slides: saved }).slides, false))).toEqual(["promo", "p"]);
     expect(readMusicHome({ slides: [] }).slides).toEqual([]);
   });
-  it("keeps all ten defaults in the requested order and preserves saved switches without duplicate shelves", () => {
-    expect(MUSIC_ROWS.map((r) => r[0])).toEqual(["downloads", "popular", "artists", "recent", "playlists", "releases", "albums", "videos", "forYou", "performances"]);
-    const home = readMusicHome({ rows: [{ key: "recent", on: false }, { key: "recent", on: true }] });
-    expect(home.rows).toHaveLength(10);
+  it("offers no file downloads, keeps the nine defaults in the requested order and preserves saved switches without duplicate shelves", () => {
+    expect(MUSIC_ROWS.map((r) => r[0])).toEqual(["popular", "artists", "recent", "playlists", "releases", "albums", "videos", "forYou", "performances"]);
+    const home = readMusicHome({ rows: [{ key: "downloads", on: true }, { key: "recent", on: false }, { key: "recent", on: true }] });
+    expect(home.rows).toHaveLength(9);
     expect(home.rows[0]).toEqual({ key: "recent", on: false });
   });
   it("every row's See all leads to a page that exists", () => {
@@ -30,7 +30,7 @@ describe("music home shelves", () => {
       if (key === "releases") expect(path).toBe("/music/new");
       else expect(musicPage(path.replace("/music/browse/", ""))?.key).toBe(key);
     }
-    expect(musicPage("nothing")).toBeUndefined();
+    for (const gone of ["nothing", "free-downloads"]) expect(musicPage(gone)).toBeUndefined();
   });
   it("a row's own page lists everything the row shortens", () => {
     const many = { ...catalog(), songs: Array.from({ length: 25 }, (_, i) => song(`s${i}`)), popular: Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`s${i}`, i + 1])) };

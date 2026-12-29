@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useFeature } from "@/lib/feature-flags";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { area, attempt, changedFields, MusicImage, proposeChange, useArtistMode, useCanPublish, ConfirmDialog, Cover, CreditsPicker, Editor, field, Group, Labelled, MusicRow, newSlug, Nothing, Panel, RowButton, saveCredits, StatusBadge, type Album, type Artist, type Confirmation, type Credit } from "./shared";
+import { area, attempt, changedFields, MusicImage, isLocked, proposeChange, useArtistMode, useCanPublish, ConfirmDialog, Cover, CreditsPicker, Editor, field, Group, Labelled, MusicRow, newSlug, Nothing, Panel, RowButton, saveCredits, StatusBadge, type Album, type Artist, type Confirmation, type Credit } from "./shared";
 
 const TYPES: Record<string, string> = { album: "Album", ep: "EP", single: "Single" };
 type Draft = Partial<Album> & { original?: Album; credits: Credit[]; before: Credit[] };
@@ -52,7 +52,7 @@ export function AlbumsPanel({ artists, albums }: { artists: Artist[]; albums: Al
     }, `${album.title} sent for approval`);
     if (ok) await refresh();
   }
-  const askTakedown = (album: Album) => setConfirming({ title: `Ask to take down ${album.title}?`, body: "Lettflix will review your request. The release stays live until then.", action: "Send request", run: () => attempt(() => proposeChange(mode!.artistId, "takedown", album.id, {}), "Request sent") });
+  const askTakedown = (album: Album) => setConfirming({ title: `Ask to take down ${album.title}?`, body: "A LETT Music admin will review your request. The release stays live until then.", action: "Send request", run: () => attempt(() => proposeChange(album.primary_artist_id, "takedown", album.id, {}), "Request sent") });
   async function tellFollowers(album: Album) {
     const { data, error } = await supabase.rpc("music_notify_followers", { _album_id: album.id });
     if (error) toast.error(error.message); else toast.success(data ? `${data} ${data === 1 ? "follower" : "followers"} notified` : "No new followers to notify");
@@ -63,11 +63,11 @@ export function AlbumsPanel({ artists, albums }: { artists: Artist[]; albums: Al
     const title = d.title?.trim() ?? "";
     if (!title || !d.primary_artist_id) { toast.error("Add a title and main artist."); return false; }
     const values = { title, primary_artist_id: d.primary_artist_id, album_type: d.album_type ?? "album", cover_url: d.cover_url || null, release_date: d.release_date || null, description: d.description?.trim() || null, copyright_line: d.copyright_line?.trim() || null, is_featured: !!d.is_featured };
-    if (mode && d.id && (d.status === "approved" || d.status === "submitted")) {
-      const { is_featured: _feature, primary_artist_id: _artist, album_type: _type, ...fields } = values;
-      const proposed = changedFields(d.original ?? {}, fields);
+    if (d.id && isLocked(canPublish, d.status)) {
+      const { is_featured: _feature, primary_artist_id: artistId, ...fields } = values;
+      const proposed = changedFields({ ...d.original, artists: d.before }, { ...fields, artists: d.credits.filter((c) => c.artist_id !== artistId) });
       if (!Object.keys(proposed).length) { toast.error("Nothing has changed."); return false; }
-      return attempt(() => proposeChange(mode.artistId, "album", d.id!, proposed), "Change sent for approval");
+      return attempt(() => proposeChange(artistId, "album", d.id!, proposed), "Change sent for approval");
     }
     const ok = await attempt(async () => {
       const saved = d.id ? await supabase.from("music_albums").update(values).eq("id", d.id).select("id").single() : await supabase.from("music_albums").insert({ ...values, slug: newSlug(title) }).select("id").single();
@@ -85,13 +85,10 @@ export function AlbumsPanel({ artists, albums }: { artists: Artist[]; albums: Al
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Create the release, add its songs, then {canPublish ? "publish" : "submit it"}.</p>{(!mode || mode.canEdit) && <Button className="h-11" onClick={() => setEditing({ album_type: "album", ...(mode ? { primary_artist_id: mode.artistId } : {}), credits: [], before: [] })}><Plus />New album</Button>}</div>
       {albums.length ? <Panel>{albums.map((a) => (
         <MusicRow key={a.id} art={<Cover url={a.cover_url} />} title={a.title} detail={<>{[TYPES[a.album_type], nameOf(a.primary_artist_id), a.release_date].filter(Boolean).join(" · ")}{a.status === "rejected" && <span className="block">Reason: {a.rejection_reason}</span>}</>} badge={<StatusBadge status={a.deleted_at ? "removed" : a.status} />}>
-          {mode ? mode.canEdit && <>
-            <RowButton aria-label={`Edit ${a.title}`} onClick={() => void open(a)}>{a.status === "approved" || a.status === "submitted" ? "Propose change" : "Edit"}</RowButton>
+          {!canPublish ? (!mode || mode.canEdit) && !a.deleted_at && <>
+            <RowButton aria-label={`Edit ${a.title}`} onClick={() => void open(a)}>{isLocked(canPublish, a.status) ? "Propose change" : "Edit"}</RowButton>
             {(a.status === "draft" || a.status === "rejected") && <RowButton aria-label={`Submit ${a.title}`} onClick={() => void submit(a)}>Submit for approval</RowButton>}
             {a.status === "approved" && <RowButton aria-label={`Ask to take down ${a.title}`} onClick={() => askTakedown(a)}>Ask for takedown</RowButton>}</>
-          : !canPublish ? !a.deleted_at && <>
-            <RowButton aria-label={`Edit ${a.title}`} onClick={() => void open(a)}>Edit</RowButton>
-            {(a.status === "draft" || a.status === "rejected") && <RowButton aria-label={`Submit ${a.title}`} onClick={() => void submit(a)}>Submit for approval</RowButton>}</>
           : a.deleted_at ? <RowButton aria-label={`Restore ${a.title}`} onClick={() => void update(a.id, { deleted_at: null }, `${a.title} restored`)}>Restore</RowButton> : <>
             <RowButton aria-label={`Edit ${a.title}`} onClick={() => void open(a)}>Edit</RowButton>
             <RowButton aria-label={`${a.status === "approved" ? "Hide" : "Publish"} ${a.title}`} onClick={() => a.status === "approved" ? void update(a.id, { status: "draft" }, `${a.title} hidden`) : void publish(a)}>{a.status === "approved" ? "Hide" : "Publish"}</RowButton>
@@ -99,9 +96,9 @@ export function AlbumsPanel({ artists, albums }: { artists: Artist[]; albums: Al
             <RowButton aria-label={`Remove ${a.title}`} onClick={() => remove(a)}>Remove</RowButton></>}
         </MusicRow>))}</Panel> : <Nothing>No albums yet. Singles and EPs go here too.</Nothing>}
       {editing && (
-        <Editor title={editing.id ? "Edit album" : "New album"} description="Add songs from the Songs tab once this is saved." onClose={() => { setEditing(null); void refresh(); }} onSave={() => save(editing)}>
+        <Editor title={editing.id ? "Edit album" : "New album"} description={editing.id && isLocked(canPublish, editing.status) ? "This release is already submitted or live. A LETT Music admin reviews your change before anything is updated." : "Add songs from the Songs tab once this is saved."} onClose={() => { setEditing(null); void refresh(); }} onSave={() => save(editing)}>
           <Labelled label="Title"><input required maxLength={200} className={field} value={editing.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></Labelled>
-          <Labelled label="Main artist"><select required disabled={!!mode || (!canPublish && (editing.status === "approved" || editing.status === "submitted"))} className={field} value={editing.primary_artist_id ?? ""} onChange={(e) => set({ primary_artist_id: e.target.value })}><option value="">Choose artist</option>{artists.filter((a) => !a.deleted_at || a.id === editing.primary_artist_id).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Labelled>
+          <Labelled label="Main artist"><select required disabled={!!mode || isLocked(canPublish, editing.status)} className={field} value={editing.primary_artist_id ?? ""} onChange={(e) => set({ primary_artist_id: e.target.value })}><option value="">Choose artist</option>{artists.filter((a) => !a.deleted_at || a.id === editing.primary_artist_id).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Labelled>
           <Labelled label="Type"><select className={field} value={editing.album_type} onChange={(e) => set({ album_type: e.target.value })}>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Labelled>
           <Labelled label="Release date" hint="A future date keeps it hidden until then"><input type="date" className={field} value={editing.release_date ?? ""} onChange={(e) => set({ release_date: e.target.value })} /></Labelled>
           <div className="md:col-span-2"><Group label="Cover"><MusicImage label="Album cover" folder="music/covers" value={editing.cover_url} onChange={(cover_url) => set({ cover_url })} /></Group></div>

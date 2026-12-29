@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BrandLoader } from "@/components/brand-loader";
 import { MediaPicker } from "@/components/media-picker";
 import { Button } from "@/components/ui/button";
-import { area, attempt, ConfirmDialog, Cover, Editor, field, Group, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Confirmation, type Playlist } from "./shared";
+import { area, attempt, changedFields, ConfirmDialog, Cover, Editor, field, Group, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Confirmation, type Playlist } from "./shared";
 
 type Song = { id: string; title: string };
 type Draft = Partial<Playlist> & { songs: Song[]; before: string[] };
@@ -41,6 +41,16 @@ export function PlaylistsPanel() {
     const title = d.title?.trim() ?? "";
     if (!title) { toast.error("Give the playlist a title."); return false; }
     const values = { title, description: d.description?.trim() || null, cover_url: d.cover_url || null };
+    if (d.id && d.is_published && !canPublish) {
+      const live = lists.data?.find((p) => p.id === d.id);
+      const proposed = changedFields({ ...live, songs: d.before }, { ...values, songs: d.songs.map((s) => s.id) });
+      if (!Object.keys(proposed).length) { toast.error("Nothing has changed."); return false; }
+      return attempt(async () => {
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return { error: { message: "Sign in again, then retry." } };
+        return supabase.from("music_playlist_revisions").insert({ playlist_id: d.id!, proposed: { ...proposed, ...(proposed["songs"] ? { songs: d.songs.map((s) => ({ id: s.id })) } : {}) } as never, submitted_by: data.user.id });
+      }, "Change sent for approval");
+    }
     const ok = await attempt(async () => {
       const saved = d.id ? await supabase.from("music_playlists").update(values).eq("id", d.id).select("id").single() : await supabase.from("music_playlists").insert({ ...values, sort_order: (lists.data?.length ?? 0) + 1 }).select("id").single();
       if (saved.error) return saved;
@@ -62,12 +72,12 @@ export function PlaylistsPanel() {
       {lists.data.length ? <Panel>{lists.data.map((p) => (
         <MusicRow key={p.id} art={<Cover url={p.cover_url} />} title={p.title} detail={p.description ?? "No description"} badge={<StatusBadge status={p.deleted_at ? "removed" : p.is_published ? "approved" : "draft"} />}>
           {p.deleted_at ? canPublish && <RowButton aria-label={`Restore ${p.title}`} onClick={() => void update(p.id, { deleted_at: null }, `${p.title} restored`)}>Restore</RowButton> : <>
-            <RowButton aria-label={`Edit ${p.title}`} onClick={() => void open(p)}>Edit</RowButton>
+            <RowButton aria-label={`Edit ${p.title}`} onClick={() => void open(p)}>{!canPublish && p.is_published ? "Propose change" : "Edit"}</RowButton>
             {canPublish && <><RowButton aria-label={`${p.is_published ? "Hide" : "Publish"} ${p.title}`} onClick={() => void update(p.id, { is_published: !p.is_published }, p.is_published ? `${p.title} hidden` : `${p.title} published`)}>{p.is_published ? "Hide" : "Publish"}</RowButton>
             <RowButton aria-label={`Remove ${p.title}`} onClick={() => setConfirming({ title: `Remove ${p.title}?`, body: "The songs are not affected, and you can restore the playlist.", action: "Remove", run: () => update(p.id, { deleted_at: new Date().toISOString() }, `${p.title} removed`) })}>Remove</RowButton></>}</>}
         </MusicRow>))}</Panel> : <Nothing>No playlists yet.</Nothing>}
       {editing && (
-        <Editor title={editing.id ? "Edit playlist" : "New playlist"} description="Hidden or removed songs are skipped for listeners." onClose={() => { setEditing(null); void refresh(); }} onSave={() => save(editing)}>
+        <Editor title={editing.id ? "Edit playlist" : "New playlist"} description={!canPublish && editing.is_published ? "This playlist is published. A LETT Music admin reviews your change before anything is updated." : "Hidden or removed songs are skipped for listeners."} onClose={() => { setEditing(null); void refresh(); }} onSave={() => save(editing)}>
           <Labelled label="Title"><input required maxLength={120} className={field} value={editing.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></Labelled>
           <Group label="Cover"><MediaPicker label="Playlist cover" folder="music/covers" value={editing.cover_url} onChange={(cover_url) => set({ cover_url })} /></Group>
           <div className="md:col-span-2"><Labelled label="Description"><textarea className={area} value={editing.description ?? ""} onChange={(e) => set({ description: e.target.value })} /></Labelled></div>

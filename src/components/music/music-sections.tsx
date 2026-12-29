@@ -31,7 +31,6 @@ export function useMusicSections(catalog: MusicCatalog, all = false): Record<Mus
   const songs = (list: MusicSong[], description: string, empty: string, ranked = false): MusicSection => ({ description, empty, songs: list, tiles: list.map((song, i) => <HomeSongTile key={song.id} song={song} songs={list} index={i} ranked={ranked} />) });
   const videos = (key: "videos" | "performances", description: string): MusicSection => ({ description, landscape: true, loading: cms.loading, empty: cms.loading ? "Loading videos…" : cms.error ? "Videos couldn't load. Reload to try again." : "Published videos will appear here when available.", tiles: video[key].map((t) => <TitleCard key={t.id} t={t} shape="landscape" />) });
   return {
-    downloads: { description: "Songs approved for you to keep.", empty: "No songs are available for file download yet. You can still stream every published song.", tiles: [] },
     popular: songs(data.popular, "Most played on LETT Music.", "Trending songs will appear as listeners play music.", true),
     artists: { description: "Meet the voices of Loveworld Gospel entertainment.", empty: "Published artists will appear here.", tiles: data.artists.map((a) => <ArtistTile key={a.id} artist={a} />) },
     recent: { ...songs(data.recent, "Pick up where you left off.", recent.loading ? "Loading your history…" : recent.failed ? "Your history couldn't load. Reload to try again." : user ? "Play a song to start your listening history." : "Sign in and play a song to start your listening history."), loading: recent.loading },

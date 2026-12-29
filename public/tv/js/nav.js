@@ -27,7 +27,7 @@
     MediaFastForward: KEY.FF, MediaRewind: KEY.RW, MediaTrackNext: KEY.FF, MediaTrackPrevious: KEY.RW
   };
 
-  var current = null;
+  var current = null, beforeBar = null;
   var layers = [];          // stack of {root, onKey, onBack}
 
   function scope() { return layers.length ? layers[layers.length - 1].root : document.getElementById("stage"); }
@@ -67,7 +67,7 @@
       var track = row.querySelector(".htrack");
       var pad = parseInt(row.getAttribute("data-pad") || "0", 10);
       var left = offsetWithin(el, track).left;
-      var max = Math.max(0, track.scrollWidth - row.clientWidth + 80);
+      var max = track.scrollWidth <= row.clientWidth ? 0 : track.scrollWidth - row.clientWidth + 80;
       var x = Math.max(0, Math.min(left - pad, max));
       setTransform(track, "translate3d(" + (-x) + "px,0,0)", instant);
     }
@@ -129,6 +129,19 @@
     // An element may route a direction itself (e.g. back to the rail).
     var route = current.getAttribute("data-" + dir);
     if (route) { var t = scope().querySelector(route); if (t && visible(t)) { focus(t); return; } }
+    // The music bar floats over the page: Down reaches it only when nothing else is below, Up goes back.
+    // Up and Down also stay inside the side rail, or inside the page: only Left and Right cross between them.
+    var within = function (el, cls) { return !!(el.closest && el.closest(cls)); };
+    var vertical = dir === KEY.UP || dir === KEY.DOWN, all = list, inBar = within(current, ".nav-last"), inRail = within(current, ".rail");
+    list = list.filter(function (el) { return within(el, ".nav-last") === inBar && (!vertical || within(el, ".rail") === inRail); });
+    if (inBar && vertical) {
+      if (dir === KEY.DOWN) return bump();
+      var page = all.filter(function (el) { return !within(el, ".nav-last") && !within(el, ".rail"); });
+      focus(visible(beforeBar) ? beforeBar : best(dir, current, page) || page[0]);
+      return;
+    }
+    var bar = all.filter(function (el) { return within(el, ".nav-last"); })[0];
+    if (!inBar && dir === KEY.DOWN && bar && !best(dir, current, list)) { beforeBar = current; focus(bar); return; }
     var row = closestRow(current);
     if (row && (dir === KEY.LEFT || dir === KEY.RIGHT)) {
       var inRow = list.filter(function (el) { return closestRow(el) === row; });

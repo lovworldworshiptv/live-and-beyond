@@ -81,6 +81,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const offered = useRef(false);
   const failures = useRef(0);
   const refused = useRef(new Set<string>());
+  /** The queue entry that already had its one fresh link. */
+  const retried = useRef<string | null>(null);
+  const startedAt = useRef(0);
+  /** From asking for a song until it sounds. A file that fails here leaves the element paused, though nobody paused it. */
+  const opening = useRef(false);
+  const loadFailed = useRef<(at: number) => void>(() => undefined);
 
   const setQueue = useCallback((next: Q.QueueState) => { queueRef.current = next; setQueueState(next); }, []);
   const inMusic = pathname === "/music" || pathname.startsWith("/music/");
@@ -108,7 +114,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     void el.play().catch((error: unknown) => {
       if (token !== request.current) return;
       const name = error instanceof Error ? error.name : "";
-      if (name === "AbortError") return;
+      if (name === "AbortError" || name === "NotSupportedError") return; // the audio element reports a bad file itself
       if (name === "NotAllowedError") setStatus("blocked");
       else { setStatus("error"); setProblem("This song couldn't play."); }
     });
@@ -121,6 +127,25 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const token = ++request.current;
     setStatus("loading"); setProblem(null);
     radio.stop();
+    startedAt.current = at; opening.current = true;
+    const skip = (message: string) => {
+      retried.current = null;
+      const after = Q.skipFailed(queueRef.current, failures.current);
+      failures.current = after.failures;
+      if (!after.stop) { toast(message, { id: "music-skip", description: "Playing the next song." }); setQueue(after.queue); load(); return; }
+      const why = failures.current >= Q.MAX_FAILURES ? "Three songs in a row couldn't play. Choose another song." : message;
+      toast(why, { id: "music-skip", description: undefined });
+      el.pause(); setStatus("error"); setProblem(why);
+      failures.current = 0;
+    };
+    loadFailed.current = (from) => {
+      const step = Q.afterLoadError(navigator.onLine, retried.current === current.key);
+      links.current.delete(current.song.id);
+      if (step === "wait") { request.current++; el.pause(); setStatus("error"); setProblem("You're offline. Reconnect first."); return; }
+      if (step === "retry") { retried.current = current.key; load(from); return; }
+      refused.current.add(current.song.id);
+      skip(`“${current.song.title}” couldn't load.`);
+    };
     const go = (link: { url: string; preview: boolean }) => {
       if (token !== request.current) return;
       loadedKey.current = current.key;
@@ -138,17 +163,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     el.pause();
     linkFor(current.song).then(go, (error: unknown) => {
       if (token !== request.current) return;
-      if (error instanceof CannotHear) {
-        const after = Q.skipFailed(queueRef.current, failures.current);
-        failures.current = after.failures;
-        if (!after.stop) { toast(error.message, { id: "music-skip", description: "Playing the next song." }); setQueue(after.queue); load(); return; }
-        const why = failures.current >= Q.MAX_FAILURES ? "Three songs in a row aren't available. Choose another song." : error.message;
-        toast(why, { id: "music-skip", description: undefined });
-        setStatus("error"); setProblem(why);
-        failures.current = 0;
-        return;
-      }
-      setStatus("error"); setProblem(!navigator.onLine ? "You're offline. Reconnect, then try again." : error instanceof Error && /song|Sign in/.test(error.message) ? error.message : "This song couldn't load.");
+      if (error instanceof CannotHear) skip(error.message);
+      else if (error instanceof Error && error.message.startsWith("Sign in")) { setStatus("error"); setProblem(error.message); }
+      else loadFailed.current(at);
     });
   }, [begin, linkFor, radio, recordPlay, setQueue]);
 
@@ -167,7 +184,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
     unlock();
-    failures.current = 0;
+    failures.current = 0; retried.current = null;
     setQueue(Q.startQueue(queueRef.current, songs, index, source, shuffle));
     start();
   }, [navigate, setQueue, start, userId]);
@@ -176,8 +193,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const el = audio.current, current = queueRef.current.current;
     if (!el || !current) return;
     if (loadedKey.current !== current.key) { unlock(); start(resumeAt.current); resumeAt.current = 0; return; }
-    if (status === "error") { links.current.delete(current.song.id); start(el.currentTime); return; }
-    if (el.paused) { radio.stop(); begin(el, request.current); } else el.pause();
+    if (status === "error") { links.current.delete(current.song.id); retried.current = null; start(el.currentTime || startedAt.current); return; }
+    if (el.paused) { radio.stop(); begin(el, request.current); } else { opening.current = false; el.pause(); }
   }, [begin, radio, start, status]);
 
   const stopAtEnd = useCallback(() => { loadedKey.current = null; resumeAt.current = 0; audio.current?.pause(); setStatus("paused"); }, []);
@@ -285,7 +302,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const { song } = current;
     navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, artist: songArtists(song), album: song.album ?? "LETT Music", artwork: song.cover ? [{ src: song.cover, sizes: "512x512" }] : [] });
     navigator.mediaSession.playbackState = status === "playing" || status === "loading" ? "playing" : "paused";
-    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [["play", () => { if (audio.current?.paused) toggle(); }], ["pause", () => audio.current?.pause()], ["nexttrack", next], ["previoustrack", previous], ["seekto", (d) => { if (d.seekTime != null) seek(d.seekTime); }], ["stop", () => audio.current?.pause()]];
+    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [["play", () => { if (audio.current?.paused) toggle(); }], ["pause", () => { opening.current = false; audio.current?.pause(); }], ["nexttrack", next], ["previoustrack", previous], ["seekto", (d) => { if (d.seekTime != null) seek(d.seekTime); }], ["stop", () => audio.current?.pause()]];
     for (const [action, handler] of handlers) { try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* not supported here */ } }
   }, [current, next, previous, seek, status, toggle]);
 
@@ -302,7 +319,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <audio ref={audio} data-music-audio muted={muted} preload="auto" className="hidden"
-        onPlaying={(e) => { if (e.currentTarget.src === SILENCE) return; pauseOtherMedia(e.currentTarget); failures.current = 0; setStatus("playing"); setProblem(null); }}
+        onPlaying={(e) => { if (e.currentTarget.src === SILENCE) return; pauseOtherMedia(e.currentTarget); failures.current = 0; opening.current = false; setStatus("playing"); setProblem(null); }}
         onWaiting={() => setStatus((s) => (s === "playing" ? "loading" : s))}
         onPause={(e) => { if (e.currentTarget.src !== SILENCE) setStatus((s) => (s === "playing" || (s === "loading" && loadedKey.current === queueRef.current.current?.key) ? "paused" : s)); save(); }}
         onTimeUpdate={(e) => {
@@ -318,7 +335,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           if (sleep === "song") { setSleep(null); stopAtEnd(); return; }
           move(true);
         }}
-        onError={(e) => { if (!e.currentTarget.getAttribute("src") || e.currentTarget.src === SILENCE) return; setStatus("error"); setProblem(navigator.onLine ? "This song couldn't load." : "You're offline. Reconnect, then try again."); }} />
+        onError={(e) => {
+          const el = e.currentTarget;
+          if (!el.getAttribute("src") || el.src === SILENCE || loadedKey.current !== queueRef.current.current?.key) return;
+          const at = el.currentTime || startedAt.current;
+          // Paused by the listener: get a fresh link when they press play, without starting sound now.
+          if (el.paused && !opening.current) { links.current.delete(queueRef.current.current.song.id); loadedKey.current = null; resumeAt.current = at; return; }
+          loadFailed.current(at);
+        }} />
     </Ctx.Provider>
   );
 }

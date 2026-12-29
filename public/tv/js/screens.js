@@ -383,9 +383,9 @@
   // ---------------- Account ----------------
 
   function account(go) {
-    var name = Auth.displayName() || "You", email = Auth.email();
+    var viewer = Api.Viewers.active(), name = viewer ? viewer.name : Auth.displayName() || "You", email = Auth.email(), photo = viewer ? null : Auth.avatar();
     var el = h("div.screen.account", null, h("div.account-card", null, [
-      h("div.account-avatar", null, Auth.avatar() ? h("img", { src: Auth.avatar(), alt: "", onerror: function () { this.parentNode.textContent = name.charAt(0).toUpperCase(); } }) : name.charAt(0).toUpperCase()),
+      h("div.account-avatar", viewer ? { style: { background: viewer.color } } : null, photo ? h("img", { src: photo, alt: "", onerror: function () { this.parentNode.textContent = name.charAt(0).toUpperCase(); } }) : name.charAt(0).toUpperCase()),
       h("div.account-kicker", { text: "YOUR PROFILE" }),
       h("h1", { text: U.greeting() + ", " + name }),
       email ? h("p.muted", { text: email }) : null,
@@ -394,7 +394,8 @@
         h("div", null, [h("b", { text: String(continueWatching().length) }), "In progress"])
       ]),
       h("div.bb-actions.center", null, [
-        UI.button("My List", "bookmark", function () { go.root("mylist"); }, "autofocus"),
+        UI.button("Switch profile", "person", function () { go.push("profiles"); }, "autofocus"),
+        UI.button("My List", "bookmark", function () { go.root("mylist"); }),
         UI.button("Sign out", "logout", function () {
           UI.dialog("Sign out of Lettflix?", "You'll need to sign in again to watch on this TV.", [
             { label: "Sign out", icon: "logout", primary: true, run: function () { Auth.signOut(); } }, { label: "Cancel" }
@@ -405,6 +406,37 @@
       h("p.muted.small", { text: "Lettflix for TV " + LETT_CONFIG.VERSION })
     ]));
     return { el: el, focus: function () { return el.querySelector(".autofocus"); } };
+  }
+
+  /** Web "Who's watching?": the account, up to seven more profiles, and Kids profiles. */
+  function profiles(go) {
+    var Viewers = Api.Viewers, managing = false, tiles = h("div.viewers"), heading = h("h1"), manage;
+    function pick(id) { if (id === ((Viewers.active() || {}).id || null)) go.back(); else go.viewer(id); }
+    function tile(name, colour, content, fn, cls) { return UI.sel(h("div.viewer" + (cls ? "." + cls : ""), { "aria-label": name }, [h("div.viewer-face", { style: { background: colour } }, content), h("span", { text: name })]), fn); }
+    function add() {
+      var field = UI.field("Profile name", { placeholder: "Name", doneLabel: "Next", onDone: function (name) {
+        if (!name.trim()) return;
+        var create = function (kids) { return function () { var p = Viewers.add(name, kids); if (p) go.viewer(p.id); }; };
+        UI.dialog("Who is " + name.trim() + "'s profile for?", "A Kids profile shows only titles, channels and songs marked for children.", [{ label: "Everyone", primary: true, run: create(false) }, { label: "Kids", run: create(true) }, { label: "Cancel" }]);
+      } });
+      field.onselect();
+    }
+    function paint(focusId) {
+      var on = Viewers.active(), all = Viewers.list(), owner = Auth.displayName() || "You";
+      heading.textContent = managing ? "Manage profiles" : "Who's watching?"; tiles.innerHTML = "";
+      U.append(tiles, [tile(owner, "", Auth.avatar() ? h("img", { src: Auth.avatar(), alt: "" }) : owner.charAt(0).toUpperCase(), function () { if (!managing) pick(null); }, on ? "" : "active")]
+        .concat(all.map(function (p) {
+          return tile(p.name, p.color, p.kids ? "Kids" : p.name.charAt(0).toUpperCase(), function () {
+            if (!managing) { pick(p.id); return; }
+            UI.dialog("Delete " + p.name + "?", "This profile's list and viewing progress on this TV will be removed.", [{ label: "Keep profile", primary: true }, { label: "Delete", run: function () { var current = on && on.id === p.id; Viewers.remove(p.id); if (current) go.viewer(null); else { paint(); Nav.focus(tiles.firstChild); } } }]);
+          }, (on && on.id === p.id ? "active" : "") + (managing ? " managing" : ""));
+        }), all.length < Viewers.MAX && !managing ? tile("Add profile", "", icon("add"), add, "add") : null));
+      manage.style.display = all.length ? "" : "none"; manage.querySelector("span").textContent = managing ? "Done" : "Manage profiles";
+    }
+    manage = UI.button("Manage profiles", null, function () { managing = !managing; paint(); });
+    paint();
+    var el = h("div.screen.account.profiles", null, h("div.viewers-wrap", null, [heading, h("p.muted", { text: "Each profile keeps its own list and viewing progress on this TV." }), tiles, h("div.bb-actions.center", null, [manage, UI.button("Back", "back", go.back)])]));
+    return { el: el, focus: function () { return el.querySelector(".viewer.active") || el.querySelector(".viewer"); } };
   }
 
   // ---------------- Signed out: welcome + sign in ----------------
@@ -556,6 +588,6 @@
   window.Screens = {
     home: home, movies: function (go) { return hub("movies", go); }, series: function (go) { return hub("series", go); },
     podcasts: function (go) { return hub("podcasts", go); }, channels: channels, radio: radio, mylist: myList,
-    search: search, title: title, channel: channel, account: account, welcome: welcome, signin: signin, unavailable: unavailable
+    search: search, title: title, channel: channel, account: account, profiles: profiles, welcome: welcome, signin: signin, unavailable: unavailable
   };
 })();

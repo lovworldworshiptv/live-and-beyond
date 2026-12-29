@@ -421,6 +421,7 @@
     retryResolver().then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message || "This isn't available to play yet."); });
   }
   function open(resolver, closed) {
+    if (window.Music) window.Music.pause(); // last action wins
     if (root && root.parentNode) close();
     if (!root) build();
     onClose = closed || null;

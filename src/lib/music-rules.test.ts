@@ -175,9 +175,8 @@ describe("separate Lettflix and LETT Music staff", () => {
   it("lets an editor prepare songs but never publish, price, feature or remove them", async () => {
     await as(EDITOR, `INSERT INTO music_tracks (id, primary_artist_id, title, slug) VALUES ('${EXTRA}', '${A1}', 'Extra', 'extra')`);
     expect(await as(EDITOR, `UPDATE music_tracks SET status = 'submitted' WHERE id = '${EXTRA}' RETURNING id`)).toHaveLength(1);
-    expect(await as(EDITOR, `UPDATE music_tracks SET title = title WHERE id = '${SONG}' RETURNING id`)).toHaveLength(1);
-    for (const change of ["status = 'approved'", "status = 'draft'", "access = 'free'", "is_featured = true", "rights_confirmed_at = NULL", "deleted_at = now()", "kids_safe = NOT kids_safe"])
-      await expect(as(EDITOR, `UPDATE music_tracks SET ${change} WHERE id = '${change === "status = 'approved'" ? EXTRA : SONG}'`), change).rejects.toThrow("LETT Music admin");
+    for (const change of ["status = 'approved'", "access = 'free'", "is_featured = true", "rights_confirmed_at = now()", "deleted_at = now()"])
+      await expect(as(EDITOR, `UPDATE music_tracks SET ${change} WHERE id = '${DRAFT}'`), change).rejects.toThrow("LETT Music admin");
     const facts = async (song: string) => (await db.query<{ can_upload: boolean }>(`SELECT can_upload FROM music_playback_facts('${song}', '${EDITOR}')`)).rows[0]!.can_upload;
     expect([await facts(SONG), await facts(DRAFT)]).toEqual([false, true]);
     await db.exec(`DELETE FROM music_tracks WHERE id = '${EXTRA}'`);
@@ -207,6 +206,81 @@ describe("separate Lettflix and LETT Music staff", () => {
     expect(await as(EDITOR, "SELECT key FROM cms_settings WHERE key = 'musicHome'")).toHaveLength(1);
     for (const user of [CHIEF, FLIX]) expect(await as(user, `UPDATE cms_settings SET value = '{"music": true}' WHERE key = 'features' RETURNING key`)).toEqual([]);
     expect(await as(ADMIN, `UPDATE cms_settings SET value = '{"music": false}' WHERE key = 'features' RETURNING key`)).toHaveLength(1);
+  });
+});
+
+describe("LETT Music editors and anything submitted or live", () => {
+  const [LIVE_LIST, WAITING] = [id(41), id(34)];
+  const LOCKED = "Propose a change";
+  beforeAll(async () => {
+    await setMusic('{"music": false}');
+    await db.exec(`INSERT INTO music_tracks (id, primary_artist_id, title, slug, status) VALUES ('${WAITING}', '${A1}', 'Waiting', 'waiting', 'submitted');
+      INSERT INTO music_playlists (id, title, is_published) VALUES ('${LIVE_LIST}', 'Live list', true); INSERT INTO music_playlist_tracks (playlist_id, track_id) VALUES ('${LIVE_LIST}', '${SONG}');
+      INSERT INTO music_track_artists (track_id, artist_id, role) VALUES ('${SONG}', '${A2}', 'featured'); INSERT INTO music_album_artists (album_id, artist_id, role) VALUES ('${ALBUM}', '${A2}', 'featured')`);
+  });
+  it.each([
+    ["a live song", `UPDATE music_tracks SET title = 'x' WHERE id = '${SONG}'`],
+    ["a live song's written credits", `UPDATE music_tracks SET credits = 'x' WHERE id = '${SONG}'`],
+    ["a submitted song", `UPDATE music_tracks SET genre = 'x' WHERE id = '${WAITING}'`],
+    ["a submitted song's status", `UPDATE music_tracks SET status = 'draft' WHERE id = '${WAITING}'`],
+    ["a live album", `UPDATE music_albums SET cover_url = '/x.jpg' WHERE id = '${ALBUM}'`],
+    ["live lyrics", `UPDATE music_lyrics SET plain_text = 'x' WHERE track_id = '${SONG}'`],
+    ["a published artist page", `UPDATE music_artists SET biography = 'x' WHERE id = '${A1}'`],
+    ["a published playlist", `UPDATE music_playlists SET title = 'x' WHERE id = '${LIVE_LIST}'`],
+    ["songs in a published playlist", `DELETE FROM music_playlist_tracks WHERE playlist_id = '${LIVE_LIST}'`],
+    ["songs added to a published playlist", `INSERT INTO music_playlist_tracks (playlist_id, track_id) VALUES ('${LIVE_LIST}', '${DRAFT}')`],
+    ["artists credited on a live song", `DELETE FROM music_track_artists WHERE track_id = '${SONG}'`],
+    ["a credit added to a submitted song", `INSERT INTO music_track_artists (track_id, artist_id, role) VALUES ('${WAITING}', '${A2}', 'writer')`],
+    ["a credit moved onto a live song", `UPDATE music_track_artists SET role = 'writer' WHERE track_id = '${SONG}'`],
+    ["artists credited on a live album", `DELETE FROM music_album_artists WHERE album_id = '${ALBUM}'`],
+  ])("refuses an editor changing %s", async (_what, sql) => {
+    await expect(as(EDITOR, sql)).rejects.toThrow(LOCKED);
+  });
+  it("still lets an editor prepare drafts and hidden pages", async () => {
+    expect(await as(EDITOR, `UPDATE music_tracks SET genre = 'Praise' WHERE id = '${DRAFT}' RETURNING id`)).toHaveLength(1);
+    expect(await as(EDITOR, `INSERT INTO music_track_artists (track_id, artist_id, role) VALUES ('${DRAFT}', '${A2}', 'producer') RETURNING track_id`)).toHaveLength(1);
+    expect(await as(EDITOR, "UPDATE music_artists SET biography = 'Draft' WHERE slug = 'protek' RETURNING id")).toHaveLength(1);
+  });
+  const propose = (user: string, type: string, entity: string, proposed: object) => as<{ id: string }>(user, `INSERT INTO music_revisions (artist_id, entity_type, entity_id, proposed, submitted_by) VALUES ('${A1}', '${type}', '${entity}', '${JSON.stringify(proposed)}', '${user}') RETURNING id`);
+  it("keeps the live version until a LETT Music admin approves the editor's change", async () => {
+    const [song] = await propose(EDITOR, "track", SONG, { credits: "Written by Two", artists: [{ artist_id: A2, role: "writer" }] });
+    const [page] = await propose(EDITOR, "artist", A1, { name: "One Voice", biography: "New words" });
+    const [words] = await propose(EDITOR, "lyrics", SONG, { plain_text: "better words" });
+    const now = async () => (await db.query(`SELECT t.credits, a.name, l.plain_text, (SELECT string_agg(role, ',') FROM music_track_artists WHERE track_id = t.id) AS roles FROM music_tracks t JOIN music_artists a ON a.id = t.primary_artist_id JOIN music_lyrics l ON l.track_id = t.id WHERE t.id = '${SONG}'`)).rows[0];
+    expect(await now()).toEqual({ credits: null, name: "One", plain_text: "words", roles: "featured" });
+    for (const r of [song, page, words]) {
+      await expect(as(EDITOR, `SELECT music_review_revision('${r!.id}', true, NULL)`)).rejects.toThrow("LETT Music admin");
+      await as(CHIEF, `SELECT music_review_revision('${r!.id}', true, NULL)`);
+    }
+    expect(await now()).toEqual({ credits: "Written by Two", name: "One Voice", plain_text: "better words", roles: "writer" });
+    expect((await db.query(`SELECT 1 FROM notifications WHERE user_id = '${EDITOR}' AND title LIKE 'Approved:%'`)).rows).toHaveLength(3);
+    await db.exec(`UPDATE music_artists SET name = 'One' WHERE id = '${A1}'; UPDATE music_lyrics SET plain_text = 'words' WHERE track_id = '${SONG}'`);
+  });
+  it("does the same for published playlists", async () => {
+    const [change] = await as<{ id: string }>(EDITOR, `INSERT INTO music_playlist_revisions (playlist_id, proposed, submitted_by) VALUES ('${LIVE_LIST}', '${JSON.stringify({ title: "Better list", songs: [] })}', '${EDITOR}') RETURNING id`);
+    const list = async () => (await db.query(`SELECT title, (SELECT count(*)::int FROM music_playlist_tracks WHERE playlist_id = p.id) AS songs FROM music_playlists p WHERE id = '${LIVE_LIST}'`)).rows[0];
+    expect(await list()).toEqual({ title: "Live list", songs: 1 });
+    for (const user of [EDITOR, FLIX, LISTENER]) await expect(as(user, `SELECT music_review_playlist_revision('${change!.id}', true, NULL)`)).rejects.toThrow("LETT Music admin");
+    await as(CHIEF, `SELECT music_review_playlist_revision('${change!.id}', true, NULL)`);
+    expect(await list()).toEqual({ title: "Better list", songs: 0 });
+    await expect(as(LISTENER, `INSERT INTO music_playlist_revisions (playlist_id, proposed, submitted_by) VALUES ('${LIVE_LIST}', '{}', '${LISTENER}')`)).rejects.toThrow("row-level security");
+  });
+  it("shows an editor only their own proposals, never in someone else's name or already approved", async () => {
+    expect(await as(EDITOR, `SELECT id FROM music_revisions WHERE submitted_by <> '${EDITOR}'`)).toEqual([]);
+    await expect(as(EDITOR, `INSERT INTO music_revisions (artist_id, entity_type, entity_id, submitted_by) VALUES ('${A1}', 'track', '${SONG}', '${CHIEF}')`)).rejects.toThrow("row-level security");
+    await expect(as(EDITOR, `INSERT INTO music_revisions (artist_id, entity_type, entity_id, submitted_by, status) VALUES ('${A1}', 'track', '${SONG}', '${EDITOR}', 'approved')`)).rejects.toThrow("row-level security");
+    await db.exec(`DELETE FROM music_tracks WHERE id = '${WAITING}'; DELETE FROM music_playlists WHERE id = '${LIVE_LIST}'; DELETE FROM music_track_artists; DELETE FROM music_album_artists`);
+  });
+  it("lets the LETT Music admin and overall admin edit live work directly", async () => {
+    for (const user of [CHIEF, ADMIN]) expect(await as(user, `UPDATE music_tracks SET credits = NULL WHERE id = '${SONG}' RETURNING id`)).toHaveLength(1);
+  });
+});
+
+describe("the launch payment check", () => {
+  it("is not done while subscriptions don't exist, even with a paid Pay-Per-View order", async () => {
+    await db.exec("CREATE TABLE ppv_orders (status text, sandbox boolean, verified_at timestamptz); INSERT INTO ppv_orders VALUES ('paid', false, now())");
+    for (const user of [CHIEF, ADMIN]) expect(await as(user, "SELECT music_payment_passed() AS ok")).toEqual([{ ok: false }]);
+    await expect(as(LISTENER, "SELECT music_payment_passed()")).rejects.toThrow("Admins only");
   });
 });
 

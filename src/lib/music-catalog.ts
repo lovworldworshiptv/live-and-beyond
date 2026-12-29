@@ -113,21 +113,22 @@ async function all<T>(page: (from: number) => PromiseLike<{ data: T[] | null; er
     rows.push(...data);
   }
 }
+/** Every row this person may read. The TV app's server route passes its own client. */
+export async function readRawMusic(db: Pick<typeof supabase, "from" | "rpc"> = supabase): Promise<RawMusic> {
+  const [artists, albums, tracks, trackPeople, albumPeople, playlists, playlistTracks, popular] = await Promise.all([
+    all((f) => db.from("music_artists").select("id, name, slug, photo_url, banner_url, biography, social_links, pinned_track_id, is_featured, sort_order, is_published, deleted_at").order("sort_order").order("id").range(f, f + 499)),
+    all((f) => db.from("music_albums").select("*").order("release_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id").range(f, f + 499)),
+    all((f) => db.from("music_tracks").select("*").order("id").range(f, f + 499)),
+    all((f) => db.from("music_track_artists").select("track_id, artist_id, role").order("position").order("track_id").order("artist_id").order("role").range(f, f + 499)),
+    all((f) => db.from("music_album_artists").select("album_id, artist_id, role").order("position").order("album_id").order("artist_id").order("role").range(f, f + 499)),
+    all((f) => db.from("music_playlists").select("*").order("sort_order").order("created_at").order("id").range(f, f + 499)),
+    all((f) => db.from("music_playlist_tracks").select("playlist_id, track_id").order("position").order("playlist_id").order("track_id").range(f, f + 499)),
+    db.rpc("music_popular_tracks").then(({ data }) => data ?? []),
+  ]);
+  return { artists, albums, tracks, trackPeople, albumPeople, playlists, playlistTracks, popular };
+}
 const musicQuery = (userId: string | null) => queryOptions({
-  queryKey: ["music", "catalog", userId], meta: { persist: false }, staleTime: 60_000,
-  queryFn: async (): Promise<RawMusic> => {
-    const [artists, albums, tracks, trackPeople, albumPeople, playlists, playlistTracks, popular] = await Promise.all([
-      all((f) => supabase.from("music_artists").select("id, name, slug, photo_url, banner_url, biography, social_links, pinned_track_id, is_featured, sort_order, is_published, deleted_at").order("sort_order").order("id").range(f, f + 499)),
-      all((f) => supabase.from("music_albums").select("*").order("release_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id").range(f, f + 499)),
-      all((f) => supabase.from("music_tracks").select("*").order("id").range(f, f + 499)),
-      all((f) => supabase.from("music_track_artists").select("track_id, artist_id, role").order("position").order("track_id").order("artist_id").order("role").range(f, f + 499)),
-      all((f) => supabase.from("music_album_artists").select("album_id, artist_id, role").order("position").order("album_id").order("artist_id").order("role").range(f, f + 499)),
-      all((f) => supabase.from("music_playlists").select("*").order("sort_order").order("created_at").order("id").range(f, f + 499)),
-      all((f) => supabase.from("music_playlist_tracks").select("playlist_id, track_id").order("position").order("playlist_id").order("track_id").range(f, f + 499)),
-      supabase.rpc("music_popular_tracks").then(({ data }) => data ?? []),
-    ]);
-    return { artists, albums, tracks, trackPeople, albumPeople, playlists, playlistTracks, popular };
-  },
+  queryKey: ["music", "catalog", userId], meta: { persist: false }, staleTime: 60_000, queryFn: () => readRawMusic(),
 });
 
 /** One build shared by every component on the page. */

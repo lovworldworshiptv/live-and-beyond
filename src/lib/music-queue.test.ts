@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-import { addToQueue, advance, EMPTY_QUEUE, goBack, keepAvailable, moveInQueue, pickAutoplay, playNext, skipFailed, startQueue, toggleShuffle, type QueueState } from "./music-queue";
+import { addToQueue, advance, afterLoadError, EMPTY_QUEUE, goBack, keepAvailable, moveInQueue, pickAutoplay, playNext, skipFailed, startQueue, toggleShuffle, type QueueState } from "./music-queue";
 import { buildCatalog, lyricLine, lyricsPattern, searchMusic, type MusicSong, type RawMusic } from "./music-catalog";
 import { blockedIn } from "./music-access";
 import { lineAt, parseLrc } from "./music-lyrics";
@@ -70,6 +70,9 @@ describe("songs that can't be played here", () => {
     expect(skipFailed(startQueue(EMPTY_QUEUE, [song("a")], 0, "album"), 0).stop).toBe(true);
     expect(skipFailed({ ...startQueue(EMPTY_QUEUE, [song("a")], 0, "album"), repeat: "all" }, 0).stop).toBe(true);
     expect(ids(skipFailed({ ...startQueue(EMPTY_QUEUE, abc, 2, "album"), repeat: "all" }, 0).queue)).toEqual(["a", "b"]);
+  });
+  it("retries a file that won't load once while online, then skips; offline it waits", () => {
+    expect([afterLoadError(true, false), afterLoadError(true, true), afterLoadError(false, false), afterLoadError(false, true)]).toEqual(["retry", "skip", "wait", "wait"]);
   });
   it("never autoplays a blocked song, not even as the last resort", () => {
     const blocked = (s: MusicSong) => blockedIn(s.blocked, "NG");

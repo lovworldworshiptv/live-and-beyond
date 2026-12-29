@@ -34,6 +34,43 @@
     });
   }
 
+  /** The website's own addresses that need the signed-in account: GET, or POST when there is a body. */
+  function app(path, body, retried) {
+    var headers = { Authorization: "Bearer " + Auth.token(), Accept: "application/json" };
+    if (body) headers["Content-Type"] = "application/json";
+    return timeoutFetch(C.API_ORIGIN + path, { method: body ? "POST" : "GET", headers: headers, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+      if (r.status === 401 && Auth.token() && !retried) return Auth.refresh().then(function () { return app(path, body, true); });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  // ---------------- Who's watching (up to seven profiles on this TV, as on the web) ----------------
+
+  var PROFILE_COLORS = ["#1E5EFF", "#9C1533", "#E0A100", "#14946B", "#7A3BFF", "#E0193F", "#C45521"];
+  function viewerKey(name) { return "lf." + name + "." + (Auth.userId() || "guest"); }
+  var Viewers = {
+    MAX: 7,
+    list: function () { return store.get(viewerKey("viewers"), []); },
+    active: function () { var id = store.get(viewerKey("viewer"), null); return Viewers.list().filter(function (p) { return p.id === id; })[0] || null; },
+    name: function () { var p = Viewers.active(); return p ? p.name : null; },
+    kids: function () { var p = Viewers.active(); return !!(p && p.kids); },
+    select: function (id) { store.set(viewerKey("viewer"), id); Catalog.applyViewer(); },
+    add: function (name, kids) {
+      var all = Viewers.list(), trimmed = String(name).trim().slice(0, 24);
+      if (!trimmed || all.length >= Viewers.MAX) return null;
+      var p = { id: U.uuid(), name: trimmed, kids: !!kids, color: PROFILE_COLORS[all.length % PROFILE_COLORS.length] };
+      store.set(viewerKey("viewers"), all.concat(p)); return p;
+    },
+    remove: function (id) {
+      store.set(viewerKey("viewers"), Viewers.list().filter(function (p) { return p.id !== id; }));
+      ["progress", "mylist"].forEach(function (name) { store.del(viewerKey(name) + "." + id); });
+      if (store.get(viewerKey("viewer"), null) === id) Viewers.select(null);
+    }
+  };
+  /** Kids profiles may discover and open only what is explicitly labelled for children. */
+  function forChildren(x) { return /\b(kid|kids|child|children|childrens)\b/i.test(String(x.category || "").trim()); }
+
   // ---------------- Auth ----------------
 
   var SESSION_KEY = "lf.session";
@@ -234,8 +271,15 @@
   var cache = store.get(CATALOG_KEY, null);
   var Catalog = {
     data: cache ? cache.data : { channels: [], titles: [], radio: [], schedule: [], rankings: [] },
+    all: cache ? cache.data : null,
     syncedAt: cache ? cache.at : 0,
-    hasData: function () { return Catalog.data.channels.length + Catalog.data.titles.length > 0; },
+    /** Everything the app shows reads Catalog.data, so filtering it here also blocks direct opening. */
+    applyViewer: function () {
+      var all = Catalog.all;
+      if (!all) return;
+      Catalog.data = !Viewers.kids() ? all : Object.assign({}, all, { channels: all.channels.filter(forChildren), titles: all.titles.filter(forChildren), radio: all.radio.filter(forChildren), ppvEvents: [] });
+    },
+    hasData: function () { var d = Catalog.all || Catalog.data; return d.channels.length + d.titles.length > 0; },
     refresh: function () {
       var since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
       var soft = function (p) { return p.catch(function () { return null; }); };
@@ -251,7 +295,7 @@
       ]).then(function (res) {
         var settings = {};
         (res[5] || []).forEach(function (r) { settings[r.key] = r.value; });
-        Catalog.data = {
+        Catalog.all = {
           channels: res[0].map(mapChannel), titles: res[1].map(mapTitle),
           radio: res[2] ? mapRadio(res[2]) : [], rankings: res[3] || [], schedule: res[4] || [],
           features: settings.features || {}, ppvEvents: res[6] || [], trendingRankings: res[7] || [],
@@ -260,7 +304,8 @@
           heroProgrammes: Catalog.channelSpotlights((settings.hero && settings.hero.slides) || [])
         };
         Catalog.syncedAt = Date.now();
-        store.set(CATALOG_KEY, { at: Catalog.syncedAt, data: Catalog.data });
+        store.set(CATALOG_KEY, { at: Catalog.syncedAt, data: Catalog.all });
+        Catalog.applyViewer();
         return Catalog.data;
       });
     },
@@ -341,7 +386,7 @@
 
   // ---------------- On this device: progress, My List ----------------
 
-  function personalKey(name) { return "lf." + name + "." + (Auth.userId() || "guest"); }
+  function personalKey(name) { var p = Viewers.active(); return viewerKey(name) + (p ? "." + p.id : ""); }
   var Personal = {
     progress: function (slug) { return store.get(personalKey("progress"), {})[slug] || null; },
     allProgress: function () { return store.get(personalKey("progress"), {}); },
@@ -527,9 +572,9 @@
   /** Admin announcements (web NotificationPopup): the latest unread one, shown once per app session. */
   var seenAnnouncements = {};
   var Announcements = {
-    next: function () {
+    next: function (place) {
       if (!Auth.signedIn()) return Promise.resolve(null);
-      return rest("notifications", "select=id,title,body,link,image_url&kind=eq.announcement&place=in.(both,lettflix)&read_at=is.null&order=created_at.desc&limit=1").then(function (rows) {
+      return rest("notifications", "select=id,title,body,link,image_url&kind=eq.announcement&place=in.(both," + (place || "lettflix") + ")&read_at=is.null&order=created_at.desc&limit=1").then(function (rows) {
         var row = rows && rows[0];
         if (!row || seenAnnouncements[row.id]) return null;
         seenAnnouncements[row.id] = true;
@@ -541,5 +586,7 @@
     }
   };
 
-  window.Api = { rest: rest, Auth: Auth, KingsChat: KingsChat, Catalog: Catalog, Personal: Personal, Playback: Playback, Follows: Follows, Announcements: Announcements, formatFollowers: formatFollowers };
+  Catalog.applyViewer();
+
+  window.Api = { rest: rest, app: app, Viewers: Viewers, Auth: Auth, KingsChat: KingsChat, Catalog: Catalog, Personal: Personal, Playback: Playback, Follows: Follows, Announcements: Announcements, formatFollowers: formatFollowers };
 })();

@@ -31,7 +31,7 @@ export function launchChecks({ artists, songs, percent, paymentPassed, androidRe
     { label: `Rights confirmed for every song (${count((s) => s.rights_confirmed_at)})`, ok: all((s) => s.rights_confirmed_at) },
     { label: `Free or Premium confirmed for every song (${count((s) => s.access_confirmed_at)})`, ok: all((s) => s.access_confirmed_at) },
     { label: `Artist percentage set${percent ? ` (${percent}%)` : ""}`, ok: percent !== null && percent > 0 && percent <= 100 },
-    { label: "A real payment has passed on the website", ok: paymentPassed },
+    { label: `A real subscription payment confirmed on the website${paymentPassed ? "" : " (not done: subscriptions aren't built yet)"}`, ok: paymentPassed },
     { label: "Android app ready", ok: androidReady },
   ];
 }

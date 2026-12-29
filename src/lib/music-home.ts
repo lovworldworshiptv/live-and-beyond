@@ -3,10 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { newestSongs, songsByIds, type MusicCatalog } from "./music-catalog";
 import type { Title } from "./catalog";
 
-export const MUSIC_ROWS = [["downloads", "Available for free downloads"], ["popular", "Trending songs"], ["artists", "Featured artists"], ["recent", "Recently played"], ["playlists", "Playlists for you"], ["releases", "New releases"], ["albums", "Featured albums"], ["videos", "Music videos"], ["forYou", "Daily Discover"], ["performances", "Live performances"]] as const;
+export const MUSIC_ROWS = [["popular", "Trending songs"], ["artists", "Featured artists"], ["recent", "Recently played"], ["playlists", "Playlists for you"], ["releases", "New releases"], ["albums", "Featured albums"], ["videos", "Music videos"], ["forYou", "Daily Discover"], ["performances", "Live performances"]] as const;
 export type MusicRowKey = (typeof MUSIC_ROWS)[number][0];
 /** Where each row's "See all" goes. New releases already have the New page; "songs" is only in the side menu. */
-const PAGES = { downloads: "free-downloads", popular: "trending", artists: "artists", recent: "recently-played", playlists: "playlists", albums: "albums", videos: "music-videos", forYou: "daily-discover", performances: "live-performances", songs: "songs" } as const;
+const PAGES = { popular: "trending", artists: "artists", recent: "recently-played", playlists: "playlists", albums: "albums", videos: "music-videos", forYou: "daily-discover", performances: "live-performances", songs: "songs" } as const;
 /** Pages that list everything drop the row's "Featured" or "for you". */
 const PAGE_TITLES: Partial<Record<keyof typeof PAGES, string>> = { artists: "Artists", playlists: "Playlists", albums: "Albums", songs: "Songs" };
 export const rowPath = (key: MusicRowKey) => (key === "releases" ? "/music/new" : `/music/browse/${PAGES[key]}`);

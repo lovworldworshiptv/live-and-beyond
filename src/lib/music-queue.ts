@@ -62,6 +62,8 @@ export function keepAvailable(s: QueueState, songs: Map<string, MusicSong>): Que
 }
 
 export const MAX_FAILURES = 3;
+/** A file that won't load: offline waits for the listener, online gets one fresh link, then the song is skipped. */
+export const afterLoadError = (online: boolean, retried: boolean): "wait" | "retry" | "skip" => (!online ? "wait" : retried ? "skip" : "retry");
 /** Leaves out a song that can't be played here and moves on. A third failure in a row, or nothing left, stops the music. */
 export function skipFailed(s: QueueState, failures: number): { queue: QueueState; failures: number; stop: boolean } {
   const failed = s.current?.song.id;

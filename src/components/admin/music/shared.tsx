@@ -160,7 +160,7 @@ export function CreditsPicker({ artists, value, onChange, exclude }: { artists: 
   );
 }
 
-/** Set while an artist works in their own dashboard: approval-only controls disappear and live items use change requests. */
+/** Set while an artist works in their own dashboard: approval-only controls disappear. */
 export type ArtistMode = { artistId: string; canEdit: boolean } | null;
 export const ArtistModeContext = createContext<ArtistMode>(null);
 export const useArtistMode = () => useContext(ArtistModeContext);
@@ -187,6 +187,8 @@ export async function proposeChange(artistId: string, entity: "artist" | "album"
   if (!data.user) return { error: { message: "Sign in again, then retry." } };
   return supabase.from("music_revisions").insert({ artist_id: artistId, entity_type: entity, entity_id: id, proposed: proposed as never, submitted_by: data.user.id });
 }
+/** Submitted and live work is locked for everyone but LETT Music admins; the database refuses direct changes. */
+export const isLocked = (canPublish: boolean, status: string | undefined) => !canPublish && (status === "approved" || status === "submitted");
 /** Only the fields that differ, so a reviewer sees exactly what would change. */
 export function changedFields(before: Record<string, unknown>, after: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(after).filter(([key, value]) => JSON.stringify(value ?? null) !== JSON.stringify(before[key] ?? null)));

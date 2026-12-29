@@ -35,6 +35,7 @@ import { Route as SeriesRouteImport } from './routes/series'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ApiTvMusicRouteImport } from './routes/api/tv-music'
 import { Route as ChannelsIndexRouteImport } from './routes/channels.index'
 import { Route as ChannelsChannelIdRouteImport } from './routes/channels.$channelId'
 import { Route as CollectionsCollectionIdRouteImport } from './routes/collections.$collectionId'
@@ -197,6 +198,11 @@ const SupportRoute = SupportRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTvMusicRoute = ApiTvMusicRouteImport.update({
+  id: '/api/tv-music',
+  path: '/api/tv-music',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChannelsIndexRoute = ChannelsIndexRouteImport.update({
@@ -396,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/studio': typeof StudioRouteWithChildren
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/api/tv-music': typeof ApiTvMusicRoute
   '/channels/$channelId': typeof ChannelsChannelIdRouteWithChildren
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
@@ -454,6 +461,7 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioRouteWithChildren
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/api/tv-music': typeof ApiTvMusicRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
@@ -515,6 +523,7 @@ export interface FileRoutesById {
   '/studio': typeof StudioRouteWithChildren
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/api/tv-music': typeof ApiTvMusicRoute
   '/channels/$channelId': typeof ChannelsChannelIdRouteWithChildren
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
@@ -578,6 +587,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/support'
     | '/terms'
+    | '/api/tv-music'
     | '/channels/$channelId'
     | '/collections/$collectionId'
     | '/k/$code'
@@ -636,6 +646,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/support'
     | '/terms'
+    | '/api/tv-music'
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
@@ -696,6 +707,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/support'
     | '/terms'
+    | '/api/tv-music'
     | '/channels/$channelId'
     | '/collections/$collectionId'
     | '/k/$code'
@@ -758,6 +770,7 @@ export interface RootRouteChildren {
   StudioRoute: typeof StudioRouteWithChildren
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  ApiTvMusicRoute: typeof ApiTvMusicRoute
   CollectionsCollectionIdRoute: typeof CollectionsCollectionIdRoute
   KCodeRoute: typeof KCodeRoute
   PpvEventIdRoute: typeof PpvEventIdRoute
@@ -956,6 +969,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tv-music': {
+      id: '/api/tv-music'
+      path: '/api/tv-music'
+      fullPath: '/api/tv-music'
+      preLoaderRoute: typeof ApiTvMusicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/channels/': {
@@ -1302,6 +1322,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudioRoute: StudioRouteWithChildren,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  ApiTvMusicRoute: ApiTvMusicRoute,
   CollectionsCollectionIdRoute: CollectionsCollectionIdRoute,
   KCodeRoute: KCodeRoute,
   PpvEventIdRoute: PpvEventIdRoute,

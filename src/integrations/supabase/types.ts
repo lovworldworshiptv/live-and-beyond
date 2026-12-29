@@ -1702,6 +1702,51 @@ export type Database = {
           },
         ]
       }
+      music_playlist_revisions: {
+        Row: {
+          created_at: string
+          id: string
+          playlist_id: string
+          proposed: NonNullable<Json>
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          playlist_id: string
+          proposed: NonNullable<Json>
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          playlist_id?: string
+          proposed?: NonNullable<Json>
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_revisions_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       music_playlist_tracks: {
         Row: {
           created_at: string
@@ -3173,6 +3218,10 @@ export type Database = {
         Returns: undefined
       }
       music_review_feature: {
+        Args: { _approve: boolean; _id: string; _reason: string }
+        Returns: undefined
+      }
+      music_review_playlist_revision: {
         Args: { _approve: boolean; _id: string; _reason: string }
         Returns: undefined
       }
