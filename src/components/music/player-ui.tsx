@@ -108,7 +108,7 @@ function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
           onTouchStart={(e) => { const t = e.touches[0]; const scroller = (e.target as Element).closest("[data-lyrics-scroll], .overflow-y-auto, input"); touch.current = t && !scroller ? { x: t.clientX, y: t.clientY } : null; }}
           onTouchEnd={(e) => { const from = touch.current, t = e.changedTouches[0]; touch.current = null; if (!from || !t) return; const x = t.clientX - from.x, y = t.clientY - from.y; if (y > 90 && y > Math.abs(x)) onMinimize(); else if (p.panel === "now" && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y)) { if (x < 0) { if (p.queue.next.length) p.next(); } else p.previous(); } }}>
           <div className="flex h-14 shrink-0 items-center justify-between px-3">
-            <Button variant="ghost" size="icon" className={round} aria-label="Minimize to mini player" onClick={onMinimize}><ChevronDown className="size-6" /></Button>
+            <Button variant="ghost" size="icon" className={round} aria-label="Minimize to mini player" onClick={onMinimize}><ChevronDown className="!size-6" /></Button>
             <DialogPrimitive.Title className="text-sm font-medium">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "Now playing"}</DialogPrimitive.Title>
             <SongMenu song={song} />
           </div>
@@ -185,7 +185,7 @@ export function MusicPlayerUi() {
           <button type="button" className="flex h-full min-w-0 items-center gap-3 text-left" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand}><Art src={song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{song.title}</span>{p.status === "blocked" || p.status === "error" || p.preview ? <Notice className="truncate" /> : <span className="block truncate text-xs text-muted-foreground">{songArtists(song)}</span>}</span></button>
           <PlayPause className="size-11" icon="size-5" />
           {p.status === "playing" || p.status === "loading" ? <Button variant="ghost" size="icon" className={round} aria-label="Next song" disabled={!p.queue.next.length && p.queue.repeat !== "all"} onClick={p.next}><SkipForward className="size-5 fill-current" /></Button> : <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>}
-          <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="size-6" /></Button>
+          <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="!size-6" /></Button>
         </div>
         <div className="hidden h-[88px] grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-4 px-4 lg:grid">
           <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand} className="shrink-0 cursor-pointer rounded-md"><Art src={song.cover} className="size-14" /></button><div className="min-w-0"><button type="button" tabIndex={-1} aria-hidden="true" onClick={expand} className="block max-w-full cursor-pointer truncate text-left text-sm font-medium hover:underline">{song.title}</button><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} className="block truncate text-xs text-muted-foreground hover:text-foreground">{songArtists(song)}</Link><Notice className="truncate" /></div><LikeButton song={song} /></div>
@@ -194,7 +194,7 @@ export function MusicPlayerUi() {
             <LyricsButton /><QueueButton /><SleepMenu />
             <Button variant="ghost" size="icon" className={round} aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button>
             <input type="range" min={0} max={100} value={p.muted ? 0 : Math.round(p.volume * 100)} aria-label="Volume" onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-range max-w-24" style={{ "--at": `${p.muted ? 0 : p.volume * 100}%` } as CSSProperties} />
-            <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="size-6" /></Button>
+            <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="!size-6" /></Button>
             <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>
           </div>
         </div>
