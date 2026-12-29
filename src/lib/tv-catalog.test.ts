@@ -33,6 +33,13 @@ describe("TV viewer catalogue rules", () => {
 });
 
 describe("TV web parity", () => {
+  it("keeps visible live-channel launches and programme spotlights but excludes hidden or unrelated slides", () => {
+    const c = catalog();
+    const launch = { title: "Lettflix Movies is here.", primaryCta: { to: "/channels/lettflix-movies", hash: "watch" } };
+    const programme = { programmeId: "programme", primaryCta: { to: "/channels/gospel", hash: "schedule" } };
+    expect(Array.from(c.channelSpotlights([launch, programme, { ...launch, visible: false }, { primaryCta: { to: "/movies/film" } }]))).toEqual([launch, programme]);
+  });
+
   it("places Lettflix Movies first, keeps other live channels ordered, and caps the row at ten", () => {
     const c = catalog();
     c.data.channels = Array.from({ length: 12 }, (_, position) => ({ slug: position === 3 ? "lettflix-movies" : `channel-${position}`, position, isLive: true, isRadio: false }));

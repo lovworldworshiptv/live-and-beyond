@@ -2052,6 +2052,9 @@ function HeroForm({ value, onChange }: { value: any; onChange: (v: any) => void 
       <Field label="Hero banner image">
         <MediaPicker value={value.imageUrl ?? null} onChange={(url) => set({ imageUrl: url })} folder="hero" />
       </Field>
+      <Field label="Phone banner image (optional)">
+        <MediaPicker label="Main phone banner image" value={value.mobileImageUrl ?? null} onChange={(url) => set({ mobileImageUrl: url })} folder="hero" />
+      </Field>
       {(["primaryCta", "secondaryCta", "tertiaryCta"] as const).map((k) => (
         <div key={k} className="grid gap-4 md:grid-cols-2">
           <Field label={`${k} label`}><input className={inputClass} value={value[k]?.label ?? ""} onChange={(e) => setCta(k, { label: e.target.value })} /></Field>
@@ -2116,6 +2119,12 @@ function HeroForm({ value, onChange }: { value: any; onChange: (v: any) => void 
                 onChange={(url) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, imageUrl: url } : x) })}
                 folder="hero"
               />
+              <MediaPicker
+                label={`Slide ${i + 1} phone banner image (optional)`}
+                value={s.mobileImageUrl ?? null}
+                onChange={(url) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, mobileImageUrl: url } : x) })}
+                folder="hero"
+              />
               <div className="grid gap-2 md:grid-cols-2">
                 <input className={inputClass} placeholder="Badge (e.g. LIVE NOW)" value={s.badge ?? ""} onChange={(e) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, badge: e.target.value } : x) })} />
                 <input className={inputClass} placeholder="Badge meta" value={s.badgeMeta ?? ""} onChange={(e) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, badgeMeta: e.target.value } : x) })} />
@@ -2153,6 +2162,7 @@ function HeroForm({ value, onChange }: { value: any; onChange: (v: any) => void 
                     value={s[k]?.to ?? ""}
                     onChange={(e) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, [k]: { ...(x[k] ?? {}), to: e.target.value } } : x) })}
                   />
+                  <input className={inputClass} placeholder="Anchor (watch or schedule)" aria-label={`${k} anchor for slide ${i + 1}`} value={s[k]?.hash ?? ""} onChange={(e) => set({ slides: (value.slides ?? []).map((x: any, j: number) => j === i ? { ...x, [k]: { ...(x[k] ?? {}), hash: e.target.value } } : x) })} />
                 </div>
               ))}
             </details>

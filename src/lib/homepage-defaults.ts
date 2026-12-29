@@ -1,3 +1,6 @@
+import studioWide from "@/assets/cinema-studio-wide.webp.asset.json";
+import studioPhone from "@/assets/cinema-studio-phone.webp.asset.json";
+
 export type NavItem = { label: string; to: string; children?: NavItem[] };
 export type NavConfig = { items: NavItem[] };
 
@@ -10,6 +13,8 @@ export type HeroSlide = {
   /** When false, the slide is hidden from the homepage carousel. Defaults to visible. */
   visible?: boolean;
   imageUrl?: string | null;
+  /** Optional portrait artwork for phones; wide artwork remains the fallback. */
+  mobileImageUrl?: string | null;
   badge?: string;
   badgeMeta?: string;
   title?: string;
@@ -34,6 +39,8 @@ export type HeroConfig = {
   titleAccent: string;
   description: string;
   imageUrl?: string | null;
+  /** Optional portrait artwork for phones; wide artwork remains the fallback. */
+  mobileImageUrl?: string | null;
   primaryCta: HeroCta;
   secondaryCta: HeroCta;
   tertiaryCta: HeroCta;
@@ -90,8 +97,10 @@ export { bottomNavIcons } from "@/lib/bottom-nav-icons";
 
 
 export const defaultHero: HeroConfig = {
-  badge: "LIVE NOW",
-  badgeMeta: "184 channels broadcasting",
+  badge: "Live now",
+  badgeMeta: "",
+  imageUrl: studioWide.url,
+  mobileImageUrl: studioPhone.url,
   title: "The future of broadcasting,",
   titleAccent: "streaming together.",
   description:
@@ -99,11 +108,7 @@ export const defaultHero: HeroConfig = {
   primaryCta: { label: "Watch Live", to: "/channels" },
   secondaryCta: { label: "Browse Channels", to: "/channels" },
   tertiaryCta: { label: "Open Live Guide", to: "/guide" },
-  stats: [
-    { k: "184", v: "Live channels" },
-    { k: "12K+", v: "On-demand titles" },
-    { k: "320", v: "Radio stations" },
-  ],
+  stats: [],
   slides: [],
   intervalMs: 6000,
 };

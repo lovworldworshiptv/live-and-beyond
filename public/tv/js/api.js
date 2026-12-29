@@ -257,13 +257,14 @@
           features: settings.features || {}, ppvEvents: res[6] || [], trendingRankings: res[7] || [],
           // Homepage banner slides linked to a title or a scheduled channel programme.
           heroSlugs: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.contentId; }).map(function (x) { return x.contentId; }),
-          heroProgrammes: ((settings.hero && settings.hero.slides) || []).filter(function (x) { return x && x.visible !== false && x.programmeId && x.primaryCta && /^\/channels\/[^/?#]+/.test(x.primaryCta.to || ""); })
+          heroProgrammes: Catalog.channelSpotlights((settings.hero && settings.hero.slides) || [])
         };
         Catalog.syncedAt = Date.now();
         store.set(CATALOG_KEY, { at: Catalog.syncedAt, data: Catalog.data });
         return Catalog.data;
       });
     },
+    channelSpotlights: function (slides) { return slides.filter(function (x) { return x && x.visible !== false && x.primaryCta && /^\/channels\/[^/?#]+/.test(x.primaryCta.to || ""); }); },
     refreshIfStale: function () { return Date.now() - Catalog.syncedAt > STALE_MS ? Catalog.refresh() : Promise.resolve(Catalog.data); },
     title: function (slug) { return Catalog.data.titles.filter(function (t) { return t.slug === slug; })[0] || null; },
     channel: function (slug) { return Catalog.data.channels.filter(function (c) { return c.slug === slug; })[0] || null; },

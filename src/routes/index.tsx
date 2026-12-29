@@ -1,6 +1,6 @@
 import { PpvEvents } from "@/components/ppv-events";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Play, CalendarDays, Bell, ChevronRight, Info } from "lucide-react";
+import { Play, Pause, CalendarDays, Bell, ChevronRight, Info } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Row } from "@/components/row";
@@ -21,7 +21,7 @@ import { useLikes, useProgress } from "@/lib/personal";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { selectPersonalRecommendations } from "@/lib/recommendations";
 import { KidsHome } from "@/components/kids-home";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { LandingPage } from "@/components/landing-page";
 import { BrandLoader } from "@/components/brand-loader";
@@ -30,6 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { selectFeaturedOnDemand, selectTrendingOnDemand } from "@/lib/featured-on-demand";
 import { ppvSlideEligible } from "@/lib/ppv";
 import { heroCtaHash } from "@/lib/hero-targets";
+import { heroSwipeStep, publishedChannelMeta } from "@/lib/homepage-hero";
 
 import heroImg from "@/assets/hero-broadcast.jpg";
 import ch1 from "@/assets/channel-1.jpg";
@@ -138,6 +139,7 @@ function Index() {
     const main = {
       isLegacy: true,
       imageUrl: hero.imageUrl || heroImg,
+      mobileImageUrl: hero.mobileImageUrl,
       badge: hero.badge,
       badgeMeta: hero.badgeMeta,
       title: hero.title,
@@ -151,18 +153,29 @@ function Index() {
     return list.length ? list : [main];
   }, [cmsSlides, hero]);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [rotating, setRotating] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    if (heroSlides.length < 2) return;
-    const t = setInterval(() => setSlideIdx((i) => (i + 1) % heroSlides.length), hero.intervalMs ?? 6000);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setRotating(!motion.matches);
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (heroSlides.length < 2 || !rotating || interacting) return;
+    const t = setInterval(() => setSlideIdx((i) => (i + 1) % heroSlides.length), Math.max(3000, hero.intervalMs ?? 6000));
     return () => clearInterval(t);
-  }, [heroSlides.length, hero.intervalMs]);
+  }, [heroSlides.length, hero.intervalMs, rotating, interacting]);
+  const selectSlide = (index: number) => {
+    setRotating(false);
+    setSlideIdx((index + heroSlides.length) % heroSlides.length);
+  };
   const activeSlide = heroSlides[Math.min(slideIdx, heroSlides.length - 1)] ?? heroSlides[0];
   const isLegacy = Boolean((activeSlide as { isLegacy?: boolean }).isLegacy);
   const activeBadge = activeSlide.badge ?? "";
-  const activeBadgeMeta = (activeSlide.badgeMeta ?? "").replace(
-    /^\d+/,
-    String(channels.filter((c) => c.isLive).length || channels.length),
-  );
+  const activeBadgeMeta = isLegacy ? publishedChannelMeta(channels.length, channelsLoading) : activeSlide.badgeMeta ?? "";
   const activeTitle = activeSlide.title ?? "";
   const activeAccent = activeSlide.titleAccent ?? "";
   const activeDesc = activeSlide.description ?? "";
@@ -198,23 +211,33 @@ function Index() {
       {/* HERO */}
       <section className="page-shell pt-3 lg:pt-5">
         <div>
-          <div className="relative isolate overflow-hidden rounded-lg bg-surface">
-            <div className="relative aspect-[3/4] sm:aspect-[16/10] lg:aspect-[21/9] max-h-[78vh] w-full">
+          <div className="relative isolate overflow-hidden rounded-lg bg-surface" role="region" aria-label="Homepage highlights"
+            onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)}
+            onFocusCapture={() => setInteracting(true)} onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInteracting(false); }}
+            onTouchStart={(e) => { const touch = e.touches[0]; if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY }; }}
+            onTouchEnd={(e) => { const start = touchStart.current; const touch = e.changedTouches[0]; touchStart.current = null; if (!start || !touch) return; const step = heroSwipeStep(touch.clientX - start.x, touch.clientY - start.y); if (step) selectSlide(slideIdx + step); }}>
+            <div className="relative min-h-[520px] sm:min-h-[480px] lg:min-h-0 aspect-[3/4] sm:aspect-[16/10] lg:aspect-[21/9] w-full">
               {heroSlides.map((s, i) => {
                 const src = s.imageUrl || heroImg;
                 return (
                   <div
                     key={i}
-                    className="absolute inset-0 overflow-hidden transition-opacity duration-300"
+                    className="absolute inset-0 overflow-hidden transition-opacity duration-300 motion-reduce:transition-none"
                     style={{ opacity: i === slideIdx ? 1 : 0 }}
                     aria-hidden={i !== slideIdx}
                   >
                     {/* Wide cinematic banner — designed to fill the frame edge-to-edge */}
+                    <picture>
+                    {s.mobileImageUrl && <source media="(max-width: 767px)" srcSet={s.mobileImageUrl} />}
                     <img
                       src={src}
                       alt={s.title || "Lettflix broadcast showcase"}
+                      width={1792} height={1008}
+                      fetchPriority={i === 0 ? "high" : "low"}
+                      loading={i === 0 ? "eager" : "lazy"}
                       className="absolute inset-0 size-full object-cover"
                     />
+                    </picture>
                   </div>
                 );
               })}
@@ -233,16 +256,16 @@ function Index() {
               )}
 
               {/* Content — bottom left */}
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-12">
+              <div className="absolute inset-x-0 bottom-0 p-5 pb-16 sm:p-8 sm:pb-16 lg:p-12 lg:pb-16">
                 <div className="max-w-2xl text-left">
                   {(activeBadge || activeBadgeMeta) && (
                     <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
-                      {activeBadge && <span className="live-pulse rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{activeBadge}</span>}
+                      {activeBadge && <span className="rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{activeBadge}</span>}
                       {activeBadgeMeta && <span className="text-foreground">{activeBadgeMeta}</span>}
                     </div>
                   )}
                   {(activeTitle || activeAccent) && (
-                    <h1 className="type-display mt-3">
+                    <h1 className="type-display mt-3 !text-3xl sm:!text-4xl lg:!text-5xl">
                       {[activeTitle, activeAccent].filter(Boolean).join(" ")}
                     </h1>
                   )}
@@ -293,14 +316,17 @@ function Index() {
               </div>
 
               {heroSlides.length > 1 && (
-                <div className="absolute bottom-0 right-2 z-10 flex sm:bottom-2 sm:right-4">
+                <div className="absolute bottom-1 right-2 z-10 flex items-center sm:bottom-2 sm:right-4">
+                  <button type="button" aria-label={rotating ? "Pause highlights" : "Play highlights"} onClick={() => setRotating((value) => !value)} className="grid size-11 place-items-center rounded-md hover:bg-background/60 focus-visible:outline focus-visible:outline-ring">
+                    {rotating ? <Pause className="size-4" /> : <Play className="size-4" />}
+                  </button>
                   {heroSlides.map((_, i) => (
                     <button
                       key={i}
                       aria-label={`Hero slide ${i + 1}`}
-                      onClick={() => setSlideIdx(i)}
+                      onClick={() => selectSlide(i)}
                       aria-current={i === slideIdx}
-                      className="grid h-11 w-8 place-items-center"
+                      className="grid size-11 place-items-center rounded-md focus-visible:outline focus-visible:outline-ring"
                     >
                       <span className={`h-1.5 rounded-full transition-[width] duration-200 ${i === slideIdx ? "w-6 bg-foreground" : "w-1.5 bg-foreground/50"}`} />
                     </button>

@@ -2,7 +2,7 @@
 
 ## UI upgrade, new hero and LETT Music (9 phases, one at a time; wait for the owner's "next phase")
 - [x] Phase 1: shared layout, type, shelves, cards and states across Home, Channels, Movies, Series, Podcasts, Radio, Guide, Pricing and Profile. Checked at 360/390/768/1024/1440/1920px with no sideways overflow; 185 tests pass. Direct collection links repaired.
-- [ ] Phase 2: homepage hero (new banner art, phone image field, Lettflix Movies launch slide, remove Pre-LIMA slide). Waiting for "next phase".
+- [x] Phase 2: quiet cinematic wide/phone banners, editable Admin phone image fields and anchors, real published channel count, Lettflix Movies 24-hour launch with Watch live and schedule links. Pre-LIMA was already removed; other settings preserved. Six widths, swipe/pause/reduced motion, Admin readback and TV remote schedule/Back verified; 188 tests pass. Trial copy corrected to three days; subscription enforcement belongs to the later billing phase.
 - [ ] Phases 3-9: LETT Music, billing and launch, in order. Waiting on each approval.
 - [ ] Event "Remind"/"Notify Me"/"Add" buttons have never been connected; decide whether to connect or remove them.
 

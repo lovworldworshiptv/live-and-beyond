@@ -182,7 +182,7 @@ const faqs = [
   },
   {
     q: "Do you offer a free trial?",
-    a: "Every paid plan starts with a 14-day free trial. No charges if you cancel before it ends.",
+    a: "Every paid plan starts with a 3-day free trial. No charges if you cancel before it ends.",
   },
 ];
 
@@ -197,7 +197,7 @@ function PricingPage() {
           <h1 className="type-display max-w-3xl">Pricing built for every kind of viewer</h1>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-secondary-foreground">
             Live TV, radio, podcasts and premium on-demand from the entire
-            LoveWorld network. Cancel anytime. 14-day free trial on every paid plan.
+            LoveWorld network. Cancel anytime. 3-day free trial on every paid plan.
           </p>
 
           {/* Toggle */}

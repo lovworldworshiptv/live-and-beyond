@@ -58,7 +58,7 @@
         title.textContent = d.name; title.className = "bb-title" + (d.name.length > 22 ? " long" : "");
         U.append(meta, [U.titleCase(d.category), d.language, d.country].filter(Boolean).map(function (m) { return h("span", { text: m }); }));
         var now = item.type === "channel" ? Catalog.nowOn(d) : [d.nowTitle, d.nowArtist].filter(Boolean).join(" — ");
-        syn.textContent = now ? "Now playing: " + now : (d.description || d.tagline || "");
+        syn.textContent = d.heroLaunch ? d.description : now ? "Now playing: " + now : (d.description || d.tagline || "");
         setArt([d.banner, d.nowArtwork, U.channelArt(d.category, item.type === "radio" || d.isRadio)]);
       }
     };
@@ -78,7 +78,7 @@
       var heroItem = hero.__item;
       var t = heroItem.data, isTitle = heroItem.type === "title";
       var playBtn = UI.button(isTitle ? (Personal.progress(t.slug) ? "Resume" : "Play") : "Watch live", "play", function () { go.play(heroItem); }, "primary autofocus");
-      var infoBtn = t.programmeId ? UI.button("View Programme", "info", function () { go.openProgramme(t); }) : isTitle ? UI.button("More info", "info", function () { go.open(heroItem); }) : null;
+      var infoBtn = t.programmeId || t.heroLaunch ? UI.button(t.heroLaunch ? "See what’s on" : "View Programme", "info", function () { go.openProgramme(t); }) : isTitle ? UI.button("More info", "info", function () { go.open(heroItem); }) : null;
       var listBtn = isTitle ? UI.button(Personal.inList(t.slug) ? "In My List" : "My List", Personal.inList(t.slug) ? "check" : "add", function () {
         var added = Personal.toggleList(t.slug);
         listBtn.innerHTML = ""; U.append(listBtn, [icon(added ? "check" : "add"), h("span", { text: added ? "In My List" : "My List" })]);
@@ -128,7 +128,7 @@
     var bannerP = (d.heroProgrammes || []).map(function (slide) {
       var match = /^\/channels\/([^/?#]+)/.exec(slide.primaryCta.to || ""), c = match && Catalog.channel(match[1]);
       if (!c || !Catalog.featureOn("channels")) return null;
-      var programme = Object.assign({}, c, { programmeId: slide.programmeId, name: slide.title || c.name, banner: slide.imageUrl || c.banner, description: slide.description || c.description });
+      var programme = Object.assign({}, c, { programmeId: slide.programmeId, heroLaunch: !slide.programmeId, name: [slide.title, slide.titleAccent].filter(Boolean).join(" ") || c.name, banner: slide.imageUrl || c.banner, description: slide.description || c.description });
       return UI.channelCard(programme, go.openChannel);
     }).filter(Boolean)[0];
     var bannerT = (d.heroSlugs || []).map(function (slug) { return Catalog.title(slug); }).filter(function (t) { return t && !t.isAudio && Catalog.titleEnabled(t); })[0];
