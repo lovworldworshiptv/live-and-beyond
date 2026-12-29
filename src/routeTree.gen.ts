@@ -56,6 +56,7 @@ import { Route as ChannelsChannelIdIndexRouteImport } from './routes/channels.$c
 import { Route as ChannelsChannelIdLibraryRouteImport } from './routes/channels.$channelId.library'
 import { Route as MusicAlbumSlugRouteImport } from './routes/music.album.$slug'
 import { Route as MusicArtistSlugRouteImport } from './routes/music.artist.$slug'
+import { Route as MusicBrowseSectionRouteImport } from './routes/music.browse.$section'
 import { Route as MusicPlaylistIdRouteImport } from './routes/music.playlist.$id'
 import { Route as OpenTypeIdRouteImport } from './routes/open.$type.$id'
 import { Route as PpvPaymentReturnRouteImport } from './routes/ppv.payment.return'
@@ -305,6 +306,11 @@ const MusicArtistSlugRoute = MusicArtistSlugRouteImport.update({
   path: '/artist/$slug',
   getParentRoute: () => MusicRoute,
 } as any)
+const MusicBrowseSectionRoute = MusicBrowseSectionRouteImport.update({
+  id: '/browse/$section',
+  path: '/browse/$section',
+  getParentRoute: () => MusicRoute,
+} as any)
 const MusicPlaylistIdRoute = MusicPlaylistIdRouteImport.update({
   id: '/playlist/$id',
   path: '/playlist/$id',
@@ -410,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
   '/music/album/$slug': typeof MusicAlbumSlugRoute
   '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/browse/$section': typeof MusicBrowseSectionRoute
   '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
@@ -466,6 +473,7 @@ export interface FileRoutesByTo {
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
   '/music/album/$slug': typeof MusicAlbumSlugRoute
   '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/browse/$section': typeof MusicBrowseSectionRoute
   '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
@@ -527,6 +535,7 @@ export interface FileRoutesById {
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
   '/music/album/$slug': typeof MusicAlbumSlugRoute
   '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/browse/$section': typeof MusicBrowseSectionRoute
   '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
@@ -589,6 +598,7 @@ export interface FileRouteTypes {
     | '/channels/$channelId/library'
     | '/music/album/$slug'
     | '/music/artist/$slug'
+    | '/music/browse/$section'
     | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
@@ -645,6 +655,7 @@ export interface FileRouteTypes {
     | '/channels/$channelId/library'
     | '/music/album/$slug'
     | '/music/artist/$slug'
+    | '/music/browse/$section'
     | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
@@ -705,6 +716,7 @@ export interface FileRouteTypes {
     | '/channels/$channelId/library'
     | '/music/album/$slug'
     | '/music/artist/$slug'
+    | '/music/browse/$section'
     | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
@@ -1093,6 +1105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MusicArtistSlugRouteImport
       parentRoute: typeof MusicRoute
     }
+    '/music/browse/$section': {
+      id: '/music/browse/$section'
+      path: '/browse/$section'
+      fullPath: '/music/browse/$section'
+      preLoaderRoute: typeof MusicBrowseSectionRouteImport
+      parentRoute: typeof MusicRoute
+    }
     '/music/playlist/$id': {
       id: '/music/playlist/$id'
       path: '/playlist/$id'
@@ -1224,6 +1243,7 @@ interface MusicRouteChildren {
   MusicIndexRoute: typeof MusicIndexRoute
   MusicAlbumSlugRoute: typeof MusicAlbumSlugRoute
   MusicArtistSlugRoute: typeof MusicArtistSlugRoute
+  MusicBrowseSectionRoute: typeof MusicBrowseSectionRoute
   MusicPlaylistIdRoute: typeof MusicPlaylistIdRoute
 }
 
@@ -1238,6 +1258,7 @@ const MusicRouteChildren: MusicRouteChildren = {
   MusicIndexRoute: MusicIndexRoute,
   MusicAlbumSlugRoute: MusicAlbumSlugRoute,
   MusicArtistSlugRoute: MusicArtistSlugRoute,
+  MusicBrowseSectionRoute: MusicBrowseSectionRoute,
   MusicPlaylistIdRoute: MusicPlaylistIdRoute,
 }
 

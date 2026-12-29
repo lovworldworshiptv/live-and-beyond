@@ -5,6 +5,15 @@ import type { Title } from "./catalog";
 
 export const MUSIC_ROWS = [["downloads", "Available for free downloads"], ["popular", "Trending songs"], ["artists", "Featured artists"], ["recent", "Recently played"], ["playlists", "Playlists for you"], ["releases", "New releases"], ["albums", "Featured albums"], ["videos", "Music videos"], ["forYou", "Daily Discover"], ["performances", "Live performances"]] as const;
 export type MusicRowKey = (typeof MUSIC_ROWS)[number][0];
+/** Where each row's "See all" goes. New releases already have the New page; "songs" is only in the side menu. */
+const PAGES = { downloads: "free-downloads", popular: "trending", artists: "artists", recent: "recently-played", playlists: "playlists", albums: "albums", videos: "music-videos", forYou: "daily-discover", performances: "live-performances", songs: "songs" } as const;
+/** Pages that list everything drop the row's "Featured" or "for you". */
+const PAGE_TITLES: Partial<Record<keyof typeof PAGES, string>> = { artists: "Artists", playlists: "Playlists", albums: "Albums", songs: "Songs" };
+export const rowPath = (key: MusicRowKey) => (key === "releases" ? "/music/new" : `/music/browse/${PAGES[key]}`);
+export function musicPage(slug: string) {
+  const key = (Object.keys(PAGES) as (keyof typeof PAGES)[]).find((k) => PAGES[k] === slug);
+  return key && { key, title: PAGE_TITLES[key] ?? MUSIC_ROWS.find(([k]) => k === key)?.[1] ?? "" };
+}
 export type MusicSlide = { id: string; on: boolean; kind: "soon" | "artist" | "album" | "playlist" | "custom"; ref: string; title: string; text: string; image: string | null; button: string; link: string };
 export type MusicHome = { slides: MusicSlide[]; rows: { key: MusicRowKey; on: boolean }[] };
 export const SLIDE_KINDS: Record<MusicSlide["kind"], string> = { soon: "Coming soon card", artist: "Meet the artist", album: "Album", playlist: "Playlist", custom: "Your own banner" };
@@ -39,7 +48,8 @@ export const musicHomeQuery = queryOptions({
 });
 
 /** Uses the visible catalogue only: real play rankings, account history and a stable daily rotation. */
-export function musicHomeSections(catalog: MusicCatalog, recentIds: string[], day: string, listener = "") {
+export function musicHomeSections(catalog: MusicCatalog, recentIds: string[], day: string, listener = "", all = false) {
+  const cut = <T>(list: T[], most: number) => (all ? list : list.slice(0, most));
   const recent = songsByIds(catalog, recentIds);
   const heard = new Set(recentIds);
   const artists = new Set(recent.map((s) => s.artistId));
@@ -52,13 +62,13 @@ export function musicHomeSections(catalog: MusicCatalog, recentIds: string[], da
   const pool = fresh.length ? fresh : daily;
   const rotation = pool.length ? offset % pool.length : 0;
   return {
-    recent: recent.slice(0, 10),
-    popular: [...catalog.songs].filter((s) => (catalog.popular[s.id] ?? 0) > 0).sort((a, b) => (catalog.popular[b.id] ?? 0) - (catalog.popular[a.id] ?? 0) || a.id.localeCompare(b.id)).slice(0, 10),
-    artists: [...catalog.artists].sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || a.name.localeCompare(b.name)).slice(0, 20),
-    playlists: catalog.playlists.filter((p) => p.trackIds.length > 0).sort((a, b) => b.trackIds.reduce((n, id) => n + affinity(id), 0) - a.trackIds.reduce((n, id) => n + affinity(id), 0) || a.sort_order - b.sort_order).slice(0, 20),
-    releases: newestSongs(catalog).slice(0, 12),
-    albums: catalog.albums.filter((a) => a.is_featured).slice(0, 20),
-    daily: [...pool.slice(rotation), ...pool.slice(0, rotation)].slice(0, 8),
+    recent: cut(recent, 10),
+    popular: cut([...catalog.songs].filter((s) => (catalog.popular[s.id] ?? 0) > 0).sort((a, b) => (catalog.popular[b.id] ?? 0) - (catalog.popular[a.id] ?? 0) || a.id.localeCompare(b.id)), 10),
+    artists: cut([...catalog.artists].sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || a.name.localeCompare(b.name)), 20),
+    playlists: cut(catalog.playlists.filter((p) => all || p.trackIds.length > 0).sort((a, b) => b.trackIds.reduce((n, id) => n + affinity(id), 0) - a.trackIds.reduce((n, id) => n + affinity(id), 0) || a.sort_order - b.sort_order), 20),
+    releases: cut(newestSongs(catalog), 12),
+    albums: all ? [...catalog.albums].sort((a, b) => Number(b.is_featured) - Number(a.is_featured)) : catalog.albums.filter((a) => a.is_featured).slice(0, 20),
+    daily: [...pool.slice(rotation), ...pool.slice(0, rotation)].slice(0, all ? 30 : 8),
   };
 }
 

@@ -1,37 +1,26 @@
 import { pageHead } from "@/lib/music-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, AudioLines } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { useCmsTitles } from "@/lib/cms-catalog";
 import { albumSongs, artistSongs, songsByIds, type MusicCatalog } from "@/lib/music-catalog";
-import { musicHomeQuery, DEFAULT_MUSIC_HOME, musicHomeSections, musicPromoSlides, musicVideoSections, slideArtist, type MusicRowKey, type MusicSlide } from "@/lib/music-home";
+import { musicHomeQuery, DEFAULT_MUSIC_HOME, MUSIC_ROWS, musicPromoSlides, rowPath, slideArtist, type MusicSlide } from "@/lib/music-home";
 import { useFeature } from "@/lib/feature-flags";
 import { personName, useAccountProfile } from "@/lib/account-profile";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { NotificationLink } from "@/components/notification-link";
 import { StateMessage } from "@/components/page-parts";
-import { TitleCard } from "@/components/title-card";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import { AlbumTile, ArtistTile, PlaylistTile, PlayButtons, WithMusic } from "@/components/music/music-shell";
-import { HomeShelf, HomeSongTile } from "@/components/music/home-shelves";
+import { PlayButtons, WithMusic } from "@/components/music/music-shell";
+import { HomeShelf } from "@/components/music/home-shelves";
+import { useMusicSections } from "@/components/music/music-sections";
 
 export const Route = createFileRoute("/music/")({
   head: () => pageHead("LETT Music — Gospel songs on Lettflix", "Stream songs from Loveworld Gospel Entertainers, included with Lettflix."),
   component: () => <WithMusic>{(catalog) => <MusicHomePage catalog={catalog} />}</WithMusic>,
 });
-
-function useRecentIds() {
-  const { user } = useAuth();
-  return useQuery({ queryKey: ["music", "recent", user?.id ?? null], meta: { persist: false }, enabled: !!user, queryFn: async () => {
-    const { data, error } = await supabase.from("music_plays").select("track_id").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(200);
-    if (error) throw new Error(error.message);
-    return [...new Set(data.map((p) => p.track_id))];
-  } }).data ?? [];
-}
 
 /** The same friendly greeting as Loveworld Music Karaoke+. */
 function Welcome() {
@@ -93,30 +82,12 @@ function PromoBanner({ catalog, saved }: { catalog: MusicCatalog; saved: MusicSl
 
 function MusicHomePage({ catalog }: { catalog: MusicCatalog }) {
   const home = useQuery(musicHomeQuery).data ?? DEFAULT_MUSIC_HOME;
-  const { user } = useAuth();
-  const recentIds = useRecentIds();
-  const cms = useCmsTitles();
-  const data = musicHomeSections(catalog, recentIds, new Date().toISOString().slice(0, 10), user?.id ?? "");
-  const video = musicVideoSections(cms.titles);
-  const songs = (key: "recent" | "popular" | "releases" | "daily", title: string, description: string, empty: string) => <HomeShelf title={title} description={description} {...(!data[key].length ? { empty } : {})}>{data[key].map((song, index) => <HomeSongTile key={song.id} song={song} songs={data[key]} index={index} ranked={key === "popular"} />)}</HomeShelf>;
-  const videos = (key: "videos" | "performances", title: string, description: string) => <HomeShelf title={title} description={description} landscape {...(!video[key].length ? { empty: cms.loading ? "Loading videos…" : cms.error ? "Videos couldn't load. Reload to try again." : "Published videos will appear here when available." } : {})}>{video[key].map((t) => <TitleCard key={t.id} t={t} shape="landscape" />)}</HomeShelf>;
-  const rows: Record<MusicRowKey, ReactNode> = {
-    downloads: <HomeShelf title="Available for free downloads" description="Songs approved for you to keep." empty="No songs are available for file download yet. You can still stream published songs below." />,
-    popular: songs("popular", "Trending songs", "Most played on LETT Music.", "Trending songs will appear as listeners play music."),
-    artists: <HomeShelf title="Featured artists" description="Meet the voices of Loveworld Gospel entertainment." {...(!data.artists.length ? { empty: "Published artists will appear here." } : {})}>{data.artists.map((a) => <ArtistTile key={a.id} artist={a} />)}</HomeShelf>,
-    recent: songs("recent", "Recently played", "Pick up where you left off.", user ? "Play a song to start your listening history." : "Sign in and play a song to start your listening history."),
-    playlists: <HomeShelf title="Playlists for you" description={recentIds.length ? "Collections selected around your listening." : "Explore collections from LETT Music."} {...(!data.playlists.length ? { empty: "Published playlists and your own collections will appear here." } : {})}>{data.playlists.map((p) => <PlaylistTile key={p.id} playlist={p} catalog={catalog} />)}</HomeShelf>,
-    releases: songs("releases", "New releases", "The latest songs, including new singles.", "New songs will appear here when published."),
-    albums: <HomeShelf title="Featured albums" description="Releases selected by LETT Music." {...(!data.albums.length ? { empty: "Featured, published albums will appear here." } : {})}>{data.albums.map((a) => <AlbumTile key={a.id} album={a} catalog={catalog} />)}</HomeShelf>,
-    videos: videos("videos", "Music videos", "Watch the music come to life."),
-    forYou: songs("daily", "Daily Discover", recentIds.length ? "A daily selection, favouring songs you haven't heard." : "A fresh way into the catalogue, selected each day.", "Your daily selection will appear when songs are published."),
-    performances: videos("performances", "Live performances", "Concerts and performances, ready to watch."),
-  };
+  const sections = useMusicSections(catalog);
   return <>
     <Welcome />
     <PromoBanner catalog={catalog} saved={home.slides} />
     {!catalog.songs.length && <StateMessage title="Songs are on the way" description="LETT Music has no published songs yet. Explore the shelves below." />}
-    {home.rows.filter((r) => r.on).map((r) => <div key={r.key}>{rows[r.key]}</div>)}
+    {home.rows.filter((r) => r.on).map(({ key }) => { const { description, empty, tiles, landscape = false } = sections[key]; return <HomeShelf key={key} title={MUSIC_ROWS.find(([k]) => k === key)![1]} to={rowPath(key)} description={description} empty={empty} tiles={tiles} landscape={landscape} />; })}
     <p className="mt-14 text-sm text-secondary-foreground">Are you a Loveworld Gospel Entertainer? <Link to="/music/join" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Become a LETT Music artist</Link></p>
   </>;
 }

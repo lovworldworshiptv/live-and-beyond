@@ -242,3 +242,5 @@
 - [x] One arrow controls the music player size (full page, mini, smallest), following Karaoke+.
 - [x] "Home" is first in the LETT Music side menu.
 - [x] Music player colour follows the song or album artwork in all three sizes.
+- [x] Every side menu item and every music home row ("See all") opens its own page.
+- [x] Side menu order: Home, Songs, Albums, Artists, My Library, with new icons.

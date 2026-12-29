@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ArrowLeft, Disc3, EyeOff, FileText, Heart, House, ListMusic, Lock, MessageCircle, MicVocal, Music2, SlidersHorizontal, Pause, Play, ShieldCheck, Shuffle } from "lucide-react";
+import { ArrowLeft, DiscAlbum, EyeOff, FileText, House, LibraryBig, ListMusic, Lock, MessageCircle, MicVocal, Pause, Play, ShieldCheck, Shuffle, SlidersHorizontal } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
@@ -34,24 +34,22 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)");
-  const librarySection = useRouterState({ select: (s) => (s.location.search as { show?: string }).show });
   const { catalog } = useMusicCatalog(open);
   const { saved, userId } = useMusicLibrary();
   const lists = catalog?.playlists.filter((p) => (p.owner_user_id && p.owner_user_id === userId) || saved.playlists.includes(p.id)) ?? [];
   const row = "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-secondary-foreground transition-colors duration-200 hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&.active]:bg-surface [&.active]:font-semibold [&.active]:text-foreground [&.active_svg]:text-live-bright";
   const icon = "size-5 shrink-0 transition-colors duration-200";
-  // The library opens on playlists when its address names no section.
-  const onPlaylists = pathname === "/music/library" && !librarySection;
+  const tile = "grid size-8 shrink-0 place-items-center rounded-lg bg-surface transition-colors duration-200 group-hover:bg-elevated group-[.active]:bg-elevated";
   const menu = <>
-    <nav aria-label="Your music"><ul className="space-y-1">
-      <li><Link to="/music" activeOptions={{ exact: true }} className={row}><House className={icon} />Home</Link></li>
-      <li><Link to="/music/liked" className={row}><Heart className={icon} />Liked Songs</Link></li>
-      {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", MicVocal], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={`${row} ${show === "playlists" && onPlaylists ? "active" : ""}`}><Icon className={icon} />{label}</Link></li>)}
+    <nav aria-label="Music"><ul className="space-y-1">
+      <li><Link to="/music" activeOptions={{ exact: true }} className={row}><span className={tile}><House className={icon} /></span>Home</Link></li>
+      {([["songs", "Songs", ListMusic], ["albums", "Albums", DiscAlbum], ["artists", "Artists", MicVocal]] as const).map(([section, label, Icon]) => <li key={section}><Link to="/music/browse/$section" params={{ section }} className={row}><span className={tile}><Icon className={icon} /></span>{label}</Link></li>)}
+      <li><Link to="/music/library" className={`${row} ${pathname === "/music/liked" ? "active" : ""}`}><span className={tile}><LibraryBig className={icon} /></span>My Library</Link></li>
     </ul></nav>
     {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul className="space-y-1">{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className={row}><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
     <nav aria-label="Music information" className="mt-auto pt-8"><ul className="space-y-1 border-t border-border/60 pt-3">
-      {isMusicStaff && <li><Link to="/music/admin" className={row}><SlidersHorizontal className={icon} />LETT Music Admin</Link></li>}
-      {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", ShieldCheck], ["/support", "Feedback", MessageCircle]] as const).map(([to, label, Icon]) => <li key={to}><Link to={to} className={row}><Icon className={icon} />{label}</Link></li>)}
+      {isMusicStaff && <li><Link to="/music/admin" className={row}><span className={tile}><SlidersHorizontal className={icon} /></span>LETT Music Admin</Link></li>}
+      {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", ShieldCheck], ["/support", "Feedback", MessageCircle]] as const).map(([to, label, Icon]) => <li key={to}><Link to={to} className={row}><span className={tile}><Icon className={icon} /></span>{label}</Link></li>)}
     </ul></nav>
   </>;
   return (

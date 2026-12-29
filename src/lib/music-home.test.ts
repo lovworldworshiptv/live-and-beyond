@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-import { DEFAULT_MUSIC_HOME, MUSIC_ROWS, newSlide, musicHomeSections, musicPromoSlides, musicVideoSections, readMusicHome } from "./music-home";
+import { DEFAULT_MUSIC_HOME, MUSIC_ROWS, newSlide, musicHomeSections, musicPage, rowPath, musicPromoSlides, musicVideoSections, readMusicHome } from "./music-home";
 import type { MusicCatalog, MusicSong } from "./music-catalog";
 import type { Title } from "./catalog";
 const song = (id: string, artistId = "protek", released = "2026-12-01") => ({ id, title: id, artistId, released, genre: "Praise", number: 1 } as MusicSong);
@@ -23,6 +23,19 @@ describe("music home shelves", () => {
     const home = readMusicHome({ rows: [{ key: "recent", on: false }, { key: "recent", on: true }] });
     expect(home.rows).toHaveLength(10);
     expect(home.rows[0]).toEqual({ key: "recent", on: false });
+  });
+  it("every row's See all leads to a page that exists", () => {
+    for (const [key] of MUSIC_ROWS) {
+      const path = rowPath(key);
+      if (key === "releases") expect(path).toBe("/music/new");
+      else expect(musicPage(path.replace("/music/browse/", ""))?.key).toBe(key);
+    }
+    expect(musicPage("nothing")).toBeUndefined();
+  });
+  it("a row's own page lists everything the row shortens", () => {
+    const many = { ...catalog(), songs: Array.from({ length: 25 }, (_, i) => song(`s${i}`)), popular: Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`s${i}`, i + 1])) };
+    expect(musicHomeSections(many, [], "2026-12-29").popular).toHaveLength(10);
+    expect(musicHomeSections(many, [], "2026-12-29", "", true).popular).toHaveLength(25);
   });
   it("trending uses positive real plays even with a small catalogue", () => {
     expect(musicHomeSections(catalog(), [], "2026-12-29").popular.map((s) => s.id)).toEqual(["b", "a"]);

@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Play, Pause } from "lucide-react";
+import { ChevronRight, Play, Pause } from "lucide-react";
 import type { MusicSong } from "@/lib/music-catalog";
 import { songArtists } from "@/lib/music-catalog";
+import { Button } from "@/components/ui/button";
 import { Row } from "@/components/row";
 import { useMusicPlayer } from "./music-player";
 import { Art, SongMenu } from "./song-list";
 
-export function HomeShelf({ title, description, children, empty, landscape = false }: { title: string; description: string; children?: ReactNode; empty?: string; landscape?: boolean }) {
-  if (empty) return <section className="mt-10"><h2 className="type-section mb-2">{title}</h2><p className="mb-4 text-sm text-muted-foreground">{description}</p><p className="rounded-lg bg-surface p-5 text-sm text-muted-foreground">{empty}</p></section>;
+export function HomeShelf({ title, description, to, tiles, empty, landscape = false }: { title: string; description: string; to: string; tiles: ReactNode[]; empty: string; landscape?: boolean }) {
+  const all = <Button asChild variant="ghost" className="-mr-3 h-11 px-3 text-secondary-foreground"><Link to={to as never} aria-label={`See all: ${title}`}>See all<ChevronRight aria-hidden="true" /></Link></Button>;
+  if (!tiles.length) return <section className="mt-10"><div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4"><div className="min-w-0"><h2 className="type-section">{title}</h2><p className="mt-1 hidden text-sm text-muted-foreground sm:block">{description}</p></div>{all}</div><p className="rounded-lg bg-surface p-5 text-sm text-muted-foreground">{empty}</p></section>;
   return <div className="-mx-[var(--page-pad)] mt-10">
-    <Row title={title} subtitle={description} shape={landscape ? "landscape" : "square"}>
-      {children}
+    <Row title={title} subtitle={description} shape={landscape ? "landscape" : "square"} action={all}>
+      {tiles}
     </Row>
   </div>;
 }
