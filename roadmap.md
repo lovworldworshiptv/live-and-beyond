@@ -12,7 +12,6 @@
 - [x] Showed the owner pictures of the LETT Music screens on phone and computer.
 - [x] Bottom menu and top menu switch to LETT Music items inside LETT Music, with a Lettflix item to return.
 - [x] Phases 1–6 audited line by line against the master prompt before Phase 7. Fixed: YouTube video not pausing or being paused by music and radio; artist-team viewers able to see drafts; song approvals hiding "Safe for Kids", credits and dates; no waiting count on Admin → Music; lyrics missing from the artist overview; square artist photos; launch preview missing the profile menu and footer; missing share pictures; Profile page load fault; small touch targets. Music, radio, live TV, film and YouTube handover checked; 250 tests pass.
-- [ ] Owner to confirm the artist name: "Daniels Mylez" (artist page) or "Daniel Mylez" (existing video). His videos appear on his page only when the names match.
 - [ ] Billing (one subscription, trial, payments), royalty statements from real income, and launch. Waiting on approval.
 - [x] Bottom menu: Series now shows an episode-list icon instead of sparkles; verified on phone.
 - [ ] Event "Remind"/"Notify Me"/"Add" buttons have never been connected; decide whether to connect or remove them.
