@@ -17,7 +17,7 @@ export function musicPage(slug: string) {
 export type MusicSlide = { id: string; on: boolean; kind: "soon" | "artist" | "album" | "playlist" | "custom"; ref: string; title: string; text: string; image: string | null; button: string; link: string };
 export type MusicHome = { slides: MusicSlide[]; rows: { key: MusicRowKey; on: boolean }[] };
 export const SLIDE_KINDS: Record<MusicSlide["kind"], string> = { soon: "Coming soon card", artist: "Meet the artist", album: "Album", playlist: "Playlist", custom: "Your own banner" };
-export const newSlide = (kind: MusicSlide["kind"], values: Partial<MusicSlide> = {}): MusicSlide => ({ id: crypto.randomUUID(), on: true, kind, ref: "", title: "", text: "", image: null, button: "", link: "", ...values });
+export const newSlide = (kind: MusicSlide["kind"], values: Partial<MusicSlide> = {}): MusicSlide => ({ id: values.id ?? crypto.randomUUID(), on: true, kind, ref: "", title: "", text: "", image: null, button: "", link: "", ...values });
 /** Shown until an admin saves their own slides. An artist is found by page address or ID. */
 const DEFAULT_SLIDES = [newSlide("soon", { id: "coming-soon" }), ...["sister-wisdom", "protek"].map((ref) => newSlide("artist", { id: ref, ref, text: "Meet the artist. Discover the music." }))];
 export const DEFAULT_MUSIC_HOME: MusicHome = { slides: DEFAULT_SLIDES, rows: MUSIC_ROWS.map(([key]) => ({ key, on: true })) };

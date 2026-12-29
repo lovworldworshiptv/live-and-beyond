@@ -58,3 +58,22 @@ describe("music home shelves", () => {
     expect(home.performances.map((t) => t.id)).toEqual(["live", "concert"]);
   });
 });
+describe("loading the music home module on the worker runtime", () => {
+  it("never needs a random value while the module is being read", async () => {
+    const original = globalThis.crypto.randomUUID;
+    vi.resetModules();
+    globalThis.crypto.randomUUID = (() => { throw new Error("random values are not allowed in global scope"); }) as typeof crypto.randomUUID;
+    try {
+      const mod = await import("./music-home");
+      expect(mod.DEFAULT_MUSIC_HOME.slides.map((s) => s.id)).toEqual(["coming-soon", "sister-wisdom", "protek"]);
+      expect(mod.readMusicHome(null).slides.map((s) => s.id)).toEqual(["coming-soon", "sister-wisdom", "protek"]);
+    } finally {
+      globalThis.crypto.randomUUID = original;
+      vi.resetModules();
+    }
+  });
+  it("still gives a slide the admin adds a fresh address of its own", () => {
+    expect(newSlide("custom").id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(newSlide("artist", { id: "keep-me" }).id).toBe("keep-me");
+  });
+});
