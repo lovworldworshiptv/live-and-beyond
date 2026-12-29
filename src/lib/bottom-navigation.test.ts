@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems, showsMusicMenu } from "./bottom-navigation";
+import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems, leftMusic, showsMusicMenu } from "./bottom-navigation";
 
 const items = [
   { label: "Home", to: "/", icon: "home" },
@@ -42,6 +42,12 @@ describe("bottom navigation", () => {
   it("keeps at most five valid internal destinations", () => {
     const configured = [...items, { label: "Bad", to: "https://example.com", icon: "home" }, { label: "Profile", to: "/profile", icon: "user" }, { label: "Games", to: "/games", icon: "gamepad" }, { label: "Extra", to: "/guide", icon: "home" }];
     expect(usableBottomNavItems(configured).map((item) => item.label)).toEqual(["Home", "Channels", "Movies", "Profile", "Games"]);
+  });
+});
+
+describe("moving between LETT Music and Lettflix", () => {
+  it("announces only a real move to Lettflix", () => {
+    expect([leftMusic("/music", "/"), leftMusic("/music/new", "/movies"), leftMusic("/music", "/music/new"), leftMusic("/", "/movies"), leftMusic("/", "/music"), leftMusic("/music", "/auth")]).toEqual([true, true, false, false, false, false]);
   });
 });
 

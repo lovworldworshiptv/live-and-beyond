@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
+import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, SlidersHorizontal, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
@@ -34,24 +34,18 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const side = "flex h-11 items-center gap-3 rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:bg-surface [&.active]:font-semibold [&.active]:text-foreground";
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader />
-      <div className={open ? `lg:grid ${sidebarOpen ? "lg:grid-cols-[240px_minmax(0,1fr)]" : "lg:grid-cols-[72px_minmax(0,1fr)]"}` : "page-shell"}>
-        {open && <aside aria-label="Music sidebar" data-sidebar-open={sidebarOpen} className={`sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-border/60 pb-28 pt-3 lg:flex ${sidebarOpen ? "px-4" : "px-2"}`}>
-          <div className={`mb-3 flex h-11 items-center ${sidebarOpen ? "justify-between" : "justify-center"}`}>
-            {sidebarOpen && <p className="pl-3 font-display text-lg font-semibold">LETT Music</p>}
-            <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label={sidebarOpen ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebarOpen} aria-controls="music-sidebar-content" onClick={() => setSidebarOpen((value) => !value)}>{sidebarOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}</Button>
-          </div>
-          <div id="music-sidebar-content" className="flex min-h-0 flex-1 flex-col">
+      <SiteHeader {...(open ? { sidebar: { open: sidebarOpen, toggle: () => setSidebarOpen((value) => !value) } } : {})} />
+      <div className={open ? (sidebarOpen ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)]" : "") : "page-shell"}>
+        {open && <aside id="music-sidebar" aria-label="Music sidebar" className={`sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-border/60 px-4 pb-28 pt-3 ${sidebarOpen ? "lg:flex" : ""}`}>
           <nav aria-label="Your music"><ul>
-            <li><Link to="/music/liked" aria-label="Liked Songs" title={!sidebarOpen ? "Liked Songs" : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Heart className="size-5 shrink-0" />{sidebarOpen && "Liked Songs"}</Link></li>
-            {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} aria-label={label} title={!sidebarOpen ? label : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Icon className="size-5 shrink-0" />{sidebarOpen && label}</Link></li>)}
+            <li><Link to="/music/liked" className={side}><Heart className="size-5 shrink-0" />Liked Songs</Link></li>
+            {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={side}><Icon className="size-5 shrink-0" />{label}</Link></li>)}
           </ul></nav>
-          {sidebarOpen && lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
+          {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
           <nav aria-label="Music information" className="mt-auto border-t border-border/60 pt-3">
-            {isMusicStaff && <Link to="/music/admin" aria-label="LETT Music Admin" title={!sidebarOpen ? "LETT Music Admin" : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><SlidersHorizontal className="size-5 shrink-0" />{sidebarOpen && "LETT Music Admin"}</Link>}
-            {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} aria-label={label} title={!sidebarOpen ? label : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Icon className="size-5 shrink-0" />{sidebarOpen && label}</Link>)}
+            {isMusicStaff && <Link to="/music/admin" className={side}><SlidersHorizontal className="size-5 shrink-0" />LETT Music Admin</Link>}
+            {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} className={side}><Icon className="size-5 shrink-0" />{label}</Link>)}
           </nav>
-          </div>
         </aside>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">

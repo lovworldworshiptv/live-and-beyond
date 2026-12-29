@@ -39,10 +39,6 @@ export const approvalsQuery = queryOptions({
   },
 });
 /** Number waiting, for the admin menu. */
-export function WaitingCount() {
-  const n = approvalsCount(useQuery(approvalsQuery).data);
-  return n ? <span className="ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-primary-foreground" aria-label={`${n} waiting`}>{n}</span> : null;
-}
 export const approvalsCount = (d: Awaited<ReturnType<NonNullable<typeof approvalsQuery.queryFn>>> | undefined) => (d ? d.applications.length + d.tracks.length + d.albums.length + d.lyrics.length + d.revisions.length + d.features.length : 0);
 
 const show = (key: string, value: unknown): string => {

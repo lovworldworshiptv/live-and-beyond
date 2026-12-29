@@ -227,8 +227,10 @@
 - [x] Sent the all-user Upper Deck Fest inbox and pop-up announcement with the supplied flyer and truthful new-user rewards wording to 321 users; verified the image and Watch Now live-channel destination, with no phone alerts sent.
 
 ## LETT Music welcome, banners and separate admins
-- [ ] Welcome with the listener's name on the LETT Music home, like Karaoke+.
-- [ ] Admin manages every home banner slide (add, edit, order, hide, delete).
-- [ ] Coming soon card is slide no. 1.
-- [ ] Separate LETT Music admin from Lettflix admin; overall admin grants Lettflix, LETT Music or both, as admin or editor.
-- [ ] Pop-up tells the user when they switch from LETT Music to Lettflix.
+- [x] Welcome with the listener's name on the LETT Music home, like Karaoke+.
+- [x] Admin manages every home banner slide (add, edit, order, hide, delete).
+- [x] Coming soon card is slide no. 1.
+- [x] Separate LETT Music admin from Lettflix admin; overall admin grants Lettflix, LETT Music or both, as admin or editor.
+- [x] Pop-up tells the user when they switch from LETT Music to Lettflix.
+- [x] Sidebar control sits in front of the LETT Music logo; closed shows only the logo mark and control, open shows the full logo; no "LETT Music" heading in the panel and its content starts level with the page.
+- [x] Banner has only the previous/next arrows: no 1/3 count or dots.

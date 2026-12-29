@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Search, LogOut, ShieldCheck, ChevronDown, LogIn } from "lucide-react";
+import { Search, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck, ChevronDown, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,7 +21,7 @@ import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { SearchDialog } from "@/components/search-dialog";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatar } from "@/components/user-avatar";
-import { useAccountProfile } from "@/lib/account-profile";
+import { personName, useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { GetAppButton } from "@/components/get-app-button";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
@@ -29,7 +29,7 @@ import { activeBottomNavIndex, isMusicPath, showsMusicMenu, MUSIC_NAV } from "@/
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
-export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; sidebar?: { open: boolean; toggle: () => void } }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
   const { flags, loaded: flagsLoaded } = useFeatureFlags();
   const { user, isAdmin, isCreator, isLettflixStaff, isMusicStaff, signOut } = useAuth();
@@ -75,7 +75,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
 
   const { profile: account, avatarSrc } = useAccountProfile();
-  const displayName = viewer?.name || account?.display_name || (user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? profile.displayName);
+  const displayName = user ? personName(viewer?.name, account?.display_name, user) : profile.displayName;
   const handle = viewer ? "Viewing profile on this device" : user?.email ?? profile.handle;
   const initial = (displayName as string).charAt(0).toUpperCase();
 
@@ -101,9 +101,12 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       >
       <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 lg:gap-8">
 
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+        {sidebar && <Button variant="ghost" size="icon" className="-ml-2 hidden size-11 shrink-0 rounded-full lg:inline-flex" aria-label={sidebar.open ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebar.open} aria-controls="music-sidebar" onClick={sidebar.toggle}>{sidebar.open ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}</Button>}
         <Link to={inMusic ? "/music" : "/"} aria-label={inMusic ? "LETT Music home" : "Lettflix home"} className="flex h-11 min-w-0 shrink-0 items-center">
-          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className="h-10 lg:h-11 w-auto max-w-full object-contain" />
+          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className={`h-10 w-auto max-w-full object-contain lg:h-11 ${sidebar && !sidebar.open ? "lg:w-[46px] lg:object-cover lg:object-left" : ""}`} />
         </Link>
+        </div>
 
         <nav aria-label={inMusic ? "LETT Music menu" : "Main menu"} className="hidden lg:flex items-center gap-1 text-sm">
           {navItems.map((item) => {

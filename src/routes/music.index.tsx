@@ -55,11 +55,11 @@ function Banner({ catalog, slide }: { catalog: MusicCatalog; slide: MusicSlide }
   return (
     <section aria-label={artist ? `Meet ${artist.name}` : title || "Featured"} className="relative isolate flex h-full min-h-[320px] items-center overflow-hidden rounded-xl bg-surface">
       {image && <img src={image} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-50 blur-3xl" />}
-      <div className={`flex w-full flex-col gap-5 p-5 sm:items-center sm:gap-8 sm:p-8 ${custom ? "sm:flex-row-reverse sm:justify-between" : "sm:flex-row"}`}>
+      <div className={`flex w-full flex-col gap-5 p-5 sm:items-center sm:gap-8 sm:p-8 ${custom && image ? "sm:flex-row-reverse sm:justify-between" : "sm:flex-row"}`}>
         {image && <img src={image} alt="" width={custom ? 480 : 208} height={custom ? 270 : 208} fetchPriority="high" className={custom ? "max-h-72 w-full rounded-md object-contain sm:w-1/2" : `size-40 object-cover sm:size-52 ${artist ? "rounded-full" : "rounded-md"}`} />}
         <div className="min-w-0">{title && <h2 className="type-cinema break-words">{title}</h2>}{text && <p className="mt-3 max-w-xl text-secondary-foreground">{text}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-2">{!custom && <PlayButtons songs={songs} source={album ? "album" : artist ? "artist" : "playlist"} />}
-            {custom ? slide.button && slide.link && <Button asChild className="h-11 rounded-full px-5"><NotificationLink to={slide.link}>{slide.button}</NotificationLink></Button>
+            {custom ? slide.button && slide.link && <Button asChild className="h-11 rounded-full px-5"><NotificationLink href={slide.link}>{slide.button}</NotificationLink></Button>
               : <Button asChild variant="ghost" className="h-11">{album ? <Link to="/music/album/$slug" params={{ slug: album.slug }}>See the {album.album_type === "album" ? "album" : "release"}</Link> : artist ? <Link to="/music/artist/$slug" params={{ slug: artist.slug }}>Meet the artist</Link> : <Link to="/music/playlist/$id" params={{ id: playlist!.id }}>See the playlist</Link>}</Button>}</div></div>
       </div>
     </section>
@@ -86,8 +86,8 @@ function PromoBanner({ catalog, saved }: { catalog: MusicCatalog; saved: MusicSl
   }, [api]);
   if (!slides.length) return null;
   return <Carousel aria-label="Music highlights" opts={{ loop: true, align: "start" }} setApi={setApi}>
-    <CarouselContent className="items-stretch">{slides.map((slide, index) => <CarouselItem key={slide.id} aria-label={`${index + 1} of ${slides.length}`} aria-hidden={index !== current} inert={index !== current}>{slide.kind === "soon" ? <ComingSoonCard slide={slide} /> : <Banner catalog={catalog} slide={slide} />}</CarouselItem>)}</CarouselContent>
-    {slides.length > 1 && <div className="mt-3 flex min-h-11 items-center justify-between gap-3"><div role="group" aria-label="Choose music highlight" className="flex flex-wrap gap-1">{slides.map((slide, index) => <button key={slide.id} type="button" aria-label={slide.kind === "soon" ? "Show LETT Music coming soon" : `Show highlight ${index + 1}`} aria-current={index === current ? "true" : undefined} className="group flex size-11 items-center justify-center rounded-full hover:bg-surface" onClick={() => api?.scrollTo(index, true)}><span className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${index === current ? "w-6 bg-foreground" : "w-1.5 bg-muted-foreground"}`} /></button>)}</div><div className="flex items-center gap-1"><span className="mr-2 text-xs tabular-nums text-muted-foreground">{current + 1} / {slides.length}</span><Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Previous music highlight" onClick={() => api?.scrollPrev(true)}><ArrowLeft className="size-5" /></Button><Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Next music highlight" onClick={() => api?.scrollNext(true)}><ArrowRight className="size-5" /></Button></div></div>}
+    <CarouselContent className="ml-0 items-stretch">{slides.map((slide, index) => <CarouselItem key={slide.id} className="pl-0" aria-label={`${index + 1} of ${slides.length}`} aria-hidden={index !== current} inert={index !== current}>{slide.kind === "soon" ? <ComingSoonCard slide={slide} /> : <Banner catalog={catalog} slide={slide} />}</CarouselItem>)}</CarouselContent>
+    {slides.length > 1 && <div className="mt-2 flex justify-end gap-1"><Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Previous music highlight" onClick={() => api?.scrollPrev(true)}><ArrowLeft className="size-5" /></Button><Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Next music highlight" onClick={() => api?.scrollNext(true)}><ArrowRight className="size-5" /></Button></div>}
   </Carousel>;
 }
 
