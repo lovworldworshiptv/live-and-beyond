@@ -80,7 +80,7 @@ function MusicHomePage({ catalog }: { catalog: MusicCatalog }) {
     <>
       {catalog.songs.length ? banner : <StateMessage title="Songs are on the way" description="LETT Music has no published songs yet. Music videos are ready to watch below." />}
       {home.rows.filter((r) => r.on).map((r) => <div key={r.key}>{rows[r.key]}</div>)}
-      <p className="mt-14 text-sm text-secondary-foreground">Are you a Loveworld Gospel artist? <Link to="/music/join" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Become a LETT Music artist</Link></p>
+      <p className="mt-14 text-sm text-secondary-foreground">Are you a Loveworld Gospel Entertainer? <Link to="/music/join" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">Become a LETT Music artist</Link></p>
     </>
   );
 }
