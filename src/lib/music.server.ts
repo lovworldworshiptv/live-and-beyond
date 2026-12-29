@@ -16,7 +16,7 @@ const hasMusicPlan = async (userId: string) => (await musicPlan(userId)) !== "no
 
 /** What is open to this person and where they are, for lock labels and autoplay. */
 export async function musicAccessFor(userId: string, country: string) {
-  const { data, error } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
+  const { data, error } = await supabaseAdmin.rpc("is_staff", { _user_id: userId, _area: "music", _editors: true });
   if (error) throw new Error("LETT Music is unavailable. Try again.");
   return { fullAccess: data === true || (await hasMusicPlan(userId)), country, everywhere: data === true };
 }

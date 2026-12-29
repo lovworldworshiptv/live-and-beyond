@@ -27,6 +27,12 @@ export function validateAvatarFile(file: { type: string; size: number }): string
   return null;
 }
 
+/** The name people see for themselves: the viewing profile, then the account, then the start of their email. */
+export function personName(viewing: string | undefined, saved: string | null | undefined, user: { email?: string | undefined; user_metadata?: Record<string, unknown> } | null): string {
+  const given = user?.user_metadata?.["display_name"];
+  return viewing || saved || (typeof given === "string" ? given : "") || user?.email?.split("@")[0] || "friend";
+}
+
 export type AccountProfile = {
   display_name: string | null;
   handle: string | null;

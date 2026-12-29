@@ -30,7 +30,8 @@ type Campaign = {
   created_at: string;
 };
 
-export function NotificationsCms() {
+/** `area` limits sending and history to one side; without it the overall admin chooses. */
+export function NotificationsCms({ area }: { area?: "lettflix" | "music" }) {
   const queryClient = useQueryClient();
   const fetchHistory = useServerFn(listAdminNotifications);
   const send = useServerFn(sendAdminNotification);
@@ -40,15 +41,17 @@ export function NotificationsCms() {
   const [imageUrl, setImageUrl] = useState("");
   const [link, setLink] = useState("");
   const [segment, setSegment] = useState("all");
-  const [place, setPlace] = useState<NotificationPlace>("both");
+  const [place, setPlace] = useState<NotificationPlace>(area ?? "both");
   const hiddenMusic = adminsOnly(place, useFeature("music"));
   const [sending, setSending] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
 
-  const { data: history, isLoading } = useQuery({
+  const { data: campaigns, isLoading } = useQuery({
     queryKey: ["admin-notification-campaigns"],
     queryFn: async () => (await fetchHistory()) as unknown as Campaign[],
   });
+
+  const history = area ? campaigns?.filter((n) => n.place === area) : campaigns;
 
   const onSend = async () => {
     setSending(true);
@@ -57,7 +60,7 @@ export function NotificationsCms() {
         data: { title, body, imageUrl, link, segment: segment as "all" | "creators" | "viewers", place },
       })) as { recipients: number; pushed: number };
       toast.success(`Sent to ${result.recipients} people${result.pushed ? `, ${result.pushed} phone alerts` : ""}.`);
-      setTitle(""); setBody(""); setImageUrl(""); setLink(""); setSegment("all"); setPlace("both");
+      setTitle(""); setBody(""); setImageUrl(""); setLink(""); setSegment("all"); setPlace(area ?? "both");
       queryClient.invalidateQueries({ queryKey: ["admin-notification-campaigns"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send the notification");
@@ -89,15 +92,15 @@ export function NotificationsCms() {
         </div>
         <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
         <Textarea placeholder="Message" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={500} />
-        <MediaPicker label="Notification image (optional)" value={imageUrl} onChange={(url) => setImageUrl(url ?? "")} previewAspect="video" />
+        <MediaPicker label="Notification image (optional)" value={imageUrl} folder={area === "music" ? "music/notifications" : "uploads"} onChange={(url) => setImageUrl(url ?? "")} previewAspect="video" />
         <Input placeholder="Link (optional, e.g. /movies)" value={link} onChange={(e) => setLink(e.target.value)} />
         <div>
           <label htmlFor="notification-place" className="mb-1 block text-sm text-[color:var(--muted-foreground)]">Show it in</label>
           <Select value={place} onValueChange={(v) => setPlace(v as NotificationPlace)}>
             <SelectTrigger id="notification-place" className="h-11"><SelectValue /></SelectTrigger>
-            <SelectContent>{(Object.keys(PLACES) as NotificationPlace[]).map((p) => <SelectItem key={p} value={p}>{PLACES[p]}</SelectItem>)}</SelectContent>
+            <SelectContent>{(area ? [area] : (Object.keys(PLACES) as NotificationPlace[])).map((p) => <SelectItem key={p} value={p}>{PLACES[p]}</SelectItem>)}</SelectContent>
           </Select>
-          {hiddenMusic && <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">LETT Music is still hidden, so only admins will get this.</p>}
+          {hiddenMusic && <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">LETT Music is still hidden, so only LETT Music staff will get this.</p>}
         </div>
         <div>
           <label htmlFor="notification-audience" className="mb-1 block text-sm text-[color:var(--muted-foreground)]">Audience</label>

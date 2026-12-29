@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, PanelLeftClose, PanelLeftOpen, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
+import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
@@ -25,8 +25,8 @@ function BackButton({ pathname, open }: { pathname: string; open: boolean }) {
 export function MusicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, "") });
   const live = useFeature("music");
-  const { isAdmin } = useAuth();
-  const open = live || isAdmin;
+  const { isMusicStaff } = useAuth();
+  const open = live || isMusicStaff;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { catalog } = useMusicCatalog(open);
   const { saved, userId } = useMusicLibrary();
@@ -48,6 +48,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
           </ul></nav>
           {sidebarOpen && lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
           <nav aria-label="Music information" className="mt-auto border-t border-border/60 pt-3">
+            {isMusicStaff && <Link to="/music/admin" aria-label="LETT Music Admin" title={!sidebarOpen ? "LETT Music Admin" : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><SlidersHorizontal className="size-5 shrink-0" />{sidebarOpen && "LETT Music Admin"}</Link>}
             {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} aria-label={label} title={!sidebarOpen ? label : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Icon className="size-5 shrink-0" />{sidebarOpen && label}</Link>)}
           </nav>
           </div>
@@ -55,7 +56,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">
             {pathname !== "/music" && <BackButton pathname={pathname} open={open} />}
-            {!live && isAdmin && <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-4" />Hidden from visitors</span>}
+            {!live && isMusicStaff && <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-4" />Hidden from visitors</span>}
           </div>
           <div className="px-[var(--page-pad)] pb-16 pt-3">{children}</div>
         </main>

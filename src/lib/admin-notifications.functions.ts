@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { adminsOnly, NOTIFICATION_PLACES, notificationPath } from "./notification-target";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { adminsOnly, NOTIFICATION_PLACES, notificationPath, type NotificationPlace } from "./notification-target";
 
 const sendSchema = z.object({
   title: z.string().min(1).max(120),
@@ -12,9 +14,12 @@ const sendSchema = z.object({
   place: z.enum(NOTIFICATION_PLACES).default("both"),
 });
 
-async function requireAdmin(supabase: any, userId: string) {
-  const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (!isAdmin) throw new Error("Admin access required");
+/** Each side's admin sends to their own side; only the overall admin sends to both. */
+async function requireSender(supabase: SupabaseClient<Database>, userId: string, places: NotificationPlace[]) {
+  const checks = await Promise.all(places.map((place) => place === "both"
+    ? supabase.rpc("has_role", { _user_id: userId, _role: "admin" })
+    : supabase.rpc("is_staff", { _user_id: userId, _area: place, _editors: false })));
+  if (!checks.some((check) => check.data === true)) throw new Error("Your admin access doesn't cover this. Choose your own side of the platform.");
 }
 
 /** Send an admin announcement: in-app inbox + popup for every targeted user, plus phone push when configured. */
@@ -22,7 +27,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => sendSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.supabase, context.userId);
+    await requireSender(context.supabase, context.userId, [data.place]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Resolve the audience.
@@ -39,7 +44,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
     if (data.place === "music") {
       const [features, admins] = await Promise.all([
         supabaseAdmin.from("cms_settings").select("value").eq("key", "features").maybeSingle(),
-        supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+        supabaseAdmin.from("user_roles").select("user_id").in("role", ["admin", "music_admin", "music_editor"]),
       ]);
       if (features.error || admins.error) throw new Error("Could not check who can open LETT Music. Nothing was sent.");
       const live = (features.data?.value as { music?: unknown } | null)?.music === true;
@@ -119,7 +124,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
 export const listAdminNotifications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await requireAdmin(context.supabase, context.userId);
+    await requireSender(context.supabase, context.userId, ["lettflix", "music"]);
     const { data, error } = await context.supabase
       .from("notification_campaigns")
       .select("*")

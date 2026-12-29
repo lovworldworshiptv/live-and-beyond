@@ -42,6 +42,7 @@ import { Route as KCodeRouteImport } from './routes/k.$code'
 import { Route as MoviesIndexRouteImport } from './routes/movies.index'
 import { Route as MoviesTitleIdRouteImport } from './routes/movies.$titleId'
 import { Route as MusicIndexRouteImport } from './routes/music.index'
+import { Route as MusicAdminRouteImport } from './routes/music.admin'
 import { Route as MusicArtistAdminRouteImport } from './routes/music.artist-admin'
 import { Route as MusicJoinRouteImport } from './routes/music.join'
 import { Route as MusicLibraryRouteImport } from './routes/music.library'
@@ -232,6 +233,11 @@ const MusicIndexRoute = MusicIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MusicRoute,
 } as any)
+const MusicAdminRoute = MusicAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => MusicRoute,
+} as any)
 const MusicArtistAdminRoute = MusicArtistAdminRouteImport.update({
   id: '/artist-admin',
   path: '/artist-admin',
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/admin': typeof MusicAdminRoute
   '/music/artist-admin': typeof MusicArtistAdminRoute
   '/music/join': typeof MusicJoinRoute
   '/music/library': typeof MusicLibraryRoute
@@ -443,6 +450,7 @@ export interface FileRoutesByTo {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/admin': typeof MusicAdminRoute
   '/music/artist-admin': typeof MusicArtistAdminRoute
   '/music/join': typeof MusicJoinRoute
   '/music/library': typeof MusicLibraryRoute
@@ -503,6 +511,7 @@ export interface FileRoutesById {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/admin': typeof MusicAdminRoute
   '/music/artist-admin': typeof MusicArtistAdminRoute
   '/music/join': typeof MusicJoinRoute
   '/music/library': typeof MusicLibraryRoute
@@ -564,6 +573,7 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/admin'
     | '/music/artist-admin'
     | '/music/join'
     | '/music/library'
@@ -619,6 +629,7 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/admin'
     | '/music/artist-admin'
     | '/music/join'
     | '/music/library'
@@ -678,6 +689,7 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/admin'
     | '/music/artist-admin'
     | '/music/join'
     | '/music/library'
@@ -983,6 +995,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MusicIndexRouteImport
       parentRoute: typeof MusicRoute
     }
+    '/music/admin': {
+      id: '/music/admin'
+      path: '/admin'
+      fullPath: '/music/admin'
+      preLoaderRoute: typeof MusicAdminRouteImport
+      parentRoute: typeof MusicRoute
+    }
     '/music/artist-admin': {
       id: '/music/artist-admin'
       path: '/artist-admin'
@@ -1195,6 +1214,7 @@ const MoviesRouteWithChildren =
   MoviesRoute._addFileChildren(MoviesRouteChildren)
 
 interface MusicRouteChildren {
+  MusicAdminRoute: typeof MusicAdminRoute
   MusicArtistAdminRoute: typeof MusicArtistAdminRoute
   MusicJoinRoute: typeof MusicJoinRoute
   MusicLibraryRoute: typeof MusicLibraryRoute
@@ -1208,6 +1228,7 @@ interface MusicRouteChildren {
 }
 
 const MusicRouteChildren: MusicRouteChildren = {
+  MusicAdminRoute: MusicAdminRoute,
   MusicArtistAdminRoute: MusicArtistAdminRoute,
   MusicJoinRoute: MusicJoinRoute,
   MusicLibraryRoute: MusicLibraryRoute,

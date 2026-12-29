@@ -7,13 +7,14 @@ import { slugify } from "@/lib/channel-services";
 import { MediaPicker } from "@/components/media-picker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { area, attempt, ConfirmDialog, Cover, Editor, field, Group, Labelled, MusicRow, Nothing, Panel, RowButton, StatusBadge, type Album, type Artist, type Confirmation } from "./shared";
+import { area, attempt, ConfirmDialog, Cover, Editor, field, Group, Labelled, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Album, type Artist, type Confirmation } from "./shared";
 
 const LINKS = [["website", "Website"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["x", "X"]] as const;
 type Draft = Partial<Omit<Artist, "social_links">> & { social_links: Record<string, string> };
 
 export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }) {
   const client = useQueryClient();
+  const canPublish = useCanPublish();
   const [editing, setEditing] = useState<Draft | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const refresh = () => client.invalidateQueries({ queryKey: ["admin-music"] });
@@ -71,11 +72,11 @@ export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }
           <RowButton size="icon" className="size-11" disabled={i === 0} aria-label={`Move ${a.name} up`} onClick={() => void move(i, -1)}><ArrowUp /></RowButton>
           <RowButton size="icon" className="size-11" disabled={i === active.length - 1} aria-label={`Move ${a.name} down`} onClick={() => void move(i, 1)}><ArrowDown /></RowButton>
           <RowButton aria-label={`Edit ${a.name}`} onClick={() => setEditing({ ...a, social_links: (a.social_links ?? {}) as Record<string, string> })}>Edit</RowButton>
-          <RowButton aria-label={`${a.is_published ? "Hide" : "Publish"} ${a.name}`} onClick={() => a.is_published ? void impact(a, "Hide") : void update(a.id, { is_published: true }, `${a.name} published`)}>{a.is_published ? "Hide" : "Publish"}</RowButton>
-          <RowButton aria-label={`Remove ${a.name}`} onClick={() => void impact(a, "Remove")}>Remove</RowButton>
+          {canPublish && <><RowButton aria-label={`${a.is_published ? "Hide" : "Publish"} ${a.name}`} onClick={() => a.is_published ? void impact(a, "Hide") : void update(a.id, { is_published: true }, `${a.name} published`)}>{a.is_published ? "Hide" : "Publish"}</RowButton>
+          <RowButton aria-label={`Remove ${a.name}`} onClick={() => void impact(a, "Remove")}>Remove</RowButton></>}
         </MusicRow>))}</Panel> : <Nothing>No artists yet. Add the first one to begin.</Nothing>}
       {removed.length > 0 && <section><h3 className="mb-2 text-sm font-semibold">Removed artists</h3><Panel>{removed.map((a) => (
-        <MusicRow key={a.id} art={<Cover url={a.photo_url} round />} title={a.name} detail="Their songs and albums are kept" badge={<StatusBadge status="removed" />}><RowButton aria-label={`Restore ${a.name}`} onClick={() => void update(a.id, { deleted_at: null }, `${a.name} restored`)}>Restore</RowButton></MusicRow>))}</Panel></section>}
+        <MusicRow key={a.id} art={<Cover url={a.photo_url} round />} title={a.name} detail="Their songs and albums are kept" badge={<StatusBadge status="removed" />}>{canPublish && <RowButton aria-label={`Restore ${a.name}`} onClick={() => void update(a.id, { deleted_at: null }, `${a.name} restored`)}>Restore</RowButton>}</MusicRow>))}</Panel></section>}
       {editing && (
         <Editor title={editing.id ? `Edit ${editing.name}` : "New artist"} description="Changes to a published artist go live when LETT Music is on." onClose={() => setEditing(null)} onSave={() => save(editing)}>
           <Labelled label="Artist name"><input required maxLength={120} className={field} value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} /></Labelled>
@@ -84,7 +85,7 @@ export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }
           <Group label="Banner"><MediaPicker label="Artist banner" folder="music/artists" previewAspect="video" value={editing.banner_url} onChange={(banner_url) => set({ banner_url })} /></Group>
           <div className="md:col-span-2"><Labelled label="Biography"><textarea maxLength={5000} className={area} value={editing.biography ?? ""} onChange={(e) => set({ biography: e.target.value })} /></Labelled></div>
           {LINKS.map(([key, label]) => <Labelled key={key} label={label}><input type="url" placeholder="https://" className={field} value={editing.social_links[key] ?? ""} onChange={(e) => set({ social_links: { ...editing.social_links, [key]: e.target.value } })} /></Labelled>)}
-          <label className="flex min-h-11 items-center justify-between gap-3 text-sm md:col-span-2">Feature this artist<Switch checked={!!editing.is_featured} onCheckedChange={(is_featured) => set({ is_featured })} /></label>
+          {canPublish && <label className="flex min-h-11 items-center justify-between gap-3 text-sm md:col-span-2">Feature this artist<Switch checked={!!editing.is_featured} onCheckedChange={(is_featured) => set({ is_featured })} /></label>}
         </Editor>)}
       <ConfirmDialog value={confirming} onClose={() => setConfirming(null)} />
     </div>

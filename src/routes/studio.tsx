@@ -55,7 +55,7 @@ const SERVICE_ICON: Record<ServiceKey, typeof Tv> = {
 };
 
 function StudioPage() {
-  const { user, isAdmin, isCreator, loading } = useAuth();
+  const { user, isLettflixAdmin: isAdmin, isCreator, loading } = useAuth();
   const navigate = useNavigate();
   const { channel: requestedChannel, section } = Route.useSearch();
   const [allChannels, setAllChannels] = useState<{ id: string; name: string }[]>([]);

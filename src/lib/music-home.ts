@@ -5,28 +5,33 @@ import type { Title } from "./catalog";
 
 export const MUSIC_ROWS = [["downloads", "Available for free downloads"], ["popular", "Trending songs"], ["artists", "Featured artists"], ["recent", "Recently played"], ["playlists", "Playlists for you"], ["releases", "New releases"], ["albums", "Featured albums"], ["videos", "Music videos"], ["forYou", "Daily Discover"], ["performances", "Live performances"]] as const;
 export type MusicRowKey = (typeof MUSIC_ROWS)[number][0];
-export type MusicHome = { banner: { kind: "auto" | "none" | "album" | "artist" | "playlist"; id: string; title: string; text: string; image: string | null }; rows: { key: MusicRowKey; on: boolean }[] };
-export const DEFAULT_MUSIC_HOME: MusicHome = { banner: { kind: "auto", id: "", title: "", text: "", image: null }, rows: MUSIC_ROWS.map(([key]) => ({ key, on: true })) };
+export type MusicSlide = { id: string; on: boolean; kind: "soon" | "artist" | "album" | "playlist" | "custom"; ref: string; title: string; text: string; image: string | null; button: string; link: string };
+export type MusicHome = { slides: MusicSlide[]; rows: { key: MusicRowKey; on: boolean }[] };
+export const SLIDE_KINDS: Record<MusicSlide["kind"], string> = { soon: "Coming soon card", artist: "Meet the artist", album: "Album", playlist: "Playlist", custom: "Your own banner" };
+export const newSlide = (kind: MusicSlide["kind"], values: Partial<MusicSlide> = {}): MusicSlide => ({ id: crypto.randomUUID(), on: true, kind, ref: "", title: "", text: "", image: null, button: "", link: "", ...values });
+/** Shown until an admin saves their own slides. An artist is found by page address or ID. */
+const DEFAULT_SLIDES = [newSlide("soon", { id: "coming-soon" }), ...["sister-wisdom", "protek"].map((ref) => newSlide("artist", { id: ref, ref, text: "Meet the artist. Discover the music." }))];
+export const DEFAULT_MUSIC_HOME: MusicHome = { slides: DEFAULT_SLIDES, rows: MUSIC_ROWS.map(([key]) => ({ key, on: true })) };
 
-/** Editorial cards only use artists present in the published listener catalogue. */
-export function musicPromoSlides(catalog: MusicCatalog, banner: MusicHome["banner"], live: boolean) {
-  if (banner.kind === "none") return [];
-  const slides: { key: string; banner: MusicHome["banner"]; promo: boolean }[] = [];
-  if (banner.kind !== "auto") slides.push({ key: `editorial:${banner.kind}:${banner.id}`, banner, promo: false });
-  for (const slug of ["sister-wisdom", "protek"]) {
-    const artist = catalog.artists.find((a) => a.slug === slug && a.is_published && !a.deleted_at);
-    if (artist && !slides.some((s) => s.banner.kind === "artist" && s.banner.id === artist.id)) slides.push({ key: artist.id, banner: { ...DEFAULT_MUSIC_HOME.banner, kind: "artist", id: artist.id, text: "Meet the artist. Discover the music." }, promo: false });
-  }
-  if (!slides.length && catalog.artists.some((a) => a.is_published && !a.deleted_at)) slides.push({ key: "featured", banner, promo: false });
-  if (!live) slides.push({ key: "coming-soon", banner: DEFAULT_MUSIC_HOME.banner, promo: true });
-  return slides;
+export const slideArtist = <A extends { id: string; slug: string }>(artists: A[], ref: string) => artists.find((a) => a.id === ref || a.slug === ref);
+/** The admin's order, without slides that are off or whose music isn't out. Coming soon retires itself at launch. */
+export function musicPromoSlides(catalog: MusicCatalog, slides: MusicSlide[], live: boolean) {
+  return slides.filter((s) => s.on && (s.kind === "soon" ? !live
+    : s.kind === "artist" ? !!slideArtist(catalog.artists.filter((a) => a.is_published && !a.deleted_at), s.ref)
+    : s.kind === "album" ? catalog.albums.some((a) => a.id === s.ref)
+    : s.kind === "playlist" ? catalog.playlists.some((p) => p.id === s.ref) : !!(s.title || s.image)));
+}
+function readSlide(value: unknown): MusicSlide[] {
+  const s = (value && typeof value === "object" ? value : {}) as Partial<MusicSlide>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return s.kind && Object.hasOwn(SLIDE_KINDS, s.kind) && s.id ? [{ id: String(s.id), on: s.on !== false, kind: s.kind, ref: text(s.ref), title: text(s.title), text: text(s.text), image: text(s.image) || null, button: text(s.button), link: text(s.link) }] : [];
 }
 
 /** Saved layouts keep working when a row is added or removed later. */
 export function readMusicHome(value: unknown): MusicHome {
   const saved = (value && typeof value === "object" ? value : {}) as Partial<MusicHome>;
   const known = (Array.isArray(saved.rows) ? saved.rows : []).filter((r) => MUSIC_ROWS.some(([key]) => key === r?.key)).map((r) => ({ key: r.key, on: r.on !== false })).filter((r, i, all) => all.findIndex((a) => a.key === r.key) === i);
-  return { banner: { ...DEFAULT_MUSIC_HOME.banner, ...saved.banner }, rows: [...known, ...DEFAULT_MUSIC_HOME.rows.filter((r) => !known.some((k) => k.key === r.key))] };
+  return { slides: Array.isArray(saved.slides) ? saved.slides.flatMap(readSlide) : DEFAULT_SLIDES, rows: [...known, ...DEFAULT_MUSIC_HOME.rows.filter((r) => !known.some((k) => k.key === r.key))] };
 }
 export const musicHomeQuery = queryOptions({
   queryKey: ["music", "home"], meta: { persist: false }, staleTime: 60_000,

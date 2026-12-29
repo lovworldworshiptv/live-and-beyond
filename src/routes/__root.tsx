@@ -22,6 +22,7 @@ import { AdaptiveControls } from "@/components/adaptive-controls";
 import { RouteProgress } from "@/components/brand-loader";
 import { NotificationPopup } from "@/components/notification-popup";
 import { ReminderWatcher } from "@/components/reminder-watcher";
+import { PlaceSwitchNotice } from "@/components/place-switch-notice";
 import { FeatureGate } from "@/components/feature-gate";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { isKidsViewerPath } from "@/lib/viewer-content";
@@ -165,6 +166,7 @@ function RootComponent() {
           <ContentProtection />
           <AdaptiveControls />
           <NotificationPopup />
+          <PlaceSwitchNotice />
           <ReminderWatcher />
           <Toaster position="bottom-right" theme="dark" richColors className="feedback-toaster" />
           </MusicPlayerProvider>

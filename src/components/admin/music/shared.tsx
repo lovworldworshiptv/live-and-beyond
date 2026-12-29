@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { MediaPicker } from "@/components/media-picker";
 import { beginArtistImage, completeArtistImage } from "@/lib/music.functions";
 import { sendFile } from "@/lib/music-upload";
+import { useAuth } from "@/hooks/use-auth";
 import { queryOptions } from "@tanstack/react-query";
 import { Loader2, Music } from "lucide-react";
 import { toast } from "sonner";
@@ -163,6 +164,8 @@ export function CreditsPicker({ artists, value, onChange, exclude }: { artists: 
 export type ArtistMode = { artistId: string; canEdit: boolean } | null;
 export const ArtistModeContext = createContext<ArtistMode>(null);
 export const useArtistMode = () => useContext(ArtistModeContext);
+/** LETT Music admins publish, price, feature and remove. Editors prepare and submit; the database enforces the same line. */
+export const useCanPublish = () => { const { isMusicAdmin } = useAuth(); return !useArtistMode() && isMusicAdmin; };
 
 export function MusicImage(props: Omit<React.ComponentProps<typeof MediaPicker>, "upload">) {
   const mode = useArtistMode();

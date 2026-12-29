@@ -10,11 +10,12 @@ import { pauseOtherMedia } from "@/lib/media-playback";
 import { TimedLyrics } from "@/components/music/lyrics-view";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { area, attempt, field, proposeChange, useArtistMode, type Track } from "./shared";
+import { area, attempt, field, proposeChange, useArtistMode, useCanPublish, type Track } from "./shared";
 
 /** Paste words or an LRC file, then tap in time with the song. */
 export function LyricsEditor({ track, onClose }: { track: Track; onClose: () => void }) {
   const mode = useArtistMode();
+  const canPublish = useCanPublish();
   const client = useQueryClient();
   const openPlayback = useServerFn(getMusicPlayback);
   const audio = useRef<HTMLAudioElement>(null);
@@ -67,14 +68,14 @@ export function LyricsEditor({ track, onClose }: { track: Track; onClose: () => 
     const values = { plain_text: words.length ? text.trim() : null, synced_lines: sorted as never };
     setSaving(true);
     const ok = await attempt(() => mode && (status === "approved" || status === "submitted") ? proposeChange(mode.artistId, "lyrics", track.id, values)
-      : supabase.from("music_lyrics").upsert({ track_id: track.id, ...values, status: !words.length ? "draft" : mode ? (submit ? "submitted" : "draft") : "approved" }), mode && submit ? "Lyrics sent for approval" : "Lyrics saved");
+      : supabase.from("music_lyrics").upsert({ track_id: track.id, ...values, status: !words.length ? "draft" : canPublish ? "approved" : status === "approved" || status === "submitted" ? status : submit ? "submitted" : "draft" }), (mode || (!canPublish && status !== "approved")) && submit ? "Lyrics sent for approval" : "Lyrics saved");
     setSaving(false);
     if (ok) { void client.invalidateQueries({ queryKey: ["music", "lyrics", track.id] }); onClose(); }
   }
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
       <DialogContent className="flex h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0" onInteractOutside={(e) => e.preventDefault()}>
-        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left"><DialogTitle>Lyrics for {track.title}</DialogTitle><DialogDescription>{mode ? "Lettflix checks lyrics before listeners see them." : "Saved lyrics appear as soon as the song is published."}</DialogDescription></DialogHeader>
+        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left"><DialogTitle>Lyrics for {track.title}</DialogTitle><DialogDescription>{!canPublish ? "Lettflix checks lyrics before listeners see them." : "Saved lyrics appear as soon as the song is published."}</DialogDescription></DialogHeader>
         <div role="tablist" aria-label="Steps" className="grid grid-cols-3 gap-1 p-3">{(["words", "time", "preview"] as const).map((s, i) => <Button key={s} role="tab" aria-selected={step === s} variant={step === s ? "secondary" : "ghost"} className="h-11 px-2" disabled={!ready || (s === "time" && (!words.length || !url)) || (s === "preview" && !lines.length)} onClick={() => setStep(s)}>{i + 1}. {s === "words" ? "Words" : s === "time" ? "Timing" : "Check"}</Button>)}</div>
         {step !== "words" && url && <audio ref={audio} src={url} controls className="mx-5 h-11 shrink-0" onPlay={(e) => { e.currentTarget.playbackRate = speed; pauseOtherMedia(e.currentTarget); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />}
         {step === "words" ? <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-4">
@@ -88,7 +89,7 @@ export function LyricsEditor({ track, onClose }: { track: Track; onClose: () => 
               <label className="flex items-center gap-2 text-sm">Speed<select className={`${field} w-24`} value={speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (audio.current) audio.current.playbackRate = v; }}>{[1, 0.75, 0.5].map((v) => <option key={v} value={v}>{v}×</option>)}</select></label></div></div>
           <ol>{lines.map((l, i) => <li key={i} className="flex items-center gap-1 text-sm"><button type="button" className="h-11 w-16 text-left tabular-nums text-muted-foreground" aria-label={`Play from ${l.text}`} onClick={() => { if (audio.current) { audio.current.currentTime = l.at; void audio.current.play().catch(() => undefined); } }}>{formatDuration(l.at)}.{Math.floor((l.at % 1) * 10)}</button><span className="min-w-0 flex-1 truncate">{l.text}</span><Button variant="ghost" className="h-11 px-3" aria-label={`${l.text} earlier`} onClick={() => nudge(i, -0.1)}>−0.1</Button><Button variant="ghost" className="h-11 px-3" aria-label={`${l.text} later`} onClick={() => nudge(i, 0.1)}>+0.1</Button></li>)}</ol>
         </div> : <div className="lyrics-room mt-3 flex min-h-0 flex-1 flex-col"><TimedLyrics lines={lines} time={time} onSeek={(at) => { if (audio.current) audio.current.currentTime = at; }} /></div>}
-        <div className="flex justify-end gap-2 border-t border-border px-5 py-3"><Button variant="ghost" className="h-11" disabled={saving} onClick={onClose}>Cancel</Button>{mode && status !== "approved" && status !== "submitted" && <Button variant="outline" className="h-11" disabled={saving || !ready} onClick={() => void save(false)}>Save draft</Button>}<Button className="h-11" disabled={saving || !ready || (!!mode && !words.length)} onClick={() => void save(true)}>{mode ? "Submit for approval" : "Save"}</Button></div>
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-3"><Button variant="ghost" className="h-11" disabled={saving} onClick={onClose}>Cancel</Button>{!canPublish && status !== "approved" && status !== "submitted" && <Button variant="outline" className="h-11" disabled={saving || !ready} onClick={() => void save(false)}>Save draft</Button>}<Button className="h-11" disabled={saving || !ready || (!canPublish && !words.length)} onClick={() => void save(true)}>{mode || (!canPublish && status !== "approved") ? "Submit for approval" : "Save"}</Button></div>
       </DialogContent>
     </Dialog>
   );

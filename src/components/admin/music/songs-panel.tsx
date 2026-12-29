@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { SongUploads } from "./song-uploads";
 import { LyricsEditor } from "./lyrics-editor";
 import { loadSong, SongEditor, type SongDraft } from "./song-editor";
-import { attempt, proposeChange, useArtistMode, ConfirmDialog, Cover, Editor, field, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, area, type Album, type Artist, type Confirmation, type Track } from "./shared";
+import { attempt, proposeChange, useArtistMode, useCanPublish, ConfirmDialog, Cover, Editor, field, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, area, type Album, type Artist, type Confirmation, type Track } from "./shared";
 
 const PAGE = 50;
 
 export function SongsPanel({ artists, albums }: { artists: Artist[]; albums: Album[] }) {
   const client = useQueryClient();
   const mode = useArtistMode();
+  const canPublish = useCanPublish();
   const [lyrics, setLyrics] = useState<Track | null>(null);
   const openPlayback = useServerFn(getMusicPlayback);
   const [search, setSearch] = useState("");
@@ -71,7 +72,7 @@ export function SongsPanel({ artists, albums }: { artists: Artist[]; albums: Alb
       {songs.isPending ? <BrandLoader variant="section" label="Loading songs" /> : songs.isError ? <div className="text-center"><p>Songs could not be loaded.</p><Button className="mt-3 h-11" onClick={() => void songs.refetch()}>Try again</Button></div> : songs.data.rows.length ? <Panel>{songs.data.rows.map((t) => {
         const album = albumOf(t);
         const missing = missingForPublish(t, album?.cover_url ?? null);
-        const shown = mode ? missing.filter((m) => m !== "rights confirmation") : missing;
+        const shown = !canPublish ? missing.filter((m) => m !== "rights confirmation") : missing;
         return (
           <MusicRow key={t.id} art={<Cover url={t.cover_url ?? album?.cover_url ?? null} />} title={t.title} badge={<StatusBadge status={t.deleted_at ? "removed" : t.status} />}
             detail={<>{[artists.find((a) => a.id === t.primary_artist_id)?.name, album?.title, formatDuration(t.duration_seconds), t.access === "free" ? "Free" : "Premium"].filter(Boolean).join(" · ")}{shown.length > 0 && <span className="block">Still needs: {shown.join(", ")}</span>}{t.status === "rejected" && <span className="block">Reason: {t.rejection_reason}</span>}</>}>
@@ -82,6 +83,10 @@ export function SongsPanel({ artists, albums }: { artists: Artist[]; albums: Alb
               <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>
               {(t.status === "draft" || t.status === "rejected") && <RowButton aria-label={`Submit ${t.title}`} disabled={missing.some((m) => m !== "rights confirmation")} onClick={() => void update(t.id, { status: "submitted" }, `${t.title} sent for approval`)}>Submit for approval</RowButton>}
               {t.status === "approved" && <RowButton aria-label={`Ask to take down ${t.title}`} onClick={() => setConfirming({ title: `Ask to take down ${t.title}?`, body: "Lettflix will review your request. The song stays live until then.", action: "Send request", run: () => attempt(() => proposeChange(mode.artistId, "takedown", t.id, {}), "Request sent") })}>Ask for takedown</RowButton>}</>
+            : !canPublish ? !t.deleted_at && <>
+              <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>Edit</RowButton>
+              <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>
+              {(t.status === "draft" || t.status === "rejected") && <RowButton aria-label={`Submit ${t.title}`} disabled={shown.length > 0} onClick={() => void update(t.id, { status: "submitted" }, `${t.title} sent for approval`)}>Submit for approval</RowButton>}</>
             : t.deleted_at ? <RowButton aria-label={`Restore ${t.title}`} onClick={() => void update(t.id, { deleted_at: null }, `${t.title} restored`)}>Restore</RowButton> : <>
               <RowButton aria-label={`Edit ${t.title}`} onClick={() => void loadSong(t).then(setEditing, (e: Error) => toast.error(e.message))}>Edit</RowButton>
               <RowButton aria-label={`Lyrics for ${t.title}`} onClick={() => setLyrics(t)}>Lyrics</RowButton>

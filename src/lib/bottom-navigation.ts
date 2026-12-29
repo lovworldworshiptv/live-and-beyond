@@ -19,6 +19,9 @@ export function usableBottomNavItems(items: BottomNavItem[] | undefined): Bottom
 
 export const isMusicPath = (pathname: string) => pathname === "/music" || pathname.startsWith("/music/");
 
+/** Signing in is a detour, not a move to Lettflix. */
+export const leftMusic = (from: string, to: string) => isMusicPath(from) && !isMusicPath(to) && !/^\/auth(\/|$)/.test(to);
+
 const ARTIST_SIGN_UP = /^\/music\/(join|artist-admin)\/?$/;
 /** Artists can apply and work before launch, but music menu items would lead them to closed pages. While the switch is still loading, only those pages keep the Lettflix menu. */
 export const showsMusicMenu = (pathname: string, open: boolean, loaded: boolean) => isMusicPath(pathname) && (open || (!loaded && !ARTIST_SIGN_UP.test(pathname)));

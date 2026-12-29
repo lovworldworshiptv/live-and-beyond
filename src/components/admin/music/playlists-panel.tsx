@@ -6,13 +6,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { BrandLoader } from "@/components/brand-loader";
 import { MediaPicker } from "@/components/media-picker";
 import { Button } from "@/components/ui/button";
-import { area, attempt, ConfirmDialog, Cover, Editor, field, Group, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, type Confirmation, type Playlist } from "./shared";
+import { area, attempt, ConfirmDialog, Cover, Editor, field, Group, Labelled, musicMeta, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Confirmation, type Playlist } from "./shared";
 
 type Song = { id: string; title: string };
 type Draft = Partial<Playlist> & { songs: Song[]; before: string[] };
 
 export function PlaylistsPanel() {
   const client = useQueryClient();
+  const canPublish = useCanPublish();
   const [editing, setEditing] = useState<Draft | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const [search, setSearch] = useState("");
@@ -60,10 +61,10 @@ export function PlaylistsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Lettflix playlists. Listeners' own playlists stay private to them.</p><Button className="h-11" onClick={() => { setSearch(""); setEditing({ songs: [], before: [] }); }}><Plus />New playlist</Button></div>
       {lists.data.length ? <Panel>{lists.data.map((p) => (
         <MusicRow key={p.id} art={<Cover url={p.cover_url} />} title={p.title} detail={p.description ?? "No description"} badge={<StatusBadge status={p.deleted_at ? "removed" : p.is_published ? "approved" : "draft"} />}>
-          {p.deleted_at ? <RowButton aria-label={`Restore ${p.title}`} onClick={() => void update(p.id, { deleted_at: null }, `${p.title} restored`)}>Restore</RowButton> : <>
+          {p.deleted_at ? canPublish && <RowButton aria-label={`Restore ${p.title}`} onClick={() => void update(p.id, { deleted_at: null }, `${p.title} restored`)}>Restore</RowButton> : <>
             <RowButton aria-label={`Edit ${p.title}`} onClick={() => void open(p)}>Edit</RowButton>
-            <RowButton aria-label={`${p.is_published ? "Hide" : "Publish"} ${p.title}`} onClick={() => void update(p.id, { is_published: !p.is_published }, p.is_published ? `${p.title} hidden` : `${p.title} published`)}>{p.is_published ? "Hide" : "Publish"}</RowButton>
-            <RowButton aria-label={`Remove ${p.title}`} onClick={() => setConfirming({ title: `Remove ${p.title}?`, body: "The songs are not affected, and you can restore the playlist.", action: "Remove", run: () => update(p.id, { deleted_at: new Date().toISOString() }, `${p.title} removed`) })}>Remove</RowButton></>}
+            {canPublish && <><RowButton aria-label={`${p.is_published ? "Hide" : "Publish"} ${p.title}`} onClick={() => void update(p.id, { is_published: !p.is_published }, p.is_published ? `${p.title} hidden` : `${p.title} published`)}>{p.is_published ? "Hide" : "Publish"}</RowButton>
+            <RowButton aria-label={`Remove ${p.title}`} onClick={() => setConfirming({ title: `Remove ${p.title}?`, body: "The songs are not affected, and you can restore the playlist.", action: "Remove", run: () => update(p.id, { deleted_at: new Date().toISOString() }, `${p.title} removed`) })}>Remove</RowButton></>}</>}
         </MusicRow>))}</Panel> : <Nothing>No playlists yet.</Nothing>}
       {editing && (
         <Editor title={editing.id ? "Edit playlist" : "New playlist"} description="Hidden or removed songs are skipped for listeners." onClose={() => { setEditing(null); void refresh(); }} onSave={() => save(editing)}>

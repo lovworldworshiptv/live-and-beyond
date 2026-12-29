@@ -28,7 +28,7 @@ export function HeroRequestPanel({ channelId }: { channelId: string }) {
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [startsAt, setStartsAt] = useState("");
-  const { isAdmin } = useAuth();
+  const { isLettflixAdmin: isAdmin } = useAuth();
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {

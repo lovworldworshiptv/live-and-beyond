@@ -3062,6 +3062,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_staff: {
+        Args: { _area: string; _editors: boolean; _user_id: string }
+        Returns: boolean
+      }
       music_answer_invite: {
         Args: { _accept: boolean; _id: string }
         Returns: undefined
@@ -3310,7 +3314,14 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "viewer" | "creator" | "admin"
+      app_role:
+        | "viewer"
+        | "creator"
+        | "admin"
+        | "lettflix_admin"
+        | "lettflix_editor"
+        | "music_admin"
+        | "music_editor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3438,7 +3449,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["viewer", "creator", "admin"],
+      app_role: [
+        "viewer",
+        "creator",
+        "admin",
+        "lettflix_admin",
+        "lettflix_editor",
+        "music_admin",
+        "music_editor",
+      ],
     },
   },
 } as const

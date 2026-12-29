@@ -225,3 +225,10 @@
 - [x] Restrict Kids profiles to published Kids/Children-category content across discovery, search and direct playback; test boundaries and non-kids content denial.
 - [x] Verify responsive CMS bottom navigation, active states and every configured destination on narrow phones, tablets and desktop.
 - [x] Sent the all-user Upper Deck Fest inbox and pop-up announcement with the supplied flyer and truthful new-user rewards wording to 321 users; verified the image and Watch Now live-channel destination, with no phone alerts sent.
+
+## LETT Music welcome, banners and separate admins
+- [ ] Welcome with the listener's name on the LETT Music home, like Karaoke+.
+- [ ] Admin manages every home banner slide (add, edit, order, hide, delete).
+- [ ] Coming soon card is slide no. 1.
+- [ ] Separate LETT Music admin from Lettflix admin; overall admin grants Lettflix, LETT Music or both, as admin or editor.
+- [ ] Pop-up tells the user when they switch from LETT Music to Lettflix.

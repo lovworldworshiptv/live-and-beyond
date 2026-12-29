@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useLocation } from "@tanstack/react-router";
 
 // Creator and admin workspaces keep normal copying for keys, IDs and messages.
-const COPY_ALLOWED = /^\/(studio|admin)(\/|$)/;
+const COPY_ALLOWED = /^\/(studio|admin|music\/admin)(\/|$)/;
 
 /**
  * Browser-level content protection (Netflix-style deterrents):

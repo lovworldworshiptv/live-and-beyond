@@ -85,7 +85,7 @@ export const viewIdentityDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ applicationId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: isAdmin, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const { data: isAdmin, error } = await context.supabase.rpc("is_staff", { _user_id: context.userId, _area: "music", _editors: false });
     if (error || !isAdmin) throw new Error("Admins only.");
     const { openIdentityDocument } = await import("./music.server");
     return openIdentityDocument(data.applicationId);

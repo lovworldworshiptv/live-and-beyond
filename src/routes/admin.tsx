@@ -2,8 +2,8 @@ import { LANGUAGES } from "@/lib/languages";
 import { AudienceCms } from "@/components/admin/audience-cms";
 import { BarChart3 as AudienceIcon } from "lucide-react";
 import { COUNTRIES } from "@/lib/countries";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
@@ -12,14 +12,13 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MediaPicker } from "@/components/media-picker";
 import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, ToggleRight, Music } from "lucide-react";
 import { FeaturesCms } from "@/components/admin/features-cms";
-import { WaitingCount } from "@/components/admin/music/approvals-panel";
-import { MusicCms } from "@/components/admin/music/music-cms";
 import { PpvCms } from "@/components/admin/ppv-cms";
 import { NotificationsCms } from "@/components/admin/notifications-cms";
 import { HeroRequestsCms } from "@/components/admin/hero-requests-cms";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminUsers, updateAdminUser, setUserSuspended, adminDeleteUser } from "@/lib/admin-users.functions";
+import { listAdminUsers, updateAdminUser, setUserSuspended, adminDeleteUser, setStaffAccess } from "@/lib/admin-users.functions";
+import { STAFF_AREAS, staffLevel, type StaffArea, type StaffLevel } from "@/lib/staff-access";
 import { defaultNav, defaultHero, defaultFooter, defaultBottomNav } from "@/lib/homepage-defaults";
 import { bottomNavIconComponents, bottomNavIcons } from "@/lib/bottom-nav-icons";
 import { SERVICE_CATALOG, fetchChannelServices, saveChannelServices, type ServiceKey } from "@/lib/channel-services";
@@ -31,13 +30,15 @@ import { BrandLoader } from "@/components/brand-loader";
 export const Route = createFileRoute("/admin")({
   // Alerts open the screen they are about.
   validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
+  // LETT Music has its own admin; earlier alerts still point here.
+  beforeLoad: ({ search }) => { if (search.tab === "music") throw redirect({ to: "/music/admin", search: { tab: "approvals" } }); },
   head: () => ({
     meta: [
-      { property: "og:title", content: "CMS Admin \u2014 Lettflix" },
+      { property: "og:title", content: "Lettflix Admin \u2014 Lettflix" },
       { property: "og:description", content: "Manage channels, on-demand titles, collections, and user roles." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "CMS Admin — Lettflix" },
+      { title: "Lettflix Admin — Lettflix" },
       { name: "description", content: "Manage channels, on-demand titles, collections, and user roles." },
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -45,11 +46,30 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-const ADMIN_TABS = new Set(["overview", "homepage", "channels", "titles", "music", "schedule", "events", "collections", "sponsors", "leads", "users", "applications", "audience", "notifications", "features", "ppv", "security"]);
+/** Who sees each section: any Lettflix editor, Lettflix admins, or only the overall admin. */
+const ADMIN_SECTIONS: { key: string; label: string; icon: ComponentType<{ className?: string }>; needs: "editor" | "admin" | "overall"; view: () => ReactNode }[] = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard, needs: "admin", view: () => <OverviewCms /> },
+  { key: "homepage", label: "Homepage", icon: Home, needs: "admin", view: () => <HomepageCms /> },
+  { key: "channels", label: "Channels", icon: Radio, needs: "admin", view: () => <ChannelsCms /> },
+  { key: "titles", label: "Titles", icon: Video, needs: "editor", view: () => <TitlesCms /> },
+  { key: "schedule", label: "Schedule", icon: CalendarClock, needs: "editor", view: () => <ScheduleCms /> },
+  { key: "events", label: "Events", icon: Sparkles, needs: "editor", view: () => <EventsCms /> },
+  { key: "collections", label: "Collections", icon: Layers, needs: "editor", view: () => <CollectionsCms /> },
+  { key: "sponsors", label: "Sponsors", icon: Megaphone, needs: "admin", view: () => <SponsorsCms /> },
+  { key: "leads", label: "Leads", icon: Building2, needs: "admin", view: () => <LeadsCms /> },
+  { key: "users", label: "Users", icon: UsersIcon, needs: "overall", view: () => <UsersCms /> },
+  { key: "applications", label: "Applications", icon: UserPlus, needs: "admin", view: () => <ApplicationsCms /> },
+  { key: "audience", label: "Audience", icon: AudienceIcon, needs: "admin", view: () => <AudienceCms /> },
+  { key: "notifications", label: "Notifications", icon: Bell, needs: "admin", view: () => <LettflixNotifications /> },
+  { key: "features", label: "Features", icon: ToggleRight, needs: "overall", view: () => <FeaturesCms /> },
+  { key: "ppv", label: "Pay-Per-View", icon: Sparkles, needs: "overall", view: () => <PpvCms /> },
+  { key: "security", label: "Security", icon: KeyRound, needs: "overall", view: () => <SecurityCms /> },
+];
+function LettflixNotifications() { return useAuth().isAdmin ? <NotificationsCms /> : <NotificationsCms area="lettflix" />; }
 
 function AdminPage() {
   const { tab } = Route.useSearch();
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, isLettflixAdmin, isLettflixStaff, isMusicStaff, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -57,27 +77,18 @@ function AdminPage() {
     if (!user) navigate({ to: "/auth", search: { redirect: "/admin" }, replace: true });
   }, [user, loading, navigate]);
 
-  if (loading || !user) {
-    return <BrandLoader label="Opening the control room" />;
-  }
+  if (loading || !user) return <BrandLoader label="Opening the control room" />;
 
-  if (!isAdmin) {
+  if (!isLettflixStaff) {
     return (
       <div className="min-h-screen flex flex-col">
         <SiteHeader />
         <main className="flex-1 grid place-items-center px-6">
           <div className="max-w-md text-center py-24">
             <ShieldOff className="size-12 text-primary mx-auto mb-4" />
-            <h1 className="text-2xl font-bold">Admin access required</h1>
-            <p className="text-sm text-[color:var(--muted-foreground)] mt-2">
-              Your account isn't provisioned as an administrator. Ask an existing admin to grant you the role, or return home.
-            </p>
-            <Link
-              to="/"
-              className="mt-6 inline-flex h-10 px-5 items-center rounded-md bg-primary text-primary-foreground font-semibold text-sm"
-            >
-              Back to Home
-            </Link>
+            <h1 className="text-2xl font-bold">Lettflix Admin access required</h1>
+            <p className="text-sm text-[color:var(--muted-foreground)] mt-2">{isMusicStaff ? "Your access covers LETT Music only. Ask the overall admin if you also need Lettflix." : "Ask the overall admin to give you access, or return home."}</p>
+            {isMusicStaff ? <Button asChild className="mt-6 h-11"><Link to="/music/admin">Open LETT Music Admin</Link></Button> : <Button asChild className="mt-6 h-11"><Link to="/">Back to Home</Link></Button>}
           </div>
         </main>
         <SiteFooter />
@@ -85,65 +96,37 @@ function AdminPage() {
     );
   }
 
+  const sections = ADMIN_SECTIONS.filter(({ needs }) => needs === "editor" || (needs === "admin" ? isLettflixAdmin : isAdmin));
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-[1480px] w-full px-6 lg:px-10 py-10">
-        <div className="flex items-center gap-3 mb-8">
+        <div className="mb-8 flex flex-wrap items-center gap-3">
           <div className="size-10 rounded-lg bg-primary/10 grid place-items-center">
             <ShieldCheck className="size-5 text-primary" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">CMS Admin</h1>
-            <p className="text-sm text-[color:var(--muted-foreground)]">
-              Manage the Lettflix catalog and user roles.
-            </p>
+          <div className="min-w-0 flex-1 basis-52">
+            <h1 className="text-2xl font-bold tracking-tight">Lettflix Admin</h1>
+            <p className="text-sm text-[color:var(--muted-foreground)]">{isAdmin ? "Everything on Lettflix, plus who can manage each side." : isLettflixAdmin ? "Channels, catalogue, homepage and applications." : "Titles, schedule, events and collections."}</p>
           </div>
+          {isMusicStaff && <Button asChild variant="outline" className="h-11"><Link to="/music/admin"><Music className="size-4" />LETT Music Admin</Link></Button>}
         </div>
 
-        <Tabs value={tab && ADMIN_TABS.has(tab) ? tab : "overview"} onValueChange={(next) => void navigate({ to: "/admin", search: { tab: next }, replace: true })} className="w-full">
+        <Tabs value={sections.find((s) => s.key === tab)?.key ?? sections[0]!.key} onValueChange={(next) => void navigate({ to: "/admin", search: { tab: next }, replace: true })} className="w-full">
           <TabsList className="mb-6 flex flex-wrap h-auto">
-            <TabsTrigger value="overview"><LayoutDashboard className="size-4" /> Overview</TabsTrigger>
-            <TabsTrigger value="homepage"><Home className="size-4" /> Homepage</TabsTrigger>
-            <TabsTrigger value="channels"><Radio className="size-4" /> Channels</TabsTrigger>
-            <TabsTrigger value="titles"><Video className="size-4" /> Titles</TabsTrigger>
-            <TabsTrigger value="music"><Music className="size-4" /> Music<WaitingCount /></TabsTrigger>
-            <TabsTrigger value="schedule"><CalendarClock className="size-4" /> Schedule</TabsTrigger>
-            <TabsTrigger value="events"><Sparkles className="size-4" /> Events</TabsTrigger>
-            <TabsTrigger value="collections"><Layers className="size-4" /> Collections</TabsTrigger>
-            <TabsTrigger value="sponsors"><Megaphone className="size-4" /> Sponsors</TabsTrigger>
-            <TabsTrigger value="leads"><Building2 className="size-4" /> Leads</TabsTrigger>
-            <TabsTrigger value="users"><UsersIcon className="size-4" /> Users</TabsTrigger>
-            <TabsTrigger value="applications"><UserPlus className="size-4" /> Applications</TabsTrigger>
-            <TabsTrigger value="audience"><AudienceIcon className="size-4" /> Audience</TabsTrigger>
-            <TabsTrigger value="notifications"><Bell className="size-4" /> Notifications</TabsTrigger>
-            <TabsTrigger value="features"><ToggleRight className="size-4" /> Features</TabsTrigger>
-            <TabsTrigger value="ppv"><Sparkles className="size-4" /> Pay-Per-View</TabsTrigger>
-            <TabsTrigger value="security"><KeyRound className="size-4" /> Security</TabsTrigger>
+            {sections.map(({ key, label, icon: Icon }) => <TabsTrigger key={key} value={key}><Icon className="size-4" /> {label}</TabsTrigger>)}
           </TabsList>
-          <TabsContent value="overview"><OverviewCms /></TabsContent>
-          <TabsContent value="homepage"><HomepageCms /></TabsContent>
-          <TabsContent value="channels"><ChannelsCms /></TabsContent>
-          <TabsContent value="titles"><TitlesCms /></TabsContent>
-          <TabsContent value="music"><MusicCms /></TabsContent>
-          <TabsContent value="schedule"><ScheduleCms /></TabsContent>
-          <TabsContent value="events"><EventsCms /></TabsContent>
-          <TabsContent value="collections"><CollectionsCms /></TabsContent>
-          <TabsContent value="sponsors"><SponsorsCms /></TabsContent>
-          <TabsContent value="leads"><LeadsCms /></TabsContent>
-          <TabsContent value="users"><UsersCms /></TabsContent>
-          <TabsContent value="applications"><ApplicationsCms /></TabsContent>
-          <TabsContent value="audience"><AudienceCms /></TabsContent>
-          <TabsContent value="notifications"><NotificationsCms /></TabsContent>
-          <TabsContent value="features"><FeaturesCms /></TabsContent>
-          <TabsContent value="ppv"><PpvCms /></TabsContent>
-          <TabsContent value="security"><SecurityCms /></TabsContent>
+          {sections.map(({ key, view }) => <TabsContent key={key} value={key}>{view()}</TabsContent>)}
         </Tabs>
-
       </main>
       <SiteFooter />
     </div>
   );
+}
+
+/** Editors add and change content; only admins delete it. */
+function DeleteButton({ onClick }: { onClick: () => void }) {
+  return useAuth().isLettflixAdmin ? <button onClick={onClick} aria-label="Delete" className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button> : null;
 }
 
 // ---------- Generic CRUD hook ----------
@@ -186,8 +169,9 @@ function useCrud<T extends { id: string }>(table: string, order: OrderSpec = "cr
 
   async function remove(id: string) {
     if (!confirm("Delete this item? This cannot be undone.")) return;
-    const { error } = await supabase.from(table as never).delete().eq("id", id);
+    const { data, error } = await supabase.from(table as never).delete().eq("id", id).select("id");
     if (error) return toast.error(error.message);
+    if (!data?.length) return toast.error("Your access doesn't let you delete this.");
     toast.success("Deleted");
     await refresh();
   }
@@ -348,7 +332,7 @@ function ChannelsCms() {
                       <div className="flex justify-end gap-1">
                         <Link to="/studio" search={{ channel: r.id }} className="h-8 px-2 inline-flex items-center rounded-md text-xs font-medium hover:bg-elevated whitespace-nowrap">Open Studio</Link>
                         <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                        <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                        <DeleteButton onClick={() => remove(r.id)} />
                       </div>
                     </td>
                   </tr>
@@ -598,7 +582,7 @@ function TitlesCms() {
                     <td className="py-3 pr-4">
                       <div className="flex justify-end gap-1">
                         <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                        <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                        <DeleteButton onClick={() => remove(r.id)} />
                       </div>
                     </td>
                   </tr>
@@ -725,7 +709,7 @@ function CollectionsCms() {
                   </div>
                   <div className="flex gap-1">
                     <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                    <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                    <DeleteButton onClick={() => remove(r.id)} />
                   </div>
                 </div>
                 {r.description && <p className="text-sm text-[color:var(--muted-foreground)] mt-2 line-clamp-2">{r.description}</p>}
@@ -777,6 +761,7 @@ function UsersCms() {
   const updateFn = useServerFn(updateAdminUser);
   const suspendFn = useServerFn(setUserSuspended);
   const deleteFn = useServerFn(adminDeleteUser);
+  const accessFn = useServerFn(setStaffAccess);
 
   async function refresh() {
     try { setRows(await listFn()); } catch { toast.error("Couldn't load users."); }
@@ -795,6 +780,16 @@ function UsersCms() {
     }
     toast.success("Role updated");
     refresh();
+  }
+
+  async function changeAccess(r: UserRow, area: StaffArea, level: StaffLevel) {
+    setBusy(true);
+    try {
+      const res = await accessFn({ data: { userId: r.id, area, level } });
+      if (res.ok) toast.success("Access updated"); else toast.error(res.message);
+    } catch { toast.error("Couldn't change this person's access. Try again."); }
+    await refresh();
+    setBusy(false);
   }
 
   async function toggleSuspend(r: UserRow) {
@@ -838,7 +833,7 @@ function UsersCms() {
       <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Users & Roles</h2>
-          <p className="text-xs text-[color:var(--muted-foreground)]">Edit profiles, grant roles, remove access or permanently delete accounts.</p>
+          <p className="text-xs text-[color:var(--muted-foreground)]">Give someone Lettflix, LETT Music or both, as an admin or an editor. Editors prepare content; admins also publish and decide. An overall admin has everything.</p>
         </div>
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name, handle or email…" className={`${inputClass} sm:max-w-xs`} />
       </div>
@@ -852,7 +847,8 @@ function UsersCms() {
                 <th className="pb-3 pr-4">Joined</th>
                 <th className="pb-3 pr-4">Status</th>
                 <th className="pb-3 pr-4">Creator</th>
-                <th className="pb-3 pr-4">Admin</th>
+                {STAFF_AREAS.map(({ area, label }) => <th key={area} className="pb-3 pr-4">{label}</th>)}
+                <th className="pb-3 pr-4">Overall admin</th>
                 <th className="pb-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -872,8 +868,14 @@ function UsersCms() {
                   <td className="py-3 pr-4">
                     <input type="checkbox" aria-label="Creator" checked={r.roles.includes("creator")} onChange={(e) => toggleRole(r.id, "creator", e.target.checked)} className="size-4 accent-primary" />
                   </td>
+                  {STAFF_AREAS.map(({ area, label }) => { const overall = r.roles.includes("admin"); return (
+                    <td key={area} className="py-3 pr-4">
+                      <select aria-label={`${label} access for ${r.display_name ?? r.email ?? "user"}`} disabled={busy || overall} value={staffLevel(r.roles, area)} onChange={(e) => void changeAccess(r, area, e.target.value as StaffLevel)} className={`${inputClass} w-28 disabled:opacity-60`}>
+                        <option value="none">None</option><option value="editor">Editor</option><option value="admin">Admin</option>
+                      </select>
+                    </td>); })}
                   <td className="py-3 pr-4">
-                    <input type="checkbox" aria-label="Admin" checked={r.roles.includes("admin")} disabled={self} onChange={(e) => toggleRole(r.id, "admin", e.target.checked)} className="size-4 accent-primary" />
+                    <input type="checkbox" aria-label="Overall admin" checked={r.roles.includes("admin")} disabled={self} onChange={(e) => toggleRole(r.id, "admin", e.target.checked)} className="size-4 accent-primary" />
                   </td>
                   <td className="py-3">
                     <div className="flex justify-end gap-1.5">
@@ -885,7 +887,7 @@ function UsersCms() {
                 </tr>
               );})}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="py-8 text-center text-sm text-[color:var(--muted-foreground)]">No users match.</td></tr>
+                <tr><td colSpan={8} className="py-8 text-center text-sm text-[color:var(--muted-foreground)]">No users match.</td></tr>
               )}
             </tbody>
           </table>
@@ -1077,7 +1079,7 @@ function ScheduleCms() {
                     <td className="py-3 pr-4">
                       <div className="flex justify-end gap-1">
                         <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                        <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                        <DeleteButton onClick={() => remove(r.id)} />
                       </div>
                     </td>
                   </tr>
@@ -1184,7 +1186,7 @@ function EventsCms() {
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                      <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                      <DeleteButton onClick={() => remove(r.id)} />
                     </div>
                   </div>
                   <div className="flex gap-2 mt-3 flex-wrap">
@@ -1394,7 +1396,7 @@ function SponsorsCms() {
                       <td className="py-3 pr-4">
                         <div className="flex justify-end gap-1">
                           <button onClick={() => setEditing(r)} className="size-8 grid place-items-center rounded-md hover:bg-elevated"><Pencil className="size-4" /></button>
-                          <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                          <DeleteButton onClick={() => remove(r.id)} />
                         </div>
                       </td>
                     </tr>
@@ -1587,7 +1589,7 @@ function LeadsCms() {
                       </select>
                     </td>
                     <td className="py-3 pr-4">
-                      <button onClick={() => remove(r.id)} className="size-8 grid place-items-center rounded-md hover:bg-elevated text-destructive"><Trash2 className="size-4" /></button>
+                      <DeleteButton onClick={() => remove(r.id)} />
                     </td>
                   </tr>
                 ))}

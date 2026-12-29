@@ -4,13 +4,13 @@ import { featureForPath, isFeatureEnabled, useFeatureFlags } from "@/lib/feature
 import { BrandLoader } from "@/components/brand-loader";
 import { useAuth } from "@/hooks/use-auth";
 
-/** Blocks direct visits to sections an admin has switched off. Admins keep access to preview. */
+/** Blocks direct visits to sections an admin has switched off. Staff keep access to preview their own side. */
 export function FeatureGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { flags, loaded } = useFeatureFlags();
-  const { isAdmin, loading } = useAuth();
+  const { isLettflixStaff, isMusicStaff, loading } = useAuth();
   const key = featureForPath(pathname);
-  if (!key || isFeatureEnabled(flags, key) || isAdmin) return <>{children}</>;
+  if (!key || isFeatureEnabled(flags, key) || (key === "music" ? isMusicStaff : isLettflixStaff)) return <>{children}</>;
   // Artists apply and prepare their work before launch; these pages check access themselves.
   if (key === "music" && /^\/music\/(join|artist-admin)\/?$/.test(pathname)) return <>{children}</>;
   if (key === "music" && (!loaded || loading)) return <BrandLoader label="Opening LETT Music" />;

@@ -24,6 +24,26 @@ export const updateAdminUser = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** Sets one person's access to one side of the platform. Both sides together means calling this once for each. */
+export const setStaffAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => idSchema.extend({ area: z.enum(["lettflix", "music"]), level: z.enum(["none", "editor", "admin"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const failed = { ok: false as const, message: "Couldn't change this person's access. Try again." };
+    // Take away the other level first, so a failure never leaves someone with more access than chosen.
+    const gone = (["editor", "admin"] as const).filter((level) => level !== data.level).map((level) => `${data.area}_${level}` as const);
+    const removed = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId).in("role", gone);
+    if (removed.error) return failed;
+    if (data.level !== "none") {
+      const added = await supabaseAdmin.from("user_roles").upsert({ user_id: data.userId, role: `${data.area}_${data.level}` as const }, { onConflict: "user_id,role", ignoreDuplicates: true });
+      if (added.error) return failed;
+    }
+    await supabaseAdmin.from("audit_log").insert({ actor_id: context.userId, action: "admin.staff_access", resource_type: "user", resource_id: data.userId, metadata: { area: data.area, level: data.level } });
+    return { ok: true as const };
+  });
+
 export const setUserSuspended = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => idSchema.extend({ suspended: z.boolean() }).parse(d))

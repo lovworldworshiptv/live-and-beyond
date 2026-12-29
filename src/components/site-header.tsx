@@ -32,10 +32,10 @@ import { isKidsViewerPath } from "@/lib/viewer-content";
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
   const { flags, loaded: flagsLoaded } = useFeatureFlags();
-  const { user, isAdmin, isCreator, signOut } = useAuth();
+  const { user, isAdmin, isCreator, isLettflixStaff, isMusicStaff, signOut } = useAuth();
   const { active: viewer } = useViewerProfiles();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const inMusic = showsMusicMenu(pathname, isAdmin || isPathEnabled(flags, "/music"), flagsLoaded);
+  const inMusic = showsMusicMenu(pathname, isMusicStaff || isPathEnabled(flags, "/music"), flagsLoaded);
   const navItems: NavConfig["items"] = inMusic ? MUSIC_NAV.map(({ label, to }) => ({ label, to })) : nav.items
     .filter((i) => isPathEnabled(flags, i.to) && (!viewer?.kids || isKidsViewerPath(i.to)))
     .map((i) => ({ ...i, children: i.children?.filter((c) => isPathEnabled(flags, c.to) && (!viewer?.kids || isKidsViewerPath(c.to))) }));
@@ -209,7 +209,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 <DropdownMenuItem asChild>
                   <Link to="/profiles">Switch profile</Link>
                 </DropdownMenuItem>
-                {(isAdmin || isPathEnabled(flags, "/music")) && (
+                {(isMusicStaff || isPathEnabled(flags, "/music")) && (
                   <DropdownMenuItem asChild>
                     <Link to="/music">LETT Music{!isPathEnabled(flags, "/music") && <span className="ml-auto text-xs text-muted-foreground">Hidden</span>}</Link>
                   </DropdownMenuItem>
@@ -222,15 +222,20 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 <DropdownMenuItem asChild>
                   <Link to="/account">Account & Settings</Link>
                 </DropdownMenuItem>
-                {(isCreator || isAdmin) && <DropdownMenuSeparator />}
-                {isCreator && (isAdmin || isPathEnabled(flags, "/studio")) && (
+                {(isCreator || isLettflixStaff || isMusicStaff) && <DropdownMenuSeparator />}
+                {isCreator && (isLettflixStaff || isPathEnabled(flags, "/studio")) && (
                   <DropdownMenuItem asChild>
                     <Link to="/studio">Creator Studio</Link>
                   </DropdownMenuItem>
                 )}
-                {isAdmin && (
+                {isLettflixStaff && (
                   <DropdownMenuItem asChild>
-                    <Link to="/admin">CMS Admin</Link>
+                    <Link to="/admin">Lettflix Admin</Link>
+                  </DropdownMenuItem>
+                )}
+                {isMusicStaff && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/music/admin">LETT Music Admin</Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />

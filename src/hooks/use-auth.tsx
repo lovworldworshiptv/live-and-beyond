@@ -1,14 +1,19 @@
 import { useEffect, useState, createContext, useContext, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { staffLevel, type Role } from "@/lib/staff-access";
 
-type Role = "viewer" | "creator" | "admin";
 
 interface AuthCtx {
   user: User | null;
   session: Session | null;
   roles: Role[];
+  /** The overall admin: users, feature switches, payments and everything below. */
   isAdmin: boolean;
+  isLettflixAdmin: boolean;
+  isLettflixStaff: boolean;
+  isMusicAdmin: boolean;
+  isMusicStaff: boolean;
   isCreator: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
@@ -79,7 +84,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         roles,
         isAdmin: roles.includes("admin"),
-        isCreator: roles.includes("creator") || roles.includes("admin"),
+        isLettflixAdmin: staffLevel(roles, "lettflix") === "admin",
+        isLettflixStaff: staffLevel(roles, "lettflix") !== "none",
+        isMusicAdmin: staffLevel(roles, "music") === "admin",
+        isMusicStaff: staffLevel(roles, "music") !== "none",
+        isCreator: roles.includes("creator") || staffLevel(roles, "lettflix") === "admin",
         loading,
         signOut,
         refreshRoles,
