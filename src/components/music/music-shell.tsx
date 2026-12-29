@@ -35,8 +35,10 @@ export function MusicShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader {...(open ? { sidebar: { open: sidebarOpen, toggle: () => setSidebarOpen((value) => !value) } } : {})} />
-      <div className={open ? (sidebarOpen ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)]" : "") : "page-shell"}>
-        {open && <aside id="music-sidebar" aria-label="Music sidebar" className={`sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-border/60 px-4 pb-28 pt-3 ${sidebarOpen ? "lg:flex" : ""}`}>
+      <div className={open ? `sidebar-motion lg:grid lg:transition-[grid-template-columns] ${sidebarOpen ? "lg:grid-cols-[240px_minmax(0,1fr)]" : "lg:grid-cols-[0px_minmax(0,1fr)]"}` : "page-shell"}>
+        {open && <aside id="music-sidebar" aria-label="Music sidebar" className={`sidebar-motion sticky top-16 hidden h-[calc(100dvh-4rem)] min-w-0 overflow-hidden transition-[visibility] lg:block ${sidebarOpen ? "" : "invisible"}`}>
+          {/* Keeps its full width while the column narrows, so labels slide away instead of wrapping. */}
+          <div className={`sidebar-motion flex h-full w-60 flex-col overflow-y-auto border-r border-border/60 px-4 pb-28 pt-3 transition-[translate,opacity] ${sidebarOpen ? "" : "-translate-x-full opacity-0"}`}>
           <nav aria-label="Your music"><ul>
             <li><Link to="/music/liked" className={side}><Heart className="size-5 shrink-0" />Liked Songs</Link></li>
             {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={side}><Icon className="size-5 shrink-0" />{label}</Link></li>)}
@@ -46,6 +48,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
             {isMusicStaff && <Link to="/music/admin" className={side}><SlidersHorizontal className="size-5 shrink-0" />LETT Music Admin</Link>}
             {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} className={side}><Icon className="size-5 shrink-0" />{label}</Link>)}
           </nav>
+          </div>
         </aside>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">

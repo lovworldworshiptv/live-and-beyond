@@ -102,9 +102,9 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
       <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 lg:gap-8">
 
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-        {sidebar && <Button variant="ghost" size="icon" className="-ml-2 hidden size-11 shrink-0 rounded-full lg:inline-flex" aria-label={sidebar.open ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebar.open} aria-controls="music-sidebar" onClick={sidebar.toggle}>{sidebar.open ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}</Button>}
+        {sidebar && <Button variant="ghost" size="icon" className="-ml-2 hidden size-11 shrink-0 rounded-full lg:inline-flex" aria-label={sidebar.open ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebar.open} aria-controls="music-sidebar" onClick={sidebar.toggle}><span className="grid place-items-center *:col-start-1 *:row-start-1"><PanelLeftClose className={`sidebar-motion size-5 transition-opacity ${sidebar.open ? "" : "opacity-0"}`} /><PanelLeftOpen className={`sidebar-motion size-5 transition-opacity ${sidebar.open ? "opacity-0" : ""}`} /></span></Button>}
         <Link to={inMusic ? "/music" : "/"} aria-label={inMusic ? "LETT Music home" : "Lettflix home"} className="flex h-11 min-w-0 shrink-0 items-center">
-          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className={`h-10 w-auto max-w-full object-contain lg:h-11 ${sidebar && !sidebar.open ? "lg:w-[46px] lg:object-cover lg:object-left" : ""}`} />
+          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className={`h-10 w-auto max-w-full object-contain lg:h-11 ${sidebar ? `sidebar-motion lg:object-cover lg:object-left lg:transition-[width] ${sidebar.open ? "lg:w-[134px]" : "lg:w-[46px]"}` : ""}`} />
         </Link>
         </div>
 

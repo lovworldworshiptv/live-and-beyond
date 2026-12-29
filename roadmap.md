@@ -234,3 +234,5 @@
 - [x] Pop-up tells the user when they switch from LETT Music to Lettflix.
 - [x] Sidebar control sits in front of the LETT Music logo; closed shows only the logo mark and control, open shows the full logo; no "LETT Music" heading in the panel and its content starts level with the page.
 - [x] Banner has only the previous/next arrows: no 1/3 count or dots.
+- [x] Sidebar opens and closes with one smooth motion shared by the panel, page, logo and control; instant for reduced motion.
+- [x] "Welcome Esteemed" uses the LETT Music red.

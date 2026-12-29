@@ -39,7 +39,7 @@ function Welcome() {
   const { active } = useViewerProfiles();
   const { profile, loading } = useAccountProfile();
   const ready = !signingIn && (!user || !loading);
-  return <header className="mb-5 min-h-[4.25rem]">{ready && <><p className="text-base text-secondary-foreground">{user ? "Welcome Esteemed" : "Welcome to"}</p><h1 className="type-display truncate pb-1">{user ? personName(active?.name, profile?.display_name, user) : "LETT Music"}</h1></>}</header>;
+  return <header className="mb-5 min-h-[4.25rem]">{ready && <><p className="text-base font-semibold text-live-bright">{user ? "Welcome Esteemed" : "Welcome to"}</p><h1 className="type-display truncate pb-1">{user ? personName(active?.name, profile?.display_name, user) : "LETT Music"}</h1></>}</header>;
 }
 
 function Banner({ catalog, slide }: { catalog: MusicCatalog; slide: MusicSlide }) {

@@ -777,3 +777,14 @@ html[data-shielded] video { filter: brightness(0) !important; }
 .lyrics-line { display: block; width: 100%; padding: 0.4em 0; text-align: left; font-family: var(--font-title); font-weight: 600; font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem); line-height: 1.25; color: color-mix(in oklab, var(--foreground) 42%, transparent); transition: color 250ms ease; overflow-wrap: anywhere; }
 .lyrics-line[aria-current] { color: var(--foreground); }
 button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, transparent); }
+
+/* One shared pace for the music sidebar, page, logo and control, so they move as one. */
+@utility sidebar-motion {
+  --tw-duration: 420ms;
+  --tw-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  transition-duration: var(--tw-duration);
+  transition-timing-function: var(--tw-ease);
+  @media (prefers-reduced-motion: reduce) {
+    --tw-duration: 0s;
+  }
+}
