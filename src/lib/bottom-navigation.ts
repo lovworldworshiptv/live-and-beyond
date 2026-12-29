@@ -22,8 +22,8 @@ export const isMusicPath = (pathname: string) => pathname === "/music" || pathna
 /** Inside LETT Music both menus show these instead of the saved Lettflix menus. */
 export const MUSIC_NAV: BottomNavItem[] = [
   { label: "Home", to: "/music", icon: "home" },
-  { label: "New", to: "/music/new", icon: "sparkles" },
-  { label: "Search", to: "/music/search", icon: "search" },
+  { label: "New", to: "/music/new", icon: "audio" },
+  { label: "Discover", to: "/music/search", icon: "compass" },
   { label: "Library", to: "/music/library", icon: "library" },
   { label: "Lettflix", to: "/", icon: "tv" },
 ];

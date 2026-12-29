@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/music/search")({
   validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
-  head: () => ({ meta: [{ title: "Search songs — LETT Music" }, { name: "description", content: "Find gospel songs, artists, albums and playlists on LETT Music." }, { property: "og:title", content: "Search songs — LETT Music" }] }),
+  head: () => ({ meta: [{ title: "Discover — LETT Music" }, { name: "description", content: "Find gospel songs, artists, albums and playlists on LETT Music." }, { property: "og:title", content: "Discover — LETT Music" }] }),
   component: () => <WithMusic>{(catalog) => <SearchPage catalog={catalog} />}</WithMusic>,
 });
 const KEY = "lettflix.music-searches";
@@ -32,7 +32,7 @@ function SearchPage({ catalog }: { catalog: MusicCatalog }) {
   const count = found.songs.length + found.artists.length + found.albums.length + found.playlists.length;
   return (
     <>
-      <h1 className="type-display">Search</h1>
+      <h1 className="type-display">Discover</h1>
       <SearchField className="mt-5 max-w-2xl" label="Songs, artists, albums" value={text} onChange={setText} />
       <p role="status" className="sr-only">{term ? `${count} results` : ""}</p>
       {!term ? recent.length > 0 && <section className="mt-8"><div className="flex items-center justify-between"><h2 className="type-section">Recent searches</h2><Button variant="ghost" className="h-11" onClick={() => { setRecent([]); try { localStorage.removeItem(KEY); } catch { /* optional */ } }}>Clear</Button></div><div className="mt-2 flex flex-wrap gap-2">{recent.map((r) => <FilterChip key={r} selected={false} onClick={() => setText(r)}>{r}</FilterChip>)}</div></section>
