@@ -731,6 +731,7 @@ html[data-shielded] video { filter: brightness(0) !important; }
 
 /* LETT Music. The player bar stacks above the bottom menu; pages, footer and messages make room for it. */
 [data-music-player] { position: fixed; inset-inline: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--elevated); }
+[data-music-player].music-player-smallest { inset-inline: auto 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; max-width: calc(100vw - 24px); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
 @media (max-width: 1023.98px) {
   body:has([data-bottom-nav]):has([data-music-player]) { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
   body:has([data-bottom-nav]):has([data-music-player]):has([data-site-footer]) { padding-bottom: 0; }
@@ -740,6 +741,7 @@ html[data-shielded] video { filter: brightness(0) !important; }
 }
 @media (min-width: 1024px) {
   [data-music-player] { bottom: 0; }
+  [data-music-player].music-player-smallest { bottom: 12px; }
   body:has([data-music-player]) { padding-bottom: 88px; }
   body:has([data-music-player]) .feedback-toaster { bottom: 104px !important; }
   .music-panel { position: fixed; right: 0; top: 64px; bottom: 88px; width: 380px; z-index: 40; background: var(--surface); }

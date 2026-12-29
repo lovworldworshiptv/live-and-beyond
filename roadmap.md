@@ -1,5 +1,13 @@
 # Lettflix Roadmap
 
+## LETT Music homepage update
+- [x] Match full-page, mini and smallest LETT Music player modes to the Karaoke+ reference, preserving one playback session.
+- [x] Add the ten requested shelves below the featured banner with modern artwork-led cards and honest empty states.
+- [x] Remove Back from the LETT Music homepage only; retain it on other pages.
+- [x] Verify responsive shelves at eight widths and catalogue selection tests; three player sizes kept real playback and its source/position at 390/1024/1280px.
+- [ ] Free audio-file downloads await owner confirmation of download rights; streaming permission alone is not download permission.
+
+
 ## UI upgrade, new hero and LETT Music (9 phases, one at a time; wait for the owner's "next phase")
 - [x] Phase 1: shared layout, type, shelves, cards and states across Home, Channels, Movies, Series, Podcasts, Radio, Guide, Pricing and Profile. Checked at 360/390/768/1024/1440/1920px with no sideways overflow; 185 tests pass. Direct collection links repaired.
 - [x] Phase 2: quiet cinematic wide/phone banners, editable Admin phone image fields and anchors, real published channel count, Lettflix Movies 24-hour launch with Watch live and schedule links. Pre-LIMA was already removed; other settings preserved. Six widths, swipe/pause/reduced motion, Admin readback and TV remote schedule/Back verified; 188 tests pass. Trial copy corrected to three days; subscription enforcement belongs to the later billing phase.

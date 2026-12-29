@@ -45,7 +45,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
         </aside>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">
-            <BackButton pathname={pathname} open={open} />
+            {pathname !== "/music" && <BackButton pathname={pathname} open={open} />}
             {!live && isAdmin && <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-4" />Hidden from visitors</span>}
           </div>
           <div className="px-[var(--page-pad)] pb-16 pt-3">{children}</div>
