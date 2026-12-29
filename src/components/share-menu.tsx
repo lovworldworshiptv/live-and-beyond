@@ -72,8 +72,8 @@ function ShareMenuInner({
             aria-label="Share"
             className={
               variant === "icon"
-                ? "size-8 grid place-items-center rounded-full bg-background/60 backdrop-blur border border-border hover:bg-background/80 transition"
-                : "inline-flex items-center justify-center gap-1.5 h-10 w-full rounded-lg bg-elevated border border-border hover:bg-elevated/80 transition text-xs font-medium"
+                ? "size-11 grid place-items-center rounded-full bg-elevated transition-colors duration-200 hover:bg-surface"
+                : "inline-flex items-center justify-center gap-2 h-11 w-full rounded-md bg-elevated transition-colors duration-200 hover:bg-surface text-sm font-medium"
             }
           >
             <Share2 className="size-3.5" />

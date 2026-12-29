@@ -1,19 +1,6 @@
 import { PpvEvents } from "@/components/ppv-events";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Play,
-  Tv,
-  CalendarDays,
-  Bell,
-  Plus,
-  Sparkles,
-  Heart,
-  Clock,
-  ArrowRight,
-  Radio as RadioIcon,
-  Info,
-
-} from "lucide-react";
+import { Play, CalendarDays, Bell, ChevronRight, Info } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Row } from "@/components/row";
@@ -21,10 +8,14 @@ import { useBrandColor } from "@/hooks/use-brand-color";
 import type { Channel } from "@/lib/catalog";
 import { TitleCard } from "@/components/title-card";
 import { ChannelArtwork } from "@/components/channel-artwork";
+import { MovieArtwork } from "@/components/movie-artwork";
+import { CardSkeletons, LoadFailed } from "@/components/page-parts";
+import { Button } from "@/components/ui/button";
+import { titleCase } from "@/lib/title-case";
 import { ChannelPlayIndicator } from "@/components/channel-play-indicator";
 
 import { SponsorBanner } from "@/components/sponsor-banner";
-import { useCmsChannels, useCmsTitles, useCmsEvents, useCmsCollections, useCmsSetting } from "@/lib/cms-catalog";
+import { programmeTitle, useCmsChannels, useCmsTitles, useCmsEvents, useCmsCollections, useCmsSetting } from "@/lib/cms-catalog";
 import { defaultHero, type HeroConfig, type HeroCta } from "@/lib/homepage-defaults";
 import { useLikes, useProgress } from "@/lib/personal";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
@@ -74,17 +65,6 @@ function formatEventDate(iso: string) {
   return { date, time };
 }
 
-const COLLECTION_GRADIENTS = [
-  "linear-gradient(135deg, oklch(0.24 0.59 359.4), oklch(0.36 0.59 359.4))",
-  "linear-gradient(135deg, oklch(0.55 0.22 300), oklch(0.45 0.20 220))",
-  "linear-gradient(135deg, oklch(0.65 0.20 60), oklch(0.45 0.18 30))",
-  "linear-gradient(135deg, oklch(0.55 0.20 220), oklch(0.35 0.18 260))",
-  "linear-gradient(135deg, oklch(0.55 0.20 145), oklch(0.35 0.15 200))",
-  "linear-gradient(135deg, oklch(0.35 0.15 280), oklch(0.20 0.12 240))",
-  "linear-gradient(135deg, oklch(0.55 0.22 25), oklch(0.30 0.18 15))",
-  "linear-gradient(135deg, oklch(0.48 0.20 190), oklch(0.28 0.15 250))",
-];
-
 function Index() {
   const { value: hero } = useCmsSetting<HeroConfig>("hero", defaultHero);
   const { data: eligibleSpotlights = [] } = useQuery({ queryKey: ["ppv-spotlight-ids"], queryFn: async () => {
@@ -92,8 +72,8 @@ function Index() {
     if (result.error) throw result.error;
     return (result.data ?? []).map(item => item.id);
   }, staleTime: 0, refetchInterval: 15000 });
-  const { channels } = useCmsChannels();
-  const { titles } = useCmsTitles();
+  const { channels, loading: channelsLoading, error: channelsFailed } = useCmsChannels();
+  const { titles, loading: titlesLoading, error: titlesFailed } = useCmsTitles();
   const { events } = useCmsEvents(8);
   const { collections: cmsCollections } = useCmsCollections();
   const { items: progressItems } = useProgress();
@@ -215,17 +195,17 @@ function Index() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
 
-      {/* HERO — Netflix-style rounded showcase card */}
-      <section className="px-3 sm:px-6 lg:px-10 pt-3 lg:pt-5">
-        <div className="mx-auto max-w-[1480px]">
-          <div className="relative isolate overflow-hidden rounded-2xl lg:rounded-3xl border border-white/10 bg-elevated/40 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)]">
+      {/* HERO */}
+      <section className="page-shell pt-3 lg:pt-5">
+        <div>
+          <div className="relative isolate overflow-hidden rounded-lg bg-surface">
             <div className="relative aspect-[3/4] sm:aspect-[16/10] lg:aspect-[21/9] max-h-[78vh] w-full">
               {heroSlides.map((s, i) => {
                 const src = s.imageUrl || heroImg;
                 return (
                   <div
                     key={i}
-                    className="absolute inset-0 overflow-hidden transition-opacity duration-1000"
+                    className="absolute inset-0 overflow-hidden transition-opacity duration-300"
                     style={{ opacity: i === slideIdx ? 1 : 0 }}
                     aria-hidden={i !== slideIdx}
                   >
@@ -249,28 +229,28 @@ function Index() {
               )}
 
               {hasHeroText && (
-                <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                <div className="absolute inset-0 pointer-events-none bg-linear-to-t from-background via-background/50 to-transparent" />
               )}
 
               {/* Content — bottom left */}
               <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-12">
-                <div className="max-w-xl text-left">
+                <div className="max-w-2xl text-left">
                   {(activeBadge || activeBadgeMeta) && (
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur border border-white/15 text-[11px] sm:text-xs font-medium">
-                      {activeBadge && <span className="live-pulse text-primary">{activeBadge}</span>}
-                      {activeBadgeMeta && <span className="text-white/80">· {activeBadgeMeta}</span>}
+                    <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
+                      {activeBadge && <span className="live-pulse rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{activeBadge}</span>}
+                      {activeBadgeMeta && <span className="text-foreground">{activeBadgeMeta}</span>}
                     </div>
                   )}
                   {(activeTitle || activeAccent) && (
-                    <h1 className="mt-2.5 sm:mt-3 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.06] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
-                      {activeTitle} {activeAccent && <span className="text-primary">{activeAccent}</span>}
+                    <h1 className="type-display mt-3">
+                      {[activeTitle, activeAccent].filter(Boolean).join(" ")}
                     </h1>
                   )}
                   {activeMeta && (
-                    <div className="mt-2 text-[11px] sm:text-xs text-white/75 font-medium">{activeMeta}</div>
+                    <div className="mt-2 text-sm font-medium text-secondary-foreground">{activeMeta}</div>
                   )}
                   {activeDesc && (
-                    <p className="mt-2 text-xs sm:text-sm text-white/80 line-clamp-2 sm:line-clamp-3 max-w-md">
+                    <p className="mt-3 max-w-lg text-sm leading-relaxed text-secondary-foreground line-clamp-2 sm:text-base sm:line-clamp-3">
                       {activeDesc}
                     </p>
                   )}
@@ -281,14 +261,9 @@ function Index() {
                           key={`${cta.to}-${i}`}
                           to={cta.to as never}
                           hash={(cta.hash ?? heroCtaHash(cta.to)) as never}
-                          className={
-                            i === 0
-                              ? "inline-flex shrink-0 items-center justify-center gap-2 px-4 sm:px-6 h-9 sm:h-10 rounded-lg bg-white text-background text-sm font-semibold hover:bg-white/90 transition"
-                              : i === 1
-                                ? "inline-flex shrink-0 items-center justify-center gap-2 px-4 sm:px-6 h-9 sm:h-10 rounded-lg bg-white/20 text-white text-sm backdrop-blur border border-white/20 hover:bg-white/30 transition font-semibold"
-                                : "inline-flex shrink-0 items-center justify-center gap-2 px-3.5 sm:px-5 h-9 sm:h-10 rounded-lg text-sm text-white/85 hover:text-white bg-white/10 hover:bg-white/20 transition font-medium"
-                          }
-                          style={i === 0 ? { boxShadow: "0 0 24px oklch(1 0 0 / 0.2)" } : undefined}
+                          className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm sm:px-5 font-semibold transition-colors duration-200 active:opacity-80 ${
+                            i === 0 ? "bg-foreground text-background hover:bg-secondary-foreground" : "bg-elevated text-foreground hover:bg-surface"
+                          }`}
                         >
                           {i === 0 ? (
                             <Play className="size-4 fill-current" strokeWidth={2.5} />
@@ -305,11 +280,11 @@ function Index() {
 
 
                   {isLegacy && hero.stats?.length > 0 && (
-                    <div className="mt-7 grid grid-cols-3 gap-4 sm:gap-6 max-w-md">
+                    <div className="mt-6 grid max-w-md grid-cols-3 gap-4 sm:gap-6">
                       {hero.stats.map((s) => (
                         <div key={s.v}>
-                          <div className="text-xl sm:text-2xl font-display font-bold text-white">{s.k}</div>
-                          <div className="text-[11px] sm:text-xs text-white/65 mt-1">{s.v}</div>
+                          <div className="text-xl sm:text-2xl font-display font-bold">{s.k}</div>
+                          <div className="mt-1 text-sm text-secondary-foreground">{s.v}</div>
                         </div>
                       ))}
                     </div>
@@ -318,14 +293,17 @@ function Index() {
               </div>
 
               {heroSlides.length > 1 && (
-                <div className="absolute bottom-3 right-4 sm:bottom-5 sm:right-6 flex gap-1.5 z-10">
+                <div className="absolute bottom-0 right-2 z-10 flex sm:bottom-2 sm:right-4">
                   {heroSlides.map((_, i) => (
                     <button
                       key={i}
                       aria-label={`Hero slide ${i + 1}`}
                       onClick={() => setSlideIdx(i)}
-                      className={`h-1.5 rounded-full transition-all ${i === slideIdx ? "w-6 bg-white" : "w-1.5 bg-white/40"}`}
-                    />
+                      aria-current={i === slideIdx}
+                      className="grid h-11 w-8 place-items-center"
+                    >
+                      <span className={`h-1.5 rounded-full transition-[width] duration-200 ${i === slideIdx ? "w-6 bg-foreground" : "w-1.5 bg-foreground/50"}`} />
+                    </button>
                   ))}
                 </div>
               )}
@@ -336,53 +314,53 @@ function Index() {
 
 
 
+      {channelsFailed || titlesFailed ? (
+        <div className="page-shell"><LoadFailed what={channelsFailed ? "Live channels" : "Movies and shows"} /></div>
+      ) : null}
+
       {/* LIVE NOW */}
-      {liveNow.length > 0 && (
-        <Row
-          title="Live Right Now"
-          railClassName="live-channel-rail"
-          subtitle="Tune into what's broadcasting across the network."
-          action={
-            <Link to="/channels" className="hidden sm:inline-flex items-center gap-1 text-sm text-[color:var(--secondary-foreground)] hover:text-foreground">
-              All live <ArrowRight className="size-4" />
-            </Link>
-          }
-        >
+      {channelsLoading ? (
+        <Row title="Live right now" shape="live"><CardSkeletons shape="wide" count={5} /></Row>
+      ) : liveNow.length > 0 && (
+        <Row title="Live right now" shape="live" subtitle="What's on air across the network." action={<RowLink to="/channels">All channels</RowLink>}>
           {liveNow.map((c) => (
             <LiveNowCard key={c.id} c={c} />
           ))}
         </Row>
       )}
 
+      {/* CONTINUE WATCHING */}
+      {continueWatching.length > 0 && (
+        <Row title="Continue watching">
+          {continueWatching.map(({ t, pct }) => {
+            const remaining = Math.round(Math.max(0, 100 - pct));
+            return <TitleCard key={t.id} t={t} shape="landscape" preview={false} meta={remaining > 0 ? `${remaining}% left` : "Almost done"} />;
+          })}
+        </Row>
+      )}
+
       {recommendations.length > 0 && (
-        <Row title={viewer ? `Top picks for ${viewer.name}` : "Top picks for you"} subtitle="Based on this profile's likes and actual watching.">
-          {recommendations.map((title) => <TitleCard key={title.id} t={title} portrait={false} layout="rail" />)}
+        <Row title={viewer ? `Top picks for ${viewer.name}` : "Top picks for you"} shape="poster" subtitle="Based on this profile's likes and actual watching.">
+          {recommendations.map((title) => <TitleCard key={title.id} t={title} />)}
         </Row>
       )}
 
       {/* FEATURED ON-DEMAND */}
-      {featuredOnDemand.length > 0 && (
-        <Row
-          title="Featured On-Demand"
-          subtitle="Most-watched movies, podcasts and series across all Lettflix channels."
-          action={
-            <Link to="/movies" className="hidden sm:inline-flex items-center gap-1 text-sm text-[color:var(--secondary-foreground)] hover:text-foreground">
-              Browse all <ArrowRight className="size-4" />
-            </Link>
-          }
-        >
+      {titlesLoading ? (
+        <Row title="Featured on-demand" shape="poster"><CardSkeletons shape="poster" count={7} /></Row>
+      ) : featuredOnDemand.length > 0 && (
+        <Row title="Featured on-demand" shape="poster" subtitle="Most-watched movies, podcasts and series across all channels." action={<RowLink to="/movies">Browse all</RowLink>}>
           {featuredOnDemand.map((t) => (
-            <TitleCard key={t.id} t={t} portrait={false} layout="rail" />
+            <TitleCard key={t.id} t={t} />
           ))}
         </Row>
       )}
-
 
       <PpvEvents layout="rail" />
 
       {/* FEATURED CHANNELS */}
       {featuredChannels.length > 0 && (
-        <Row title="Featured Channels" subtitle="Premium broadcasters and trending networks.">
+        <Row title="Featured channels" shape="wide">
           {featuredChannels.map((c) => (
             <LiveNowCard key={c.id} c={c} />
           ))}
@@ -392,94 +370,43 @@ function Index() {
       {/* SPONSORED */}
       <SponsorBanner placement="home" includeSponsoredEvents />
 
-
       {/* TRENDING */}
       {trending.length > 0 && (
-        <Row title="Trending On Lettflix" subtitle="Most watched across the platform this week.">
+        <Row title="Trending on Lettflix" shape="rank" subtitle="Most watched across the platform this week.">
           {trending.map((t, i) => (
-            <Link key={t.id} to="/movies/$titleId" params={{ titleId: t.id }} aria-label={`#${i + 1} ${t.title}`} className="group shrink-0 w-[78vw] sm:w-[330px] snap-start block">
+            <Link key={t.id} to="/movies/$titleId" params={{ titleId: t.id }} aria-label={`Number ${i + 1}, ${titleCase(t.title)}`} className="group block rounded-md active:opacity-80">
               <div className="flex items-end">
-              <span aria-hidden className="trending-rank shrink-0 -mr-3 sm:-mr-4 select-none font-black leading-[0.74] text-[96px] sm:text-[132px] tracking-[-0.08em]">{i + 1}</span>
-              <div className="relative z-10 min-w-0 flex-1 rounded-xl overflow-hidden border border-border bg-elevated/50">
-                <div className="relative aspect-video overflow-hidden">
-                  <img src={t.hero || t.cover} alt={t.title} loading="lazy" className="size-full object-cover group-hover:scale-105 transition duration-500" />
-                  <div className="absolute inset-0" style={{ background: "var(--gradient-card)" }} />
-                  <div
-                    className="absolute bottom-3 right-3 size-11 rounded-full bg-white/95 grid place-items-center opacity-0 group-hover:opacity-100 transition"
-                    style={{
-                      boxShadow: "0 0 0 3px oklch(0.55 0.22 25 / 0.4), 0 0 20px oklch(0.55 0.22 25 / 0.5), 0 0 45px oklch(0.55 0.22 25 / 0.22)",
-                    }}
-                  >
-                    <Play className="size-5 text-background fill-current ml-0.5" />
-                  </div>
+                <span aria-hidden className="trending-rank -mr-3 shrink-0 select-none text-[96px] font-bold leading-[0.74] tracking-[-0.08em] sm:-mr-4 sm:text-[120px]">{i + 1}</span>
+                <div className="art-frame z-10 aspect-video min-w-0 flex-1 rounded-md">
+                  <MovieArtwork src={t.hero} fallbackSrc={t.cover} alt="" loading="lazy" className="size-full object-cover" />
                 </div>
               </div>
-              </div>
-              <div className="mt-2.5 pl-12 sm:pl-16">
-                <div className="font-semibold leading-tight line-clamp-1">{t.title}</div>
-                <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5">{t.kind} · {t.duration}</div>
+              <div className="mt-3 pl-12 sm:pl-14">
+                <div className="line-clamp-1 text-[0.9375rem] font-semibold leading-snug">{titleCase(t.title)}</div>
+                <div className="mt-0.5 truncate text-sm text-muted-foreground">{t.kind}</div>
               </div>
             </Link>
           ))}
         </Row>
       )}
 
-      {/* CONTINUE WATCHING */}
-      {continueWatching.length > 0 && (
-        <Row title="Continue Watching" subtitle="Pick up where you left off.">
-          {continueWatching.map(({ t, pct }) => {
-            const remaining = Math.max(0, 100 - pct);
-            return (
-              <Link key={t.id} to="/movies/$titleId" params={{ titleId: t.id }} className="group shrink-0 w-[80vw] sm:w-[320px] snap-start rounded-xl overflow-hidden border border-border bg-elevated/50">
-                <div className="relative aspect-video overflow-hidden">
-                  <img src={t.hero || t.cover} alt={t.title} loading="lazy" className="size-full object-cover group-hover:scale-105 transition duration-500" />
-                  <div className="absolute inset-0" style={{ background: "var(--gradient-card)" }} />
-                  <div className="absolute inset-0 grid place-items-center opacity-0 group-hover:opacity-100 transition">
-                    <div
-                      className="size-14 rounded-full bg-white/95 grid place-items-center"
-                      style={{
-                        boxShadow: "0 0 0 3px oklch(0.55 0.22 25 / 0.4), 0 0 20px oklch(0.55 0.22 25 / 0.5), 0 0 45px oklch(0.55 0.22 25 / 0.22)",
-                      }}
-                    >
-                      <Play className="size-5 text-background fill-current ml-0.5" />
-                    </div>
-                  </div>
-                  <div className="absolute bottom-0 inset-x-0 h-1 bg-white/15">
-                    <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-                <div className="p-4 flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-semibold leading-tight line-clamp-1">{t.title}</div>
-                    <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5 flex items-center gap-1.5"><Clock className="size-3" /> {remaining > 0 ? `${remaining}% left` : "Almost done"}</div>
-                  </div>
-                  <Plus className="text-[color:var(--muted-foreground)] size-4" />
-                </div>
-              </Link>
-            );
-          })}
-        </Row>
-      )}
-
       {/* UPCOMING EVENTS */}
       {events.length > 0 && (
-        <Row title="Upcoming Events" subtitle="Conferences, concerts and broadcasts coming soon.">
+        <Row title="Upcoming events" shape="wide">
           {events.map((e) => {
             const { date, time } = formatEventDate(e.startsAt);
             return (
-              <article key={e.id} className="group shrink-0 w-[85vw] sm:w-[340px] snap-start rounded-xl overflow-hidden border border-border bg-elevated/50">
-                <div className="relative aspect-[16/10] overflow-hidden">
-                  <img src={e.coverUrl || ch1} alt={e.name} loading="lazy" className="size-full object-cover group-hover:scale-105 transition duration-500" />
-                  <div className="absolute inset-0" style={{ background: "var(--gradient-card)" }} />
-                  <div className="absolute top-3 left-3 px-2.5 py-1.5 rounded bg-black/60 backdrop-blur text-xs text-white">
-                    <div className="font-bold">{date}</div>
-                    <div className="text-white/70 text-[11px]">{time}</div>
-                  </div>
+              <article key={e.id} className="group">
+                <div className="art-frame aspect-video rounded-lg">
+                  <img src={e.coverUrl || ch1} alt="" loading="lazy" className="size-full object-cover" />
                 </div>
-                <div className="p-4 flex items-center justify-between gap-3">
-                  <div className="font-semibold leading-tight line-clamp-2">{e.name}</div>
-                  <button className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 h-8 rounded-md bg-accent/15 text-accent border border-accent/30 hover:bg-accent/25 transition">
-                    <Bell className="size-3.5" /> Remind
+                <div className="mt-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug">{e.name}</h3>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{date}, {time}</p>
+                  </div>
+                  <button className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-elevated px-4 text-sm font-semibold transition-colors duration-200 hover:bg-surface">
+                    <Bell className="size-4" /> Remind
                   </button>
                 </div>
               </article>
@@ -488,30 +415,21 @@ function Index() {
         </Row>
       )}
 
-      {/* FEATURED COLLECTIONS */}
+      {/* COLLECTIONS — quiet text tiles; collection artwork leads when it exists */}
       {cmsCollections.length > 0 && (
-        <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-14">
-          <div className="flex items-end justify-between mb-5">
-            <div>
-              <h2 className="text-xl lg:text-2xl font-semibold tracking-tight">Featured Collections</h2>
-              <p className="text-sm text-[color:var(--muted-foreground)] mt-1">Curated worlds across categories you love.</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
-            {cmsCollections.slice(0, 8).map((col, i) => (
+        <section className="page-shell section-gap">
+          <h2 className="type-section mb-4">Collections</h2>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {cmsCollections.slice(0, 8).map((col) => (
               <Link
                 key={col.id}
                 to="/collections/$collectionId"
                 params={{ collectionId: col.slug }}
-                className="group relative overflow-hidden rounded-xl border border-border p-5 h-32 flex flex-col justify-between hover:border-foreground/20 transition"
-                style={{ background: COLLECTION_GRADIENTS[i % COLLECTION_GRADIENTS.length] }}
+                className="group relative isolate flex min-h-24 flex-col overflow-hidden rounded-lg bg-surface p-4 transition-colors duration-200 hover:bg-elevated active:opacity-80 sm:p-5"
               >
-                {col.isFeatured ? <Sparkles className="size-6 text-white/90" /> : <Heart className="size-6 text-white/90" />}
-                <div>
-                  <div className="font-semibold text-white">{col.name}</div>
-                  <div className="text-xs text-white/70 line-clamp-1">{col.description ?? "Curated collection"}</div>
-                </div>
-                <ArrowRight className="absolute top-5 right-5 size-4 text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                {col.coverUrl && <img src={col.coverUrl} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover opacity-40" />}
+                <div className="font-display text-base font-semibold">{col.name}</div>
+                {col.description && <div className="mt-1 line-clamp-2 text-sm text-secondary-foreground">{col.description}</div>}
               </Link>
             ))}
           </div>
@@ -519,25 +437,15 @@ function Index() {
       )}
 
       {/* CTA */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-20">
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-elevated/40 p-10 lg:p-16 text-center">
-          <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/60 border border-border text-xs">
-            <Sparkles className="size-3.5 text-accent" /> One subscription. Everything.
+      <section className="page-shell section-gap">
+        <div className="flex flex-col gap-6 rounded-lg bg-surface p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:p-12">
+          <div className="max-w-2xl">
+            <h2 className="type-section">One subscription for everything on Lettflix</h2>
+            <p className="mt-2 text-base text-secondary-foreground">Live channels, radio, podcasts and on-demand films in one place.</p>
           </div>
-          <h2 className="mt-5 text-3xl lg:text-5xl font-display font-extrabold tracking-tight max-w-3xl mx-auto leading-tight">
-            Live television, radio, podcasts and on-demand — together at last.
-          </h2>
-          <p className="mt-4 text-[color:var(--secondary-foreground)] max-w-xl mx-auto">
-            Join millions discovering channels, ministries and creators on the world's first unified broadcast ecosystem.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link to="/pricing" className="inline-flex items-center gap-2 px-7 h-12 rounded-md bg-[image:var(--gradient-live)] text-primary-foreground font-semibold shadow-[var(--shadow-glow)] hover:opacity-95 transition">
-              Start Watching <ArrowRight className="size-4" />
-            </Link>
-            <Link to="/pricing" className="inline-flex items-center gap-2 px-7 h-12 rounded-md bg-elevated/80 border border-border hover:bg-elevated transition font-medium">
-              <RadioIcon className="size-4" /> See Pricing
-            </Link>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Button asChild className="h-11 px-6"><Link to="/channels">Start watching</Link></Button>
+            <Button asChild variant="secondary" className="h-11 px-6"><Link to="/pricing">See pricing</Link></Button>
           </div>
         </div>
       </section>
@@ -547,38 +455,36 @@ function Index() {
   );
 }
 
+function RowLink({ to, children }: { to: "/channels" | "/movies"; children: string }) {
+  return (
+    <Link to={to} className="inline-flex h-11 shrink-0 items-center gap-1 text-sm font-medium text-secondary-foreground transition-colors duration-200 hover:text-foreground">
+      {children} <ChevronRight className="size-4" />
+    </Link>
+  );
+}
+
 function LiveNowCard({ c }: { c: Channel }) {
   const brand = useBrandColor(c.logoImg, c.banner);
-  // Darken the brand colour so white text stays readable; maroon until a colour is found.
-  const tint = (a: number) =>
-    brand ? `color-mix(in oklab, rgb(${brand} / ${a}) 62%, rgb(0 0 0 / ${a}))` : `oklch(0.24 0.59 359.4 / ${a})`;
+  const programme = programmeTitle(c);
   return (
-            <article
-              className="group relative shrink-0 w-[80vw] sm:w-[300px] md:w-[340px] snap-start rounded-xl overflow-hidden border border-border bg-elevated/50 hover:border-primary/40 transition"
-            >
-              <Link to="/channels/$channelId" params={{ channelId: c.id }} hash="watch" className="block">
-                <div className="relative aspect-video overflow-hidden">
-                  <ChannelArtwork channel={c} alt={c.name} loading="lazy" className="size-full" />
-                  <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 50%, ${tint(0.45)} 100%)` }} />
-                  {c.isLive && <span className="absolute top-3 left-3 inline-flex items-center px-2 py-1 rounded text-[11px] font-bold tracking-wide bg-[image:var(--gradient-live)] text-primary-foreground live-pulse">
-                    LIVE
-                  </span>}
-                  <span className="absolute top-3 right-3 text-[11px] px-2 py-1 rounded bg-black/60 backdrop-blur text-white/90 live-channel-viewers">
-                    {c.viewers}<span className="live-channel-watching"> watching</span>
-                  </span>
-                  <ChannelPlayIndicator />
-                </div>
-                <div className="p-4 channel-card-info" style={{ background: `linear-gradient(180deg, ${tint(0.75)}, ${tint(0.95)})`, transition: "background 400ms" }}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 truncate text-xs font-semibold uppercase tracking-wider text-white/90">{c.category}</div>
-                    <span className="text-white/70" aria-label="Reminder">
-                      <Bell className="size-3.5" />
-                    </span>
-                  </div>
-                  <div className="mt-1.5 font-semibold leading-tight line-clamp-1 text-white">{c.nowPlaying.title || "Live broadcast"}</div>
-                  <div className="text-sm text-white/70 mt-0.5 truncate">{c.name}</div>
-                </div>
-              </Link>
-            </article>
+    <Link
+      to="/channels/$channelId"
+      params={{ channelId: c.id }}
+      hash="watch"
+      className="group flex h-full flex-col overflow-hidden rounded-lg active:opacity-80"
+      // The panel takes a muted tone from the channel's own artwork.
+      style={{ background: brand ? `color-mix(in oklab, rgb(${brand}) 34%, var(--background))` : "var(--surface)" }}
+    >
+      <div className="art-frame aspect-video">
+        <ChannelArtwork channel={c} alt="" loading="lazy" className="size-full" />
+        {c.isLive && <span className="live-pulse absolute left-2 top-2 inline-flex items-center rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">Live</span>}
+        {c.viewers && c.viewers !== "—" && <span className="absolute right-2 top-2 hidden rounded-sm bg-background/80 px-2 py-1 text-xs sm:block">{c.viewers} watching</span>}
+        <ChannelPlayIndicator />
+      </div>
+      <div className="min-w-0 flex-1 px-3 py-3 sm:px-4">
+        <div className="line-clamp-1 text-[0.9375rem] font-semibold leading-snug">{programme || c.name}</div>
+        <div className="mt-0.5 truncate text-sm text-secondary-foreground">{programme ? c.name : c.category}</div>
+      </div>
+    </Link>
   );
 }

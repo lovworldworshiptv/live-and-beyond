@@ -28,7 +28,7 @@ export function PlaybackPreferences() {
         <div className={row}>
           <span className={icon}><Captions className="size-5" /></span>
           <div className="min-w-0"><label htmlFor="pref-captions" className="text-sm font-medium">Captions</label><p className="text-xs text-muted-foreground mt-0.5">Show subtitles automatically</p></div>
-          <Switch id="pref-captions" className="scale-110" checked={settings.captions} onCheckedChange={(v) => update("captions", v, v ? "Captions on" : "Captions off")} />
+          <Switch id="pref-captions" className="relative scale-110 after:absolute after:-inset-3 after:content-['']" checked={settings.captions} onCheckedChange={(v) => update("captions", v, v ? "Captions on" : "Captions off")} />
         </div>
         <div className={row}>
           <span className={icon}><Captions className="size-5" /></span>
@@ -43,12 +43,12 @@ export function PlaybackPreferences() {
         <div className={row}>
           <span className={icon}><PlayCircle className="size-5" /></span>
           <div className="min-w-0"><label htmlFor="pref-autoplay" className="text-sm font-medium">Autoplay</label><p className="text-xs text-muted-foreground mt-0.5">Start playing when you open a title</p></div>
-          <Switch id="pref-autoplay" className="scale-110" checked={settings.autoplayPlayback} onCheckedChange={(v) => update("autoplayPlayback", v, v ? "Autoplay on" : "Autoplay off")} />
+          <Switch id="pref-autoplay" className="relative scale-110 after:absolute after:-inset-3 after:content-['']" checked={settings.autoplayPlayback} onCheckedChange={(v) => update("autoplayPlayback", v, v ? "Autoplay on" : "Autoplay off")} />
         </div>
         <div className={row}>
           <span className={icon}><PlayCircle className="size-5" /></span>
           <div className="min-w-0"><label htmlFor="pref-previews" className="text-sm font-medium">Autoplay previews</label><p className="text-xs text-muted-foreground mt-0.5">Muted previews when browsing</p></div>
-          <Switch id="pref-previews" className="scale-110" checked={settings.autoplayPreviews} onCheckedChange={(v) => update("autoplayPreviews", v, v ? "Previews on" : "Previews off")} />
+          <Switch id="pref-previews" className="relative scale-110 after:absolute after:-inset-3 after:content-['']" checked={settings.autoplayPreviews} onCheckedChange={(v) => update("autoplayPreviews", v, v ? "Previews on" : "Previews off")} />
         </div>
       </div>
     </section>

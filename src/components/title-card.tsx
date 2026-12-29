@@ -8,23 +8,22 @@ import { ShareMenu } from "./share-menu";
 import type { Title } from "@/lib/catalog";
 import { MovieArtwork } from "./movie-artwork";
 import { isFresh } from "@/lib/fresh";
+import { titleCase } from "@/lib/title-case";
 
 const PREVIEW_WIDTH = 340;
 
 export function TitleCard({
   t,
-  rank,
-  portrait = true,
-  size = "md",
+  shape = "poster",
   preview = true,
-  layout = "grid",
+  meta,
 }: {
   t: Title;
-  rank?: number;
-  portrait?: boolean;
-  size?: "sm" | "md" | "lg";
+  /** Films and series are tall, podcasts and music square, everything resumable or mixed is wide. */
+  shape?: "poster" | "landscape" | "square";
   preview?: boolean;
-  layout?: "grid" | "rail";
+  /** Replaces the kind and year under the title, e.g. "40% left". */
+  meta?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -109,56 +108,45 @@ export function TitleCard({
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
   }, []);
 
-  const widthClass = layout === "rail" && !portrait ? (size === "lg" ? "w-[85vw] sm:w-[340px]" : "w-[62vw] sm:w-[260px]") : "w-full max-w-full";
+  const name = titleCase(t.title);
+  // Tall artwork carries no caption of its own, so the title moves below it.
+  const [tallArt, setTallArt] = useState(false);
+  const titleOnPoster = shape === "poster" && !tallArt;
+  const watched = progress && progress.positionPct > 0 && progress.positionPct < 98 ? Math.max(4, progress.positionPct) : null;
 
   return (
     <div
       ref={cardRef}
-      className={`group relative min-w-0 shrink-0 snap-start ${widthClass}`}
+      className="group relative min-w-0"
       onMouseEnter={preview ? openSoon : undefined}
       onMouseLeave={preview ? closeSoon : undefined}
     >
       <Link
         to="/movies/$titleId"
         params={{ titleId: t.id }}
-        className="block"
+        className="block rounded-md active:opacity-80"
       >
-        <div
-          className={`relative rounded-xl overflow-hidden border border-border bg-elevated/50 transition ${
-            portrait ? "aspect-[2/3]" : "aspect-video"
-          }`}
-        >
-          <MovieArtwork
-            src={portrait ? t.cover : t.hero || t.cover}
-            fallbackSrc={portrait ? t.hero : t.cover}
-            alt={t.title}
-            loading="lazy"
-            className="size-full object-cover transition duration-500 group-hover:scale-105"
-          />
-          <div className="absolute inset-0" style={{ background: "var(--gradient-card)" }} />
-          {rank ? (
-            <span className="absolute top-3 left-3 text-[11px] font-bold px-2 py-1 rounded bg-background/60 backdrop-blur">
-              #{rank}
-            </span>
-          ) : isFresh(t) ? (
-            <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-1 rounded bg-primary text-primary-foreground shadow">Fresh</span>
-          ) : null}
-          <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-background/60 backdrop-blur text-foreground/90">
-            {t.kind}
-          </span>
-          {progress && progress.positionPct < 98 && (
-            <div className="absolute inset-x-3 bottom-3">
-              <div className="h-1 bg-foreground/20 rounded overflow-hidden">
-                <div className="h-full bg-primary" style={{ width: `${Math.max(4, progress.positionPct)}%` }} />
-              </div>
-            </div>
+        <div className={`art-frame rounded-md ${shape === "poster" ? "aspect-[2/3]" : shape === "square" ? "aspect-square" : "aspect-video"}`}>
+          {shape === "poster" ? (
+            <PosterArt t={t} name={name} tall={tallArt} onTall={setTallArt} />
+          ) : (
+            <MovieArtwork
+              src={shape === "square" ? t.cover : t.hero || t.cover}
+              fallbackSrc={shape === "square" ? t.hero : t.cover}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
           )}
-          {!progress && (
-            <div className="absolute inset-x-0 bottom-0 p-3">
-              <div className="text-sm font-semibold leading-tight line-clamp-2">{t.title}</div>
+          {isFresh(t) && <span className="absolute left-2 top-2 rounded-sm bg-foreground px-2 py-1 text-xs font-semibold text-background">Fresh</span>}
+          {watched !== null && (
+            <div role="progressbar" aria-label={`${name} viewing progress`} aria-valuenow={Math.round(watched)} aria-valuemin={0} aria-valuemax={100} className="absolute inset-x-0 bottom-0 h-1 bg-background/70">
+              <div className="h-full bg-live-bright" style={{ width: `${watched}%` }} />
             </div>
           )}
         </div>
+        {titleOnPoster ? <span className="sr-only">{name}</span> : <div className="mt-3 line-clamp-1 text-[0.9375rem] font-semibold leading-snug">{name}</div>}
+        <div className={`truncate text-sm text-muted-foreground ${titleOnPoster ? "mt-2.5" : "mt-0.5"}`}>{meta ?? [t.kind, t.year].filter(Boolean).join(", ")}</div>
       </Link>
 
       {/* Hover preview — portaled + fixed so it never gets clipped by scroll rows */}
@@ -170,7 +158,7 @@ export function TitleCard({
             onMouseEnter={cancelClose}
             onMouseLeave={closeSoon}
           >
-            <div className="rounded-xl overflow-hidden border border-border bg-elevated shadow-[var(--shadow-card)] animate-in fade-in zoom-in-95 duration-150">
+            <div className="overflow-hidden rounded-lg bg-elevated shadow-[var(--shadow-card)] animate-in fade-in zoom-in-95 duration-150">
               <div className="relative aspect-video">
                 <MovieArtwork src={t.hero} fallbackSrc={t.cover} alt="" className="size-full object-cover" />
                 {previewSrc && <video
@@ -191,7 +179,7 @@ export function TitleCard({
                     e.stopPropagation();
                     setMuted((m) => !m);
                   }}
-                  className="absolute top-3 right-3 size-8 grid place-items-center rounded-full bg-background/70 backdrop-blur border border-foreground/10 hover:bg-background/90 transition"
+                  className="absolute top-3 right-3 size-11 grid place-items-center rounded-full bg-background/80 hover:bg-background/90 transition"
                 >
                   {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
                 </button>
@@ -201,9 +189,6 @@ export function TitleCard({
                       to="/movies/$titleId"
                       params={{ titleId: t.id }}
                       className="size-11 grid place-items-center rounded-full bg-foreground text-background hover:bg-foreground/90 transition"
-                      style={{
-                        boxShadow: "0 0 0 3px oklch(0.55 0.22 25 / 0.3), 0 0 20px oklch(0.55 0.22 25 / 0.4), 0 0 45px oklch(0.55 0.22 25 / 0.18)",
-                      }}
                       aria-label="Play"
                     >
                       <Play className="size-5 fill-current ml-0.5" />
@@ -214,8 +199,8 @@ export function TitleCard({
                         e.stopPropagation();
                         toggle(t.id);
                       }}
-                      className={`size-9 grid place-items-center rounded-full border transition ${
-                        inList ? "bg-primary/90 border-primary" : "bg-background/60 border-foreground/20 hover:bg-background/80"
+                      className={`size-11 grid place-items-center rounded-full border transition ${
+                        inList ? "bg-foreground text-background border-foreground" : "bg-background/60 border-foreground/20 hover:bg-background/80"
                       }`}
                       aria-label={inList ? "Remove from My List" : "Add to My List"}
                     >
@@ -226,7 +211,7 @@ export function TitleCard({
                   <Link
                     to="/movies/$titleId"
                     params={{ titleId: t.id }}
-                    className="size-9 grid place-items-center rounded-full bg-background/60 border border-foreground/20 hover:bg-background/80 transition"
+                    className="size-11 grid place-items-center rounded-full bg-background/60 border border-foreground/20 hover:bg-background/80 transition"
                     aria-label="More info"
                   >
                     <Info className="size-4" />
@@ -234,8 +219,8 @@ export function TitleCard({
                 </div>
               </div>
               <div className="p-3">
-                <div className="text-sm font-semibold leading-tight line-clamp-1">{t.title}</div>
-                <div className="mt-1 flex items-center gap-2 text-[11px] text-[color:var(--muted-foreground)]">
+                <div className="text-sm font-semibold leading-tight line-clamp-1">{name}</div>
+                <div className="mt-1 flex items-center gap-2 text-xs text-secondary-foreground">
                   <span className="px-1.5 py-0.5 rounded border border-border">{t.rating}</span>
                   <span>{t.year}</span>
                   <span>·</span>
@@ -248,5 +233,26 @@ export function TitleCard({
           document.body,
         )}
     </div>
+  );
+}
+
+/**
+ * Tall poster from whatever artwork exists. True portrait art fills the frame; wide or square art is
+ * shown whole at the top and its own softened colours carry down behind the title, so nothing is cut off.
+ */
+function PosterArt({ t, name, tall, onTall }: { t: Title; name: string; tall: boolean; onTall: (tall: boolean) => void }) {
+  return (
+    <>
+      {!tall && <MovieArtwork src={t.cover} fallbackSrc={t.hero} alt="" aria-hidden="true" loading="lazy" className="poster-backdrop absolute inset-0 size-full object-cover" />}
+      <MovieArtwork
+        src={t.cover}
+        fallbackSrc={t.hero}
+        alt=""
+        loading="lazy"
+        onLoad={(e) => onTall(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.2)}
+        className={tall ? "absolute inset-0 size-full object-cover" : "poster-still absolute inset-x-0 top-0 w-full"}
+      />
+      {!tall && <span aria-hidden="true" className="poster-title absolute inset-x-0 bottom-0 line-clamp-3 p-3 sm:p-4">{name}</span>}
+    </>
   );
 }

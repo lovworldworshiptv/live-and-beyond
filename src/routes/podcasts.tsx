@@ -26,7 +26,6 @@ function PodcastsPage() {
   return (
     <CatalogBrowse
       kinds={["Podcast"]}
-      eyebrow="Featured Podcast"
       heading="Podcasts"
       subheading="Conversations, teaching and audio storytelling on demand."
       shape="square"

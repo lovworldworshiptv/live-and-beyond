@@ -34,7 +34,7 @@ function CommunityPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <SiteHeader />
-      <main className="flex-1 mx-auto w-full max-w-[1480px] px-6 lg:px-10 py-16">
+      <main className="flex-1 page-shell py-16">
         <Users className="size-10 text-accent mb-6" />
         <h1 className="text-4xl font-bold">Lettflix Community</h1>
         <p className="mt-4 text-muted-foreground max-w-xl">Watch parties, fan clubs and community chat are coming soon. No public rooms are available yet.</p>

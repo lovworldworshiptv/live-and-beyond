@@ -34,18 +34,18 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" aria-label="Get the app" title="Get the app" className={compact ? "h-10 shrink-0 px-2 sm:px-3" : "min-h-11"}>
-          <Smartphone className="size-4 shrink-0" aria-hidden="true" />
+        <Button variant="outline" aria-label="Get the app" title="Get the app" className={compact ? "h-11 min-w-11 shrink-0 border-0 bg-transparent px-2 sm:px-3" : "min-h-11"}>
+          <Smartphone className="!size-5 shrink-0" aria-hidden="true" />
           <span className={compact ? "hidden xl:inline" : ""}>Get the app</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="app-dialog-shell w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl">
+      <DialogContent className="app-dialog-shell w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto rounded-lg">
         <div className="relative flex items-center gap-3">
           <span className="app-logo-tile grid size-11 shrink-0 place-items-center rounded-xl">
             <img src={logoIcon.url} alt="" className="size-7 object-contain" />
           </span>
           <DialogHeader className="min-w-0 text-left">
-            <DialogTitle className="font-display tracking-tight">Get Lettflix on your device</DialogTitle>
+            <DialogTitle className="font-display">Get Lettflix on your device</DialogTitle>
             <DialogDescription>Keep live TV, radio and movies within easy reach.</DialogDescription>
           </DialogHeader>
         </div>

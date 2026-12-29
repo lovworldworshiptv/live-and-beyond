@@ -26,7 +26,6 @@ function DocumentariesPage() {
   return (
     <CatalogBrowse
       kinds={["Documentary"]}
-      eyebrow="Featured Documentary"
       heading="Documentaries"
       subheading="Real people, real events, told in full."
       shape="landscape"

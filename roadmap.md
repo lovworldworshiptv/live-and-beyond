@@ -1,5 +1,11 @@
 # Lettflix Roadmap
 
+## UI upgrade, new hero and LETT Music (9 phases, one at a time; wait for the owner's "next phase")
+- [x] Phase 1: shared layout, type, shelves, cards and states across Home, Channels, Movies, Series, Podcasts, Radio, Guide, Pricing and Profile. Checked at 360/390/768/1024/1440/1920px with no sideways overflow; 185 tests pass. Direct collection links repaired.
+- [ ] Phase 2: homepage hero (new banner art, phone image field, Lettflix Movies launch slide, remove Pre-LIMA slide). Waiting for "next phase".
+- [ ] Phases 3-9: LETT Music, billing and launch, in order. Waiting on each approval.
+- [ ] Event "Remind"/"Notify Me"/"Add" buttons have never been connected; decide whether to connect or remove them.
+
 ## TV compatibility review
 - [x] Studied the full official Android TV checklist and recorded mandatory Tier 3 and optional Tier 2/1 requirements in docs/android-tv-readiness.md; native packaging cannot be added in this web-only project.
 - [x] Synchronized Movies-first Live Right Now, real Trending rankings, film eligibility, programme actions and viewer CMS gates; TV stays free of mobile-download prompts and creator/admin editors.

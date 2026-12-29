@@ -11,23 +11,23 @@
 
 - Public discovery lists must use published CMS rows and published schedule entries, never seed catalog fallbacks, so empty catalogues stay honest.
 - Channel library filter mode is persisted on the channel; genre options derive from published title genre values and category options from content kinds, sharing one tested filter helper.
-- Shared AdaptiveControls measures in-flow command content without decorative overlays or transformed label widths; overflow fallback uses one tested fit helper and retains accessible names to prevent label flicker.
+- AdaptiveControls measures in-flow command content only; overflow fallback uses one tested fit helper and keeps accessible names, preventing label flicker.
 - Radio metadata polls the configured provider or the stream's own Icecast status feed, matches the playing mount and preserves manual metadata; song scrolling respects reduced motion so live titles stay truthful and accessible.
 - Featured On-Demand reads the narrow public aggregate RPC for platform-wide playback starts; raw viewer analytics stay private, and native media playing events count once per loaded title using CMS UUIDs rather than slugs.
 - Movie artwork uses MovieArtwork to try the same title's alternate image then a bundled brand fallback; never substitute another title's artwork when a URL fails.
-- Viewing progress is recorded from media playback events, never card navigation, so Continue Watching reflects actual viewing.
-- Creator Studio overview reuses the analytics panel rather than simulated statistics, so overview and detailed analytics share one source.
+- Viewing progress comes from media playback events, never card navigation, so Continue Watching is real.
+- Creator Studio overview reuses the analytics panel, never simulated statistics, so both share one source.
 - Profile resolves device-saved IDs against published CMS content and shows only the authenticated account profile; this avoids invented personalization and family accounts.
-- Studio workspace status reads persisted channel/input state without changing broadcast lifecycle; transient Starting comes from the existing broadcast action.
-- Device personalization writes happen outside React state updater callbacks; synchronous store events must not trigger duplicate toggles during render replay.
+- Studio status reads persisted channel/input state, never changing broadcast lifecycle; transient Starting comes from the broadcast action.
+- Device personalization writes happen outside React state updaters, so render replay cannot toggle twice.
 - Mobile bottom clearance is CSS-driven by `data-bottom-nav`, `data-radio-player` and `data-site-footer` in styles.css; the footer absorbs nav clearance so pages end flush with no strip below it.
 - Account avatars live in `profiles.avatar_url` as a preset key (`preset:male`/`preset:female`) or a signed URL to the private `avatars` bucket (`<user id>/` folder); resolve through `src/lib/account-profile.ts` so header, Profile and Account stay in sync.
 - Copy/selection blocking lives in ContentProtection; Studio/Admin routes, form fields and [data-allow-copy] are exempt so creators can copy keys and IDs, and in-app copy buttons use the Clipboard API so they keep working.
-- Browser/app icons (favicon, apple-touch-icon, manifest icons) are static files in `public/` derived from the `lettflix-icon` asset, so tabs, home-screen installs and lock-screen artwork share one brand mark; regenerate them together when the logo changes.
+- Browser/app icons are static files in `public/` derived from the `lettflix-icon` asset; regenerate them together when the logo changes so every surface shares one mark.
 - Video players expose only the browser's native fullscreen button (beside volume), by user choice; no custom overlay button and no forced redirect to the frame, which caused fullscreen drop-outs. Double-click still uses `usePlayerFullscreen` on the frame.
 - Video frames share viewport-constrained 16:9 sizing through data-video-player; contain playback without cropping, while audio frames retain their own proportions.
 - Live provider operations must call the existing channel-management permission function before external side effects; preserve owner, team and admin access and fail closed on lookup errors.
-- Account security actions use verified Auth requests; unavailable payments, community rooms and account deletion must never display simulated success.
+- Account security actions use verified Auth requests; unavailable features never display simulated success.
 - Channel thumbnails use ChannelArtwork to contain the entire foreground image over a full-frame softened copy of the same artwork, avoiding letterbox gaps without cropping logos; recover failed URLs with category-matched editorial artwork that never implies a real current programme.
 - Background-removed channel art replaces only its matching CMS image; later CMS uploads win.
 - Channel overview shelves and libraries share the published CMS library fetch, combining channel_id uploads with curated slug links and deduplicating titles, so creator-published movies appear without manual linking.
@@ -49,3 +49,5 @@
 - PPV checkout uses a server-fixed return URL, isolated sandbox secrets, a 30-minute order reuse window and durable one-shot initiation claim; verified webhook hashes deduplicate completed events while unfinished attempts retry atomic settlement.
 - PPV sessions use durable order-locked newest-session takeover with fail-closed renewal and country checks; financial receipts insert balanced pending entries and refund reversals transactionally, never available payout balances.
 - PPV platform settings reads require admin or existing non-deleted channel-management access, preserving Studio configuration while denying ordinary viewers.
+- Viewer pages share styles.css utilities (`page-shell`, `section-gap`, `type-*`, `grid-*`) plus `Row`, `TitleCard` and `page-parts`; add variants there, not per page, so pages stay identical.
+- Tall title cards show wide artwork whole over its softened copy, so landscape uploads are never cropped.

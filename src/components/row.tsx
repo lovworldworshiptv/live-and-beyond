@@ -1,60 +1,78 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
+export type RailShape = "poster" | "landscape" | "wide" | "square" | "live" | "rank";
+
+/** One horizontal shelf. The shape sets how many cards fit at each screen size. */
 export function Row({
   title,
   subtitle,
   children,
   action,
-  railClassName,
+  shape = "landscape",
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
   action?: ReactNode;
-  railClassName?: string;
+  shape?: RailShape;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+
+  useEffect(() => {
+    const rail = ref.current;
+    if (!rail) return;
+    const measure = () => {
+      const start = rail.scrollLeft <= 4;
+      const end = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4;
+      setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
+    measure();
+    rail.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => {
+      rail.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
+  }, [children]);
+
   const scroll = (dir: 1 | -1) => {
-    ref.current?.scrollBy({ left: dir * (ref.current.clientWidth * 0.85), behavior: "smooth" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: reduced ? "instant" : "smooth" });
   };
 
   return (
-    <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 mb-4">
+    <section className="page-shell section-gap">
+      <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:items-end">
         <div className="min-w-0">
-          <h2 className="text-xl lg:text-2xl font-semibold tracking-tight">{title}</h2>
-          {subtitle && (
-            <p className="text-sm text-[color:var(--muted-foreground)] mt-1">{subtitle}</p>
-          )}
+          <h2 className="type-section">{title}</h2>
+          {subtitle && <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          {action}
-          <div className="hidden md:flex items-center gap-1">
-            <Button variant="ghost" size="icon"
-              onClick={() => scroll(-1)}
-              className="size-9 grid place-items-center rounded-full bg-elevated/70 hover:bg-elevated border border-border transition"
-              aria-label="Scroll left"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon"
-              onClick={() => scroll(1)}
-              className="size-9 grid place-items-center rounded-full bg-elevated/70 hover:bg-elevated border border-border transition"
-              aria-label="Scroll right"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
-        </div>
+        {action && <div className="sm:-mb-2.5">{action}</div>}
       </div>
-      <div
-        ref={ref}
-        className={`flex gap-4 overflow-x-auto scrollbar-none media-rail snap-x snap-mandatory scroll-pl-6 lg:scroll-pl-10 -mx-6 lg:-mx-10 px-6 lg:px-10 pb-2 ${railClassName ?? ""}`}
-      >
-        {children}
+      <div className="group/rail relative">
+        <div ref={ref} data-rail={shape} className="media-rail scrollbar-none">
+          {children}
+        </div>
+        {!edges.start && <RailArrow side="left" label={`Scroll ${title} back`} onClick={() => scroll(-1)} />}
+        {!edges.end && <RailArrow side="right" label={`Scroll ${title} forward`} onClick={() => scroll(1)} />}
       </div>
     </section>
+  );
+}
+
+function RailArrow({ side, label, onClick }: { side: "left" | "right"; label: string; onClick: () => void }) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={`rail-arrow absolute z-20 size-12 place-items-center rounded-full bg-foreground text-background transition-opacity duration-200 active:opacity-80 ${side === "left" ? "-left-4" : "-right-4"}`}
+    >
+      <Icon className="size-6" />
+    </button>
   );
 }

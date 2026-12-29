@@ -1,17 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
-import {
-  Check,
-  Sparkles,
-  Crown,
-  Users,
-  Zap,
-  Tv,
-  Radio,
-  Download,
-  ShieldCheck,
-  ArrowRight,
-} from "lucide-react";
+import { Check, Tv, Radio, Download, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
@@ -44,7 +33,6 @@ type Plan = {
   tagline: string;
   monthly: number;
   yearly: number;
-  icon: typeof Sparkles;
   featured?: boolean;
   cta: string;
   features: string[];
@@ -58,7 +46,6 @@ const plans: Plan[] = [
     tagline: "Sample the network",
     monthly: 0,
     yearly: 0,
-    icon: Sparkles,
     cta: "Get started",
     features: [
       "Access to 20+ free live channels",
@@ -78,7 +65,6 @@ const plans: Plan[] = [
     tagline: "For everyday viewers",
     monthly: 9.99,
     yearly: 99,
-    icon: Zap,
     cta: "Start Standard",
     features: [
       "All 200+ live channels, ad-free",
@@ -99,7 +85,6 @@ const plans: Plan[] = [
     tagline: "The complete broadcast",
     monthly: 15.99,
     yearly: 159,
-    icon: Crown,
     featured: true,
     cta: "Go Premium",
     features: [
@@ -122,7 +107,6 @@ const plans: Plan[] = [
     tagline: "Up to 7 profiles",
     monthly: 22.99,
     yearly: 229,
-    icon: Users,
     cta: "Start Family",
     features: [
       "Everything in Premium",
@@ -209,29 +193,19 @@ function PricingPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div
-          className="absolute inset-0 -z-10 opacity-60"
-          style={{ background: "var(--gradient-hero)" }}
-        />
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-16 pb-14 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-elevated/70 border border-border text-xs font-medium">
-            <Sparkles className="size-3.5 text-accent" /> One subscription, the whole network
-          </div>
-          <h1 className="mt-5 text-4xl lg:text-6xl font-extrabold tracking-tight max-w-3xl mx-auto">
-            Pricing built for every kind of viewer
-          </h1>
-          <p className="mt-5 text-lg text-[color:var(--secondary-foreground)] max-w-2xl mx-auto">
+      <section className="page-shell page-top pb-10">
+          <h1 className="type-display max-w-3xl">Pricing built for every kind of viewer</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-secondary-foreground">
             Live TV, radio, podcasts and premium on-demand from the entire
             LoveWorld network. Cancel anytime. 14-day free trial on every paid plan.
           </p>
 
           {/* Toggle */}
-          <div className="mt-8 inline-flex p-1 rounded-full bg-elevated/70 border border-border">
+          <div className="mt-6 inline-flex rounded-md bg-surface p-1">
             <button
+              aria-pressed={cycle === "monthly"}
               onClick={() => setCycle("monthly")}
-              className={`px-5 h-9 rounded-full text-sm font-medium transition ${
+              className={`h-11 rounded-sm px-5 text-sm font-medium transition-colors duration-200 ${
                 cycle === "monthly"
                   ? "bg-foreground text-background"
                   : "text-[color:var(--secondary-foreground)]"
@@ -240,52 +214,46 @@ function PricingPage() {
               Monthly
             </button>
             <button
+              aria-pressed={cycle === "yearly"}
               onClick={() => setCycle("yearly")}
-              className={`px-5 h-9 rounded-full text-sm font-medium transition inline-flex items-center gap-2 ${
+              className={`h-11 rounded-sm px-5 text-sm font-medium transition-colors duration-200 inline-flex items-center gap-2 ${
                 cycle === "yearly"
                   ? "bg-foreground text-background"
                   : "text-[color:var(--secondary-foreground)]"
               }`}
             >
               Yearly
-              <span className="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-accent/20 text-accent">
+              <span className="text-sm font-normal opacity-80">
                 Save 17%
               </span>
             </button>
           </div>
-        </div>
       </section>
 
       {/* Plans */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 -mt-6 mb-16">
+      <section className="page-shell">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => {
             const price = cycle === "monthly" ? p.monthly : p.yearly / 12;
-            const Icon = p.icon;
             return (
               <div
                 key={p.id}
-                className={`relative rounded-2xl p-6 flex flex-col transition ${
+                className={`relative flex flex-col rounded-lg p-6 ${
                   p.featured
-                    ? "border-2 border-accent bg-accent/5 shadow-[var(--shadow-glow)]"
-                    : "border border-border bg-elevated/40"
+                    ? "bg-elevated"
+                    : "bg-surface"
                 }`}
               >
-                {p.featured && (
-                  <div className="absolute -top-3 left-6 px-3 py-1 rounded-full bg-accent text-accent-foreground text-[10px] font-bold uppercase tracking-widest">
-                    Most popular
-                  </div>
-                )}
-                <div className="size-10 rounded-lg bg-accent/10 grid place-items-center">
-                  <Icon className="size-5 text-accent" />
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="type-section">{p.name}</h2>
+                  {p.featured && <span className="text-sm font-medium text-secondary-foreground">Most popular</span>}
                 </div>
-                <div className="mt-4 text-xl font-bold">{p.name}</div>
-                <div className="text-sm text-[color:var(--muted-foreground)]">
+                <div className="mt-1 text-sm text-secondary-foreground">
                   {p.tagline}
                 </div>
                 <div className="mt-5">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold tracking-tight">
+                    <span className="font-display text-4xl font-bold tabular-nums">
                       ${price.toFixed(price % 1 === 0 ? 0 : 2)}
                     </span>
                     <span className="text-sm text-[color:var(--muted-foreground)]">
@@ -293,12 +261,12 @@ function PricingPage() {
                     </span>
                   </div>
                   {cycle === "yearly" && p.yearly > 0 && (
-                    <div className="text-xs text-[color:var(--muted-foreground)] mt-1">
+                    <div className="mt-1 text-sm text-muted-foreground">
                       Billed ${p.yearly}/year
                     </div>
                   )}
                   {p.monthly === 0 && (
-                    <div className="text-xs text-[color:var(--muted-foreground)] mt-1">
+                    <div className="mt-1 text-sm text-muted-foreground">
                       Free forever
                     </div>
                   )}
@@ -310,7 +278,7 @@ function PricingPage() {
                       key={f}
                       className="flex items-start gap-2 text-sm text-[color:var(--secondary-foreground)]"
                     >
-                      <Check className="size-4 text-accent shrink-0 mt-0.5" />
+                      <Check className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -319,7 +287,7 @@ function PricingPage() {
                   {p.limits.map((l) => (
                     <div
                       key={l.label}
-                      className="flex items-center justify-between text-xs"
+                      className="flex items-center justify-between gap-3 text-sm"
                     >
                       <span className="text-[color:var(--muted-foreground)]">
                         {l.label}
@@ -335,8 +303,8 @@ function PricingPage() {
       </section>
 
       {/* Value strip */}
-      <section className="border-y border-border bg-elevated/30">
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 py-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="section-gap">
+        <div className="page-shell grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Tv, title: "200+ live channels", desc: "News, worship, music, kids and more" },
             { icon: Radio, title: "Radio & podcasts", desc: "Curated stations and on-demand shows" },
@@ -344,9 +312,7 @@ function PricingPage() {
             { icon: ShieldCheck, title: "No hidden fees", desc: "Cancel anytime, prorated refunds" },
           ].map((item) => (
             <div key={item.title} className="flex items-start gap-3">
-              <div className="size-10 rounded-lg bg-accent/10 grid place-items-center shrink-0">
-                <item.icon className="size-5 text-accent" />
-              </div>
+              <item.icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
               <div>
                 <div className="font-semibold">{item.title}</div>
                 <div className="text-sm text-[color:var(--muted-foreground)]">
@@ -359,19 +325,16 @@ function PricingPage() {
       </section>
 
       {/* Compare table */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-16">
-        <div className="mb-8">
-          <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
-            Compare plans
-          </div>
-          <h2 className="mt-1 text-3xl font-semibold tracking-tight">
+      <section className="page-shell section-gap">
+        <div className="mb-5">
+          <h2 className="type-section">
             Every feature, side by side
           </h2>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-sm">
+        <div className="relative overflow-x-auto rounded-lg bg-surface">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead>
-              <tr className="bg-elevated/40 text-left">
+              <tr className="text-left">
                 <th className="p-4 font-medium text-[color:var(--muted-foreground)] w-1/3">
                   Features
                 </th>
@@ -385,10 +348,10 @@ function PricingPage() {
             <tbody>
               {comparisonRows.map((group) => (
                 <Fragment key={group.section}>
-                  <tr className="bg-elevated/20">
+                  <tr className="bg-elevated">
                     <td
                       colSpan={5}
-                      className="px-4 py-2 text-[10px] uppercase tracking-widest font-bold text-[color:var(--muted-foreground)]"
+                      className="px-4 py-2 text-sm font-semibold"
                     >
                       {group.section}
                     </td>
@@ -402,7 +365,7 @@ function PricingPage() {
                         <td key={i} className="p-4">
                           {typeof v === "boolean" ? (
                             v ? (
-                              <Check className="size-4 text-accent" />
+                              <><Check aria-hidden="true" className="size-4" /><span className="sr-only">Included</span></>
                             ) : (
                               <span className="text-[color:var(--muted-foreground)]">
                                 —
@@ -423,13 +386,10 @@ function PricingPage() {
       </section>
 
       {/* Creator callout */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-16">
-        <div className="relative overflow-hidden rounded-2xl border border-border p-8 lg:p-12 bg-gradient-to-br from-primary/20 via-elevated/40 to-accent/10">
+      <section className="page-shell section-gap">
+        <div className="rounded-lg bg-surface p-6 sm:p-10 lg:p-12">
           <div className="max-w-2xl">
-            <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
-              For creators & networks
-            </div>
-            <h2 className="mt-2 text-3xl lg:text-4xl font-semibold tracking-tight">
+            <h2 className="type-section">
               Earn from every minute watched
             </h2>
             <p className="mt-3 text-[color:var(--secondary-foreground)]">
@@ -440,13 +400,13 @@ function PricingPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 to="/studio"
-                className="h-11 px-5 rounded-md bg-accent text-accent-foreground font-semibold text-sm inline-flex items-center gap-2 hover:bg-accent/90 transition"
+                className="h-11 px-5 rounded-md bg-primary text-primary-foreground font-semibold text-sm inline-flex items-center gap-2 transition-[filter] duration-200 hover:brightness-125"
               >
-                Open Creator Portal <ArrowRight className="size-4" />
+                Open Creator Portal
               </Link>
               <Link
                 to="/enterprise"
-                className="h-11 px-5 rounded-md bg-surface border border-border font-medium text-sm hover:bg-elevated transition inline-flex items-center"
+                className="h-11 px-5 rounded-md bg-elevated font-medium text-sm transition-colors duration-200 hover:bg-secondary inline-flex items-center"
               >
                 Enterprise partnerships
               </Link>
@@ -456,23 +416,20 @@ function PricingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-16 mb-20">
-        <div className="mb-8">
-          <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
-            FAQ
-          </div>
-          <h2 className="mt-1 text-3xl font-semibold tracking-tight">
+      <section className="page-shell section-gap">
+        <div className="mb-5">
+          <h2 className="type-section">
             Common questions
           </h2>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-7 md:grid-cols-2">
           {faqs.map((f) => (
             <div
               key={f.q}
-              className="rounded-2xl border border-border bg-elevated/40 p-6"
+              className="max-w-prose"
             >
-              <div className="font-semibold">{f.q}</div>
-              <div className="mt-2 text-sm text-[color:var(--secondary-foreground)]">
+              <h3 className="font-sans text-base font-semibold">{f.q}</h3>
+              <div className="mt-1.5 text-base leading-relaxed text-secondary-foreground">
                 {f.a}
               </div>
             </div>

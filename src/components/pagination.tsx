@@ -25,7 +25,7 @@ export function Pagination({
       <button
         onClick={() => onPage(Math.max(1, page - 1))}
         disabled={page === 1}
-        className="size-9 grid place-items-center rounded-md bg-elevated/70 border border-border hover:bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition"
+        className="size-11 grid place-items-center rounded-md bg-surface hover:bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition"
         aria-label="Previous page"
       >
         <ChevronLeft className="size-4" />
@@ -38,11 +38,13 @@ export function Pagination({
         ) : (
           <button
             key={p}
+            aria-label={`Page ${p}`}
+            aria-current={p === page ? "page" : undefined}
             onClick={() => onPage(p)}
-            className={`min-w-9 h-9 px-3 rounded-md text-sm font-medium border transition ${
+            className={`min-w-11 h-11 px-3 rounded-md text-sm font-medium transition-colors duration-200 ${
               p === page
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-elevated/70 border-border text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated"
+                ? "bg-foreground text-background"
+                : "bg-surface text-secondary-foreground hover:text-foreground hover:bg-elevated"
             }`}
           >
             {p}
@@ -52,7 +54,7 @@ export function Pagination({
       <button
         onClick={() => onPage(Math.min(totalPages, page + 1))}
         disabled={page === totalPages}
-        className="size-9 grid place-items-center rounded-md bg-elevated/70 border border-border hover:bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition"
+        className="size-11 grid place-items-center rounded-md bg-surface hover:bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition"
         aria-label="Next page"
       >
         <ChevronRight className="size-4" />

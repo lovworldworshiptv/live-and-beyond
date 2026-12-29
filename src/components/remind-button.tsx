@@ -36,13 +36,13 @@ export function RemindButton({
       <Button variant="ghost"
         aria-label={active ? "Remove reminder" : "Set reminder"}
         onClick={onClick}
-        className={`size-11 grid place-items-center rounded-full backdrop-blur border transition ${
+        className={`size-11 grid place-items-center rounded-full transition-colors duration-200 ${
           active
-            ? "bg-primary/90 border-primary text-primary-foreground"
-            : "bg-background/60 border-foreground/10 hover:bg-background/80"
+            ? "bg-foreground text-background hover:bg-secondary-foreground hover:text-background"
+            : "bg-elevated hover:bg-surface"
         }`}
       >
-        <Icon className="size-3.5" />
+        <Icon className="size-4" />
       </Button>
     );
   }
@@ -50,10 +50,10 @@ export function RemindButton({
     return (
       <Button variant="ghost"
         onClick={onClick}
-        className={`inline-flex items-center gap-1.5 h-11 px-3 rounded-full backdrop-blur border transition text-xs font-medium ${
+        className={`inline-flex items-center gap-1.5 h-11 px-3 rounded-full transition-colors duration-200 text-xs font-medium ${
           active
-            ? "bg-primary/90 border-primary text-primary-foreground"
-            : "bg-background/60 border-foreground/10 hover:bg-background/80"
+            ? "bg-foreground text-background hover:bg-secondary-foreground hover:text-background"
+            : "bg-elevated hover:bg-surface"
         }`}
       >
         <Icon className="size-3.5" /> {active ? "Reminder set" : "Remind me"}

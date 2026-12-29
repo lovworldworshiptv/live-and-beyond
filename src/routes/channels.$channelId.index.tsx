@@ -343,22 +343,22 @@ function ChannelPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/20" />
           <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/30 to-transparent" />
         </div>
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 -mt-18 relative">
+        <div className="page-shell -mt-18 relative">
           <div className="text-xs text-[color:var(--muted-foreground)] flex items-center gap-1.5 mb-4">
             <Link to="/channels" className="hover:text-foreground">Channels</Link>
             <ChevronRight className="size-3" />
             <span className="text-foreground">{channel.name}</span>
           </div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3 sm:flex sm:gap-5">
-            <div className="size-24 lg:size-28 rounded-2xl overflow-hidden border border-border shadow-[var(--shadow-card)] shrink-0 bg-elevated grid place-items-center">
+            <div className="size-24 lg:size-28 rounded-lg overflow-hidden border border-border shadow-[var(--shadow-card)] shrink-0 bg-elevated grid place-items-center">
               <img src={channel.logoImg} alt="" className="size-full object-contain p-2" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
+              <div className="flex items-center gap-2 text-sm font-semibold text-secondary-foreground">
                 {isRadio ? <Mic className="size-3.5" /> : <Tv className="size-3.5" />}
                 {channel.category} · {channel.country}
               </div>
-              <h1 className="mt-1.5 text-3xl max-[359px]:text-xl lg:text-5xl font-extrabold tracking-tight break-words">{channel.name}</h1>
+              <h1 className="mt-1.5 type-display break-words">{channel.name}</h1>
               <p className="mt-2 text-[color:var(--secondary-foreground)] max-w-2xl">{channel.tagline}</p>
             </div>
           </div>
@@ -367,7 +367,7 @@ function ChannelPage() {
 
 
       {radio?.is_enabled && radio.stream_url && (
-        <div className="mx-auto max-w-[1480px] px-4 lg:px-10 pt-4">
+        <div className="page-shell pt-4">
           <div role="group" aria-label={`Choose how to follow ${channel.name}`} className="grid grid-cols-2 sm:inline-flex rounded-lg border border-border bg-elevated p-1">
             {streamSrc && !isRadio && (
               <Button variant="ghost"
@@ -404,7 +404,7 @@ function ChannelPage() {
       )}
 
       {/* PLAYER — Live Stream / Radio Stream */}
-      <section ref={playerRef} data-theatre={theatre && !radioOnHere ? "" : undefined} className={`mx-auto max-w-[1480px] px-4 lg:px-10 pt-4 lg:pt-8 scroll-mt-24 theatre-stage ${playing ? "sticky top-16 z-30 bg-background lg:static" : ""}`}>
+      <section ref={playerRef} data-theatre={theatre && !radioOnHere ? "" : undefined} className={`page-shell pt-4 lg:pt-8 scroll-mt-24 theatre-stage ${playing ? "sticky top-16 z-30 bg-background lg:static" : ""}`}>
         {radioOnHere ? <RadioNowPlaying /> : <>
         <div ref={frameRef} data-protected-player data-video-player={!isRadio || undefined} data-idle={fullscreen.idle || undefined} className={`relative rounded-lg overflow-hidden border border-border bg-background ${isRadio ? "aspect-[21/9] lg:aspect-[21/6]" : "aspect-video"}`}>
           {/* Poster / backdrop */}
@@ -456,7 +456,7 @@ function ChannelPage() {
 
           <div className="absolute top-4 left-4 flex items-center gap-2 pointer-events-none">
             {channel.isLive && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-[image:var(--gradient-live)] text-primary-foreground live-pulse">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold bg-[image:var(--gradient-live)] text-primary-foreground live-pulse">
                 {isRadio ? "ON AIR" : "LIVE"}
               </span>
             )}
@@ -466,9 +466,6 @@ function ChannelPage() {
             <Button variant="ghost" onClick={startPlayback} className="absolute inset-0 size-full grid place-items-center group hover:bg-transparent" aria-label={isRadio ? "Listen live" : "Watch live"}>
               <div
                 className="size-[46px] sm:size-[92px] rounded-full bg-white/95 grid place-items-center transition group-hover:scale-110"
-                style={{
-                  boxShadow: "0 0 0 4px oklch(0.55 0.22 25 / 0.35), 0 0 30px oklch(0.55 0.22 25 / 0.55), 0 0 70px oklch(0.55 0.22 25 / 0.25)",
-                }}
               >
                 {isRadio ? <Mic className="size-4 sm:size-8 text-background" /> : <Play className="size-4 sm:size-8 text-background fill-current ml-0.5 sm:ml-1" />}
               </div>
@@ -496,7 +493,7 @@ function ChannelPage() {
           <div className={`pointer-events-none absolute bottom-0 inset-x-0 p-4 lg:p-6 ${playing && !isRadio ? "opacity-0" : ""}`}>
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-xs text-white/70 uppercase tracking-wider">
+                <div className="text-xs text-white/70">
                   {isRadio ? "On Air Now" : "Now Playing"}
                 </div>
                 <div className="font-semibold text-lg truncate text-white">{currentNowPlaying.title}</div>
@@ -505,7 +502,7 @@ function ChannelPage() {
             <div className="mt-3 h-1 rounded-full bg-white/15 overflow-hidden">
               <div className="h-full w-1/3 bg-primary" />
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-white/60">
+            <div className="mt-1.5 flex items-center justify-between text-xs text-white/60">
               <span>{formatSlotTime(currentNowPlaying.startsAt)}</span>
               <span>{formatSlotTime(currentNowPlaying.endsAt)}</span>
             </div>
@@ -524,15 +521,12 @@ function ChannelPage() {
       </section>
 
       {/* META + ACTIONS */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
+      <section className="page-shell mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>a]:min-w-0 [&>a]:justify-center [&>button]:min-w-0 [&>button]:px-2 sm:[&>button]:px-5 [&>button]:text-xs sm:[&>button]:text-sm [&>a]:text-xs sm:[&>a]:text-sm">
             {!radioOnHere && <Button
               onClick={startPlayback}
               className="inline-flex items-center gap-2 px-5 h-11 rounded-md bg-[image:var(--gradient-live)] text-primary-foreground font-semibold hover:opacity-95 transition"
-              style={{
-                boxShadow: "0 0 0 3px oklch(0.55 0.22 25 / 0.3), 0 0 24px oklch(0.55 0.22 25 / 0.45), 0 0 50px oklch(0.55 0.22 25 / 0.2)",
-              }}
             >
               <Play className="size-[19px] fill-current" strokeWidth={2.5} /> {isRadio ? "Listen Live" : "Watch Live"}
             </Button>}
@@ -602,7 +596,7 @@ function ChannelPage() {
           {/* DESCRIPTION */}
           {channel.description && (
             <div className="mt-8">
-              <h2 className="text-xl font-semibold tracking-tight">About {channel.name}</h2>
+              <h2 className="type-section">About {channel.name}</h2>
               <p className="mt-3 text-[color:var(--secondary-foreground)] max-w-3xl leading-relaxed">
                 {channel.description}
               </p>
@@ -617,7 +611,7 @@ function ChannelPage() {
               { k: "Popularity", v: `${channel.popularity}/100` },
             ].map((m) => (
               <div key={m.k} className="rounded-lg border border-border bg-elevated/40 p-3">
-                <div className="text-[11px] text-[color:var(--muted-foreground)] uppercase tracking-wider">{m.k}</div>
+                <div className="text-xs text-[color:var(--muted-foreground)]">{m.k}</div>
                 <div className="text-sm font-medium mt-1">{m.v}</div>
               </div>
             ))}
@@ -627,8 +621,8 @@ function ChannelPage() {
 
           {/* PROGRAM SCHEDULE */}
           <div ref={scheduleRef} id="schedule" className="mt-10 scroll-mt-24">
-            <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
-              <Radio className="size-4 text-primary" /> Program Schedule
+            <h2 className="type-section flex items-center gap-2">
+              <Radio className="size-4 text-live-bright" /> Program Schedule
             </h2>
             <div className="mt-4 rounded-xl border border-border overflow-hidden divide-y divide-border">
               {schedule.length === 0 && (
@@ -646,22 +640,22 @@ function ChannelPage() {
                 <div key={reminderId} className={`px-4 py-3 flex items-center gap-4 ${live ? "bg-primary/10" : "bg-elevated/30"}`}>
                   <div className="w-20 shrink-0">
                     <div className="text-sm font-mono font-semibold text-[color:var(--secondary-foreground)]">{time}</div>
-                    <div className="text-[10px] uppercase tracking-wider text-[color:var(--muted-foreground)]">{day}</div>
+                    <div className="text-xs text-[color:var(--muted-foreground)]">{day}</div>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold flex items-center gap-2 min-w-0">
                       <span className="truncate">{slot.program_title}</span>
                       {live && (
-                        <span className="inline-flex shrink-0 items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary text-primary-foreground live-pulse">LIVE</span>
+                        <span className="inline-flex shrink-0 items-center px-1.5 py-0.5 rounded text-xs font-bold bg-primary text-primary-foreground live-pulse">LIVE</span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[color:var(--muted-foreground)] uppercase tracking-wider mt-0.5">
+                    <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5">
                       {slot.category ?? "Programme"} · until {end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </div>
                   </div>
                   {!live && (
                     <button type="button" onClick={() => { reminders.toggle({ id: reminderId, channelId, time: slot.starts_at, title: slot.program_title }); toast.success(reminded ? "Reminder removed" : "Reminder set"); }}
-                      className={reminded ? "text-primary" : "text-[color:var(--muted-foreground)] hover:text-foreground"} aria-pressed={reminded} aria-label={reminded ? "Remove reminder" : "Set reminder"}>
+                      className={reminded ? "text-live-bright" : "text-[color:var(--muted-foreground)] hover:text-foreground"} aria-pressed={reminded} aria-label={reminded ? "Remove reminder" : "Set reminder"}>
                       {reminded ? <BellRing className="size-4" /> : <Bell className="size-4" />}
                     </button>
                   )}
@@ -674,11 +668,11 @@ function ChannelPage() {
           {/* FEATURED CONTENT */}
           {featured.length > 0 && (
             <div className="mt-12">
-              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+              <h2 className="type-section flex items-center gap-2">
                 <Sparkles className="size-4 text-accent" /> Featured Content
               </h2>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {featured.map((t) => t && <TitleCard key={t.id} t={t} portrait={false} />)}
+                {featured.map((t) => t && <TitleCard key={t.id} t={t} shape="landscape" />)}
               </div>
             </div>
           )}
@@ -686,7 +680,7 @@ function ChannelPage() {
           {/* VIDEO LIBRARY */}
           {videoLib.length > 0 && (
             <div className="mt-12">
-              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+              <h2 className="type-section flex items-center gap-2">
                 <Tv className="size-4 text-accent" /> Video Library
               </h2>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -698,18 +692,18 @@ function ChannelPage() {
           {/* PODCAST LIBRARY */}
           {podcastLib.length > 0 && (
             <div className="mt-12">
-              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+              <h2 className="type-section flex items-center gap-2">
                 <Mic className="size-4 text-accent" /> Podcast Library
               </h2>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {podcastLib.map((t) => t && <TitleCard key={t.id} t={t} portrait={false} />)}
+                {podcastLib.map((t) => t && <TitleCard key={t.id} t={t} shape="landscape" />)}
               </div>
             </div>
           )}
 
           {/* RECOMMENDATIONS */}
           <div className="mt-12">
-            <h2 className="text-xl font-semibold tracking-tight">Recommended for you</h2>
+            <h2 className="type-section">Recommended for you</h2>
             <p className="text-sm text-[color:var(--muted-foreground)] mt-1">
               Channels popular with viewers of {channel.name}.
             </p>
@@ -719,7 +713,7 @@ function ChannelPage() {
                   key={r.id}
                   to="/channels/$channelId"
                   params={{ channelId: r.id }}
-                  className="group flex gap-3 p-3 rounded-xl border border-border bg-elevated/40 hover:border-accent/40 transition min-w-0"
+                  className="group flex gap-3 p-3 rounded-xl border border-border bg-elevated/40 hover:border-input transition min-w-0"
                 >
                   <div className="relative size-16 shrink-0 rounded-md overflow-hidden">
                     <ChannelArtwork channel={r} alt="" className="size-full object-cover" />
@@ -728,7 +722,7 @@ function ChannelPage() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] text-accent font-semibold uppercase tracking-wider truncate">{r.category}</div>
+                    <div className="text-xs text-muted-foreground font-semibold truncate">{r.category}</div>
                     <div className="text-sm font-semibold leading-tight line-clamp-1">{r.name}</div>
                     <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5 line-clamp-1">
                       Now: {r.nowPlaying.title}
@@ -743,7 +737,7 @@ function ChannelPage() {
 
         {/* SIDEBAR — related channels */}
         <aside className="space-y-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[color:var(--muted-foreground)]">
+          <div className="text-xs font-semibold text-[color:var(--muted-foreground)]">
             Related channels
           </div>
           {related.map((r) => (
@@ -751,7 +745,7 @@ function ChannelPage() {
               key={r.id}
               to="/channels/$channelId"
               params={{ channelId: r.id }}
-              className="group flex gap-3 p-3 rounded-xl border border-border bg-elevated/40 hover:border-accent/40 transition min-w-0"
+              className="group flex gap-3 p-3 rounded-xl border border-border bg-elevated/40 hover:border-input transition min-w-0"
             >
               <div className="relative size-20 shrink-0 rounded-md overflow-hidden">
                 <ChannelArtwork channel={r} alt="" className="size-full object-cover" />
@@ -760,7 +754,7 @@ function ChannelPage() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] text-accent font-semibold uppercase tracking-wider truncate">{r.category}</div>
+                <div className="text-xs text-muted-foreground font-semibold truncate">{r.category}</div>
                 <div className="text-sm font-semibold leading-tight line-clamp-1">{r.name}</div>
                 <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5 line-clamp-1">
                   Now: {r.nowPlaying.title}

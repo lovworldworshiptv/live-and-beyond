@@ -54,7 +54,7 @@ export function CreatorApprovalWatcher() {
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 backdrop-blur-sm px-4">
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-2xl text-center">
         <div className="mx-auto size-14 rounded-full bg-primary/15 grid place-items-center mb-4">
-          <Sparkles className="size-7 text-primary" />
+          <Sparkles className="size-7 text-live-bright" />
         </div>
         <h2 className="text-xl font-bold">You're approved as a Creator 🎉</h2>
         <p className="text-sm text-[color:var(--muted-foreground)] mt-2">

@@ -91,7 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Lettflix — LoveWorld Entertainment Flix" },
       { name: "description", content: "Lettflix unifies live television, radio, podcasts and on-demand entertainment into a single premium subscription." },
       { name: "author", content: "Lettflix" },
@@ -141,7 +141,7 @@ function ViewerProfileGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (!active?.kids || isKidsViewerPath(pathname)) return children;
   return <main className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
-    <div className="max-w-md"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Kids profile</p><h1 className="mt-3 text-3xl font-bold">This area isn't available for {active.name}</h1><p className="mt-3 text-sm text-muted-foreground">Kids profiles can open only content categorized Kids or Children.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link to="/" className="inline-flex h-11 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground">Kids home</Link><Link to="/profiles" className="inline-flex h-11 items-center rounded-md border border-border px-5 font-semibold">Switch profile</Link></div></div>
+    <div className="max-w-md"><p className="text-sm font-medium text-secondary-foreground">Kids profile</p><h1 className="mt-3 text-3xl font-bold">This area isn't available for {active.name}</h1><p className="mt-3 text-sm text-muted-foreground">Kids profiles can open only content categorized Kids or Children.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link to="/" className="inline-flex h-11 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground">Kids home</Link><Link to="/profiles" className="inline-flex h-11 items-center rounded-md border border-border px-5 font-semibold">Switch profile</Link></div></div>
   </main>;
 }
 

@@ -74,24 +74,21 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   }
 
   const isActive = (to: string) =>
-    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
+    !to ? false : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 
   return (
     <>
       <header
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         className={
           overlay
-            ? `fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${
-                scrolled
-                  ? "backdrop-blur-xl bg-background/70 border-b border-border"
-                  : "bg-transparent border-b border-transparent"
-              }`
-            : "sticky top-0 z-50 backdrop-blur-xl bg-background/70 border-b border-border"
+            ? `fixed top-0 inset-x-0 z-50 transition-colors duration-200 ${scrolled ? "bg-background" : "bg-transparent"}`
+            : "sticky top-0 z-50 bg-background"
         }
       >
-      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-10 h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-2 sm:gap-4 lg:gap-8">
+      <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 lg:gap-8">
 
-        <Link to="/" className="flex min-w-0 shrink-0 items-center group">
+        <Link to="/" className="flex h-11 min-w-0 shrink-0 items-center">
           <img src={logoHorizontal.url} alt="Lettflix" className="h-10 lg:h-11 w-auto max-w-full object-contain" />
         </Link>
 
@@ -103,10 +100,10 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
               <div key={item.label} className="relative group">
                 <Link
                   to={item.to as never}
-                  className={`inline-flex items-center gap-1 px-3 py-2 rounded-md transition-colors ${
+                  className={`inline-flex h-11 items-center gap-1 rounded-md px-3 transition-colors duration-200 ${
                     active
-                      ? "text-foreground bg-elevated/60"
-                      : "text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated/40"
+                      ? "font-semibold text-foreground"
+                      : "text-[color:var(--secondary-foreground)] hover:text-foreground"
                   }`}
                 >
                   {item.label}
@@ -116,15 +113,15 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 </Link>
                 {children.length > 0 && (
                   <div className="absolute left-0 top-full pt-2 opacity-0 invisible translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0">
-                    <div className="min-w-48 rounded-xl border border-border bg-background/95 backdrop-blur-xl p-1.5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
+                    <div className="min-w-48 rounded-lg bg-elevated p-1.5 shadow-[var(--shadow-card)]">
                       {children.map((c) => (
                         <Link
                           key={c.label}
                           to={c.to as never}
-                          className={`block px-3 py-2 rounded-lg text-sm transition-colors ${
+                          className={`flex h-11 items-center rounded-md px-3 text-sm transition-colors ${
                             isActive(c.to)
-                              ? "text-foreground bg-elevated/70"
-                              : "text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated/50"
+                              ? "font-semibold text-foreground"
+                              : "text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-surface"
                           }`}
                         >
                           {c.label}
@@ -139,11 +136,11 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         </nav>
 
 
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center sm:gap-2">
           <GetAppButton compact />
           <button
             onClick={() => setSearchOpen(true)}
-            className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-3 h-9 rounded-md bg-surface border border-border text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"
+            className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-3 h-11 rounded-md bg-surface text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"
             aria-label="Search"
           >
             <Search className="size-4 shrink-0" />
@@ -154,16 +151,16 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           </button>
           <button
             onClick={() => setSearchOpen(true)}
-            className="md:hidden size-9 shrink-0 grid place-items-center rounded-md hover:bg-elevated transition"
+            className="md:hidden size-11 shrink-0 grid place-items-center rounded-md hover:bg-elevated transition"
             aria-label="Search"
           >
-            <Search className="size-4" />
+            <Search className="size-5" />
           </button>
 
           <NotificationBell />
 
           {!user ? (
-            <Button asChild className="h-9 max-[359px]:size-10 max-[359px]:px-0 px-5 shrink-0" aria-label="Sign in" title="Sign in">
+            <Button asChild className="h-11 max-[359px]:size-11 max-[359px]:px-0 ml-1 px-4 sm:px-5 shrink-0" aria-label="Sign in" title="Sign in">
             <Link
               to="/auth"
             >
@@ -174,10 +171,10 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="size-9 rounded-full overflow-hidden ring-2 ring-border hover:ring-foreground/40 transition grid place-items-center text-primary-foreground text-sm font-bold"
+                  className="group/avatar grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold text-primary-foreground"
                   aria-label="Profile"
                 >
-                  <UserAvatar src={viewer ? null : avatarSrc} name={initial} className="size-full text-sm" />
+                  <UserAvatar src={viewer ? null : avatarSrc} name={initial} className="size-9 text-sm ring-2 ring-transparent transition-shadow duration-200 group-hover/avatar:ring-foreground" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -187,7 +184,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                     {handle}
                   </div>
                   {isAdmin && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] uppercase tracking-wide font-semibold text-primary">
+                    <div className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-live-bright">
                       <ShieldCheck className="size-3" /> Admin
                     </div>
                   )}

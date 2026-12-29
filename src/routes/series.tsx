@@ -26,7 +26,6 @@ function SeriesPage() {
   return (
     <CatalogBrowse
       kinds={["Series"]}
-      eyebrow="Featured Series"
       heading="Series"
       subheading="Season after season of stories worth staying up for."
       shape="portrait"

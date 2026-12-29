@@ -30,8 +30,11 @@ import { useHlsAttach } from "@/hooks/use-hls";
 import { useFollowing, useReminders, useSettings } from "@/lib/personal";
 import { toast } from "sonner";
 import type { Channel } from "@/lib/catalog";
+import { programmeTitle } from "@/lib/cms-catalog";
 import { ChannelArtwork } from "@/components/channel-artwork";
 import { ChannelPlayIndicator } from "@/components/channel-play-indicator";
+
+const quietAction = "grid h-11 min-w-0 place-items-center rounded-md bg-surface text-foreground transition-colors duration-200 hover:bg-elevated active:opacity-80";
 
 export function ChannelCard({ c }: { c: Channel }) {
   const [hovering, setHovering] = useState(false);
@@ -42,6 +45,8 @@ export function ChannelCard({ c }: { c: Channel }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const { has, toggle } = useFollowing();
   const following = has(c.id);
+  const programme = programmeTitle(c);
+  const summary = [programme, c.tagline].find((text) => text && ![c.name, c.category].some((known) => known.toLowerCase() === text.trim().toLowerCase()));
   const reminders = useReminders();
   const next = nextProgramme(c.schedule);
   const upcoming = upcomingSlots(c.schedule);
@@ -104,14 +109,14 @@ export function ChannelCard({ c }: { c: Channel }) {
         params={{ channelId: c.id }}
         hash="watch"
         onClick={() => trackAudience({ kind: "click", targetType: "channel", channelId: c.id, service: c.streamKind === "radio" ? "radio" : "tv" })}
-        className="flex min-w-0 flex-1 flex-col rounded-xl overflow-hidden border border-border bg-elevated/50 hover:border-primary/40 transition"
+        className="flex min-w-0 flex-1 flex-col rounded-lg active:opacity-80"
       >
-        <div className="relative aspect-video overflow-hidden">
+        <div className="art-frame aspect-video rounded-lg">
           <ChannelArtwork
             channel={c}
             alt={c.name}
             loading="lazy"
-            className={`size-full transition-opacity duration-700 ${
+            className={`size-full transition-opacity duration-300 ${
               hovering && canPreview ? "opacity-0" : "opacity-100"
             }`}
           />
@@ -126,10 +131,9 @@ export function ChannelCard({ c }: { c: Channel }) {
               }`}
             />
           )}
-          <div className="absolute inset-0 pointer-events-none" style={{ background: "var(--gradient-card)" }} />
           {c.isLive && (
-            <span className="absolute top-3 left-3 inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-[image:var(--gradient-live)] text-primary-foreground live-pulse">
-              LIVE
+            <span className="absolute left-2 top-2 inline-flex items-center rounded-sm bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground live-pulse">
+              Live
             </span>
           )}
           {/* Hover play indicator (only when not previewing) */}
@@ -146,7 +150,7 @@ export function ChannelCard({ c }: { c: Channel }) {
                 e.stopPropagation();
                 setMuted((m) => !m);
               }}
-              className="absolute bottom-3 left-3 size-9 grid place-items-center rounded-full bg-black/70 backdrop-blur border border-white/10 hover:bg-black/90 transition"
+              className="absolute bottom-3 left-3 size-11 grid place-items-center rounded-full bg-background/80 transition-colors duration-200 hover:bg-background"
             >
               {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
@@ -154,117 +158,96 @@ export function ChannelCard({ c }: { c: Channel }) {
 
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col p-4">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="truncate text-xs font-semibold uppercase tracking-wider text-accent">
-              {c.category}
-            </div>
-            <div className="shrink-0 text-[11px] text-[color:var(--muted-foreground)]">{c.region}</div>
+        <div className="mt-3 flex min-w-0 flex-1 items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="line-clamp-2 wrap-anywhere font-sans text-base font-semibold leading-snug">{c.name}</h2>
+            {summary && <p className="mt-0.5 line-clamp-1 text-sm text-secondary-foreground">{summary}</p>}
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">{[c.category, c.region].filter(Boolean).join(", ")}</p>
           </div>
-          <div className="mt-1.5 font-semibold leading-tight line-clamp-1">{c.nowPlaying.title}</div>
-          <div className="mt-0.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 truncate text-sm text-[color:var(--muted-foreground)]">{c.name}</div>
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggle(c.id);
-              }}
-              className={`shrink-0 text-[11px] px-3 h-11 rounded-full border transition ${
-                following
-                  ? "bg-accent/20 border-accent/40 text-accent"
-                  : "bg-elevated border-border text-[color:var(--secondary-foreground)] hover:text-foreground"
-              }`}
-            >
-              {following ? "Following" : "Follow"}
-            </button>
-          </div>
+          <button
+            aria-pressed={following}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggle(c.id);
+            }}
+            className={`h-11 shrink-0 rounded-md px-3 text-sm font-medium transition-colors duration-200 ${
+              following ? "bg-elevated text-foreground" : "text-secondary-foreground hover:bg-surface hover:text-foreground"
+            }`}
+          >
+            {following ? "Following" : "Follow"}
+          </button>
         </div>
       </Link>
 
-      {/* Watch Now CTA stripe */}
-      <Link
-        to="/channels/$channelId"
-        params={{ channelId: c.id }}
-        hash="watch"
-        onClick={() => trackAudience({ kind: "click", targetType: "channel", channelId: c.id, service: c.streamKind === "radio" ? "radio" : "tv" })}
-        className="mt-2 flex items-center justify-center gap-2 h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-sm transition hover:brightness-110"
-        style={{
-          boxShadow: "0 0 0 2px oklch(0.55 0.22 25 / 0.35), 0 0 18px oklch(0.55 0.22 25 / 0.35), 0 0 40px oklch(0.55 0.22 25 / 0.15)",
-        }}
-      >
-        <Play className="size-[19px] fill-current" strokeWidth={2.5} /> Watch Now
-      </Link>
-
-      {/* Action row: Notify · Schedule · Share — Watch Now shape, elevated bg */}
-      <div className="mt-2 grid grid-cols-3 gap-2">
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                aria-label={reminderActive ? "Reminder set" : "Notify me"}
-                onClick={(e) => {
-                  stop(e);
-                  setReminderOpen(true);
-                }}
-                className="inline-flex items-center justify-center h-11 rounded-xl bg-elevated/70 border border-border text-foreground font-semibold backdrop-blur transition hover:bg-elevated hover:border-primary/50 hover:scale-[1.03] active:scale-95"
-                style={{
-                  boxShadow:
-                    "0 0 0 2px oklch(0.55 0.22 25 / 0.35), 0 0 18px oklch(0.55 0.22 25 / 0.35), 0 0 40px oklch(0.55 0.22 25 / 0.15)",
-                }}
-              >
-                {reminderActive ? <BellRing className="size-[18px]" strokeWidth={2.5} /> : <Bell className="size-[18px]" strokeWidth={2.5} />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{reminderActive ? "Reminder set" : "Notify me"}</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                aria-label="View schedule"
-                onClick={(e) => {
-                  stop(e);
-                  setScheduleOpen(true);
-                }}
-                className="inline-flex items-center justify-center h-11 rounded-xl bg-elevated/70 border border-border text-foreground font-semibold backdrop-blur transition hover:bg-elevated hover:border-primary/50 hover:scale-[1.03] active:scale-95"
-                style={{
-                  boxShadow:
-                    "0 0 0 2px oklch(0.55 0.22 25 / 0.35), 0 0 18px oklch(0.55 0.22 25 / 0.35), 0 0 40px oklch(0.55 0.22 25 / 0.15)",
-                }}
-              >
-                <CalendarClock className="size-[18px]" strokeWidth={2.5} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>View schedule</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div
-                onClick={stop}
-                className="[&>div]:w-full [&_button]:!w-full [&_button]:!h-10 sm:[&_button]:!h-11 [&_button]:!rounded-xl [&_button]:!bg-elevated/70 [&_button]:!text-foreground [&_button]:!border [&_button]:!border-border [&_button]:!backdrop-blur [&_button]:!font-semibold [&_button]:hover:!bg-elevated [&_button]:hover:!border-primary/50 [&_button]:hover:!scale-[1.03] [&_button]:active:!scale-95 [&_button]:!transition [&_button]:![box-shadow:0_0_0_2px_oklch(0.55_0.22_25_/_0.35),0_0_18px_oklch(0.55_0.22_25_/_0.35),0_0_40px_oklch(0.55_0.22_25_/_0.15)] [&_button>span]:!hidden [&_button_svg]:!size-[18px]"
-              >
-                <ShareMenu title={c.name} path={`/channels/${c.id}`} variant="chip" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>Share channel</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      {/* Actions: one row when the card is wide enough, two when it is not. */}
+      <div className="@container mt-3">
+        <div className="grid grid-cols-3 gap-2 @[17rem]:grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.75rem]">
+          <Link
+            to="/channels/$channelId"
+            params={{ channelId: c.id }}
+            hash="watch"
+            onClick={() => trackAudience({ kind: "click", targetType: "channel", channelId: c.id, service: c.streamKind === "radio" ? "radio" : "tv" })}
+            className="col-span-3 flex h-11 items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-[filter] duration-200 hover:brightness-125 active:brightness-90 @[17rem]:col-span-1"
+          >
+            <Play className="size-4 fill-current" /> Watch now
+          </Link>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  aria-label={reminderActive ? "Reminder set" : "Notify me"}
+                  onClick={(e) => {
+                    stop(e);
+                    setReminderOpen(true);
+                  }}
+                  className={quietAction}
+                >
+                  {reminderActive ? <BellRing className="size-[18px]" /> : <Bell className="size-[18px]" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{reminderActive ? "Reminder set" : "Notify me"}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  aria-label="View schedule"
+                  onClick={(e) => {
+                    stop(e);
+                    setScheduleOpen(true);
+                  }}
+                  className={quietAction}
+                >
+                  <CalendarClock className="size-[18px]" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>View schedule</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div onClick={stop} className="min-w-0 [&>button]:h-11 [&>button]:w-full [&>button]:rounded-md [&>button]:border-0 [&>button]:bg-surface [&>button]:hover:bg-elevated [&_button>span]:hidden [&_button_svg]:size-[18px]">
+                  <ShareMenu title={c.name} path={`/channels/${c.id}`} variant="chip" />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>Share channel</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       </div>
-
 
       {/* Reminder dialog — opens in the middle */}
       <Dialog open={reminderOpen} onOpenChange={setReminderOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Bell className="size-4 text-primary" /> Set a reminder
+              <Bell className="size-4 text-live-bright" /> Set a reminder
             </DialogTitle>
             <DialogDescription>
               {next ? `We'll alert you 5 minutes before this programme starts on ${c.name}.` : `${c.name} has no upcoming programmes scheduled yet.`}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg border border-border bg-elevated/60 p-4">
-            <div className="text-[11px] uppercase tracking-wider text-[color:var(--muted-foreground)]">
+            <div className="text-xs text-[color:var(--muted-foreground)]">
               Up next on {c.name}
             </div>
             <div className="mt-1 font-semibold">{next ? next.title : "Nothing scheduled"}</div>
@@ -277,13 +260,13 @@ export function ChannelCard({ c }: { c: Channel }) {
           <DialogFooter className="gap-2 sm:gap-2">
             <button
               onClick={() => setReminderOpen(false)}
-              className="inline-flex items-center justify-center h-10 px-4 rounded-md border border-border bg-elevated hover:bg-elevated/80 text-sm"
+              className="inline-flex items-center justify-center h-11 px-4 rounded-md border border-border bg-elevated hover:bg-elevated/80 text-sm"
             >
               Cancel
             </button>
             <button
               onClick={confirmReminder}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:brightness-110"
+              className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:brightness-110"
             >
               {reminderActive ? <BellRing className="size-4" /> : next ? <Bell className="size-4" /> : <CalendarClock className="size-4" />}
               {!next ? "View schedule" : reminderActive ? "Remove reminder" : "Set reminder"}
@@ -296,11 +279,11 @@ export function ChannelCard({ c }: { c: Channel }) {
       <Sheet open={scheduleOpen} onOpenChange={setScheduleOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
           <SheetHeader className="p-6 pb-4 border-b border-border">
-            <div className="text-xs uppercase tracking-wider text-accent font-semibold">
+            <div className="text-xs text-muted-foreground font-medium">
               {c.category}
             </div>
             <SheetTitle className="flex items-center gap-2">
-              <Calendar className="size-4" /> {c.name} · Schedule
+              <Calendar className="size-4" /> {c.name} schedule
             </SheetTitle>
             <SheetDescription>On air now and coming up on {c.name}.</SheetDescription>
           </SheetHeader>
@@ -317,7 +300,7 @@ export function ChannelCard({ c }: { c: Channel }) {
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] text-[color:var(--muted-foreground)] uppercase tracking-wider">
+                    <div className="text-xs text-[color:var(--muted-foreground)]">
                       {s.live ? "On air now" : formatSlotTime(s.time)} · {s.kind}
                     </div>
                     <div className="text-sm font-medium truncate flex items-center gap-1.5 mt-0.5">
@@ -345,10 +328,7 @@ export function ChannelCard({ c }: { c: Channel }) {
               params={{ channelId: c.id }}
               onClick={() => setScheduleOpen(false)}
               hash="watch"
-              className="flex items-center justify-center gap-2 h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition"
-              style={{
-                boxShadow: "0 0 0 2px oklch(0.55 0.22 25 / 0.35), 0 0 18px oklch(0.55 0.22 25 / 0.35), 0 0 40px oklch(0.55 0.22 25 / 0.15)",
-              }}
+              className="flex items-center justify-center gap-2 h-11 rounded-md bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition"
             >
               <Play className="size-[19px] fill-current" strokeWidth={2.5} /> Watch {c.name}
             </Link>

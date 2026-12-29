@@ -48,13 +48,13 @@ function ProfilesPage() {
   const tile = "size-28 sm:size-36 rounded-lg overflow-hidden transition ring-offset-4 ring-offset-background group-hover:ring-2 group-hover:ring-foreground group-focus-visible:ring-2 group-focus-visible:ring-foreground";
 
   return (
-    <div className="min-h-screen text-foreground" style={{ background: "radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--primary) 45%, var(--background)) 0%, var(--background) 70%)" }}>
+    <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-12">
         <Link to="/" aria-label="Lettflix home"><img src={logoHorizontal.url} alt="Lettflix" className="h-8 w-auto" /></Link>
         <Link to="/" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-background/60 px-4 text-sm font-semibold hover:bg-elevated"><ArrowLeft className="size-4" />Back to browsing</Link>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10 text-center sm:px-6 sm:py-16">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{active ? `${active.name} is currently watching` : `${owner} is currently watching`}</p>
+        <p className="text-sm font-semibold text-secondary-foreground">{active ? `${active.name} is currently watching` : `${owner} is currently watching`}</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">{manage ? "Manage profiles" : "Who's watching?"}</h1>
         <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">Each profile keeps its own recommendations, likes, list and viewing progress on this device.</p>
         <ul className="mt-10 flex flex-wrap justify-center gap-6 sm:gap-8">
@@ -62,7 +62,7 @@ function ProfilesPage() {
             <button type="button" onClick={() => pick(null)} className="group grid justify-items-center gap-3 focus:outline-none" aria-label={`Watch as ${owner}`}>
               <div className={tile}><UserAvatar src={avatarSrc} name={owner} className="size-full rounded-none text-5xl" /></div>
               <span className="text-muted-foreground group-hover:text-foreground">{owner}</span>
-              {!active && <span className="-mt-2 text-xs font-semibold text-accent">Current profile</span>}
+              {!active && <span className="-mt-2 text-sm font-semibold text-secondary-foreground">Current profile</span>}
             </button>
           </li>
           {profiles.map((profile) => (
@@ -70,7 +70,7 @@ function ProfilesPage() {
               <button type="button" onClick={() => pick(profile.id)} className="group grid justify-items-center gap-3 focus:outline-none" aria-label={`Watch as ${profile.name}`}>
                 <ProfileAvatar profile={profile} className={tile} />
                 <span className="text-muted-foreground group-hover:text-foreground">{profile.name}</span>
-                {active?.id === profile.id && <span className="-mt-2 text-xs font-semibold text-accent">Current profile</span>}
+                {active?.id === profile.id && <span className="-mt-2 text-sm font-semibold text-secondary-foreground">Current profile</span>}
               </button>
               {manage && <div className="mt-2 grid justify-items-center gap-2">
                 <input aria-label={`Rename ${profile.name}`} defaultValue={profile.name} maxLength={24} onBlur={(event) => rename(profile.id, event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} className="w-32 rounded border border-border bg-elevated px-2 py-2 text-center text-sm" />
@@ -90,7 +90,7 @@ function ProfilesPage() {
         <p className="mt-6 text-xs text-muted-foreground">{profiles.length} of {MAX_PROFILES} additional profiles created{atLimit ? " · Delete a profile to add another." : "."}</p>
 
         {adding && !atLimit && (
-          <form className="relative mx-auto mt-8 grid max-w-sm gap-4 rounded-2xl border border-border bg-elevated/90 p-5 text-left shadow-[var(--shadow-card)]" onSubmit={(event) => {
+          <form className="relative mx-auto mt-8 grid max-w-sm gap-4 rounded-lg border border-border bg-elevated/90 p-5 text-left shadow-[var(--shadow-card)]" onSubmit={(event) => {
             event.preventDefault();
             const created = add(name, kids);
             if (created) { select(created.id); setName(""); setKids(false); setAdding(false); navigate({ to: "/" }); }

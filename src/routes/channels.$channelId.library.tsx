@@ -5,6 +5,7 @@ import { ChevronRight, ArrowLeft, Search, Filter, LibraryBig } from "lucide-reac
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ChannelArtwork } from "@/components/channel-artwork";
+import { FilterChip } from "@/components/page-parts";
 import { TitleCard } from "@/components/title-card";
 import { Pagination } from "@/components/pagination";
 import { type Channel, type Title } from "@/lib/catalog";
@@ -13,7 +14,6 @@ import { mapChannelRow } from "@/lib/cms-catalog";
 import { fetchChannelLibrary } from "@/lib/channel-library";
 import { libraryFilterOptions, matchesLibraryFilter } from "@/lib/library-filters";
 import { titleCase } from "@/lib/title-case";
-import { Button } from "@/components/ui/button";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { canOpenForViewer, filterForViewer } from "@/lib/viewer-content";
 
@@ -134,7 +134,7 @@ function ChannelLibraryPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
 
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-6 flex items-center justify-between gap-4 flex-wrap">
+      <div className="page-shell pt-6 flex items-center justify-between gap-4 flex-wrap">
         <div className="text-xs text-[color:var(--muted-foreground)] flex items-center gap-1.5">
           <Link to="/channels" className="hover:text-foreground">Channels</Link>
           <ChevronRight className="size-3" />
@@ -148,8 +148,8 @@ function ChannelLibraryPage() {
       </div>
 
       {/* Hero strip */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-4">
-        <div className="relative rounded-2xl overflow-hidden border border-border">
+      <section className="page-shell pt-4">
+        <div className="relative rounded-lg overflow-hidden border border-border">
           <ChannelArtwork channel={channel} alt="" className="absolute inset-0 size-full object-cover opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent" />
           <div className="relative p-6 lg:p-8 flex items-center gap-4">
@@ -157,7 +157,7 @@ function ChannelLibraryPage() {
               <img src={channel.logoImg} alt="" className="size-full object-contain" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-accent flex items-center gap-2">
+              <div className="text-sm font-semibold text-secondary-foreground flex items-center gap-2">
                 <LibraryBig className="size-3.5" /> On-Demand Library
               </div>
               <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight truncate">{channel.name}</h1>
@@ -170,10 +170,10 @@ function ChannelLibraryPage() {
       </section>
 
       {/* Filters */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-8">
+      <section className="page-shell pt-8">
         <div className="grid gap-4 mb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight">Browse contents</h2>
+            <h2 className="type-section">Browse contents</h2>
             <p className="text-sm text-[color:var(--muted-foreground)] mt-1">
               {loading ? "Loading library…" : `${filtered.length} of ${titles.length} titles${totalPages > 1 ? ` · Page ${currentPage} of ${totalPages}` : ""}`}
             </p>
@@ -185,7 +185,7 @@ function ChannelLibraryPage() {
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
               placeholder="Search titles…"
               aria-label="Search channel library"
-              className="h-10 pl-9 pr-4 rounded-md bg-surface border border-border w-full sm:w-64 text-sm outline-none focus:border-accent transition"
+              className="h-11 pl-9 pr-4 rounded-md bg-surface w-full sm:w-64 text-sm outline-none focus:border-accent transition"
             />
           </div>
         </div>
@@ -194,18 +194,7 @@ function ChannelLibraryPage() {
         <div role="group" aria-label={filterMode === "genres" ? "Filter by genre" : "Filter by category"} className="flex items-center gap-2 overflow-x-auto scrollbar-none">
           <Filter className="size-4 text-[color:var(--muted-foreground)] shrink-0" />
           {filterOptions.map((k) => (
-            <Button variant="ghost"
-              key={k}
-              aria-pressed={kind === k}
-              onClick={() => { setKind(k); setPage(1); }}
-              className={`shrink-0 px-3 h-8 rounded-full text-sm border transition ${
-                kind === k
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-elevated/50 border-border text-[color:var(--secondary-foreground)] hover:text-foreground"
-              }`}
-            >
-              {titleCase(k)}
-            </Button>
+            <FilterChip key={k} selected={kind === k} onClick={() => { setKind(k); setPage(1); }}>{titleCase(k)}</FilterChip>
           ))}
         </div>
 
@@ -216,7 +205,7 @@ function ChannelLibraryPage() {
               : "Nothing matches those filters."}
           </div>
         ) : (
-          <div className="mt-6 grid gap-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="mt-6 grid-poster">
             {pageItems.map((t) => <TitleCard key={t.id} t={t} />)}
           </div>
         )}

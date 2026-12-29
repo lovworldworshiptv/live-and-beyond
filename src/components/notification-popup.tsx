@@ -88,7 +88,7 @@ function NotificationPopupInner() {
         <div className="p-6">
           <DialogHeader>
             <div className="mb-2 size-10 rounded-lg bg-primary/10 grid place-items-center">
-              <Megaphone className="size-5 text-primary" />
+              <Megaphone className="size-5 text-live-bright" />
             </div>
             <DialogTitle>{current.title}</DialogTitle>
             {current.body && <DialogDescription className="whitespace-pre-line">{current.body}</DialogDescription>}

@@ -71,7 +71,7 @@ function MenuItem({ label, checked, onClick }: { label: string; checked: boolean
       className="w-full flex items-center justify-between gap-3 px-3 h-8 rounded text-[12px] text-white/90 hover:bg-white/10"
     >
       {label}
-      {checked && <Check className="size-3.5 text-primary" />}
+      {checked && <Check className="size-3.5 text-live-bright" />}
     </button>
   );
 }

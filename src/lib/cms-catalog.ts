@@ -68,6 +68,14 @@ const kindLabel: Record<string, Title["kind"]> = {
   event: "Event",
 };
 
+const NO_PROGRAMME_INFO = "Programme information unavailable";
+
+/** The real programme title, or an empty string when the channel has not published one. */
+export function programmeTitle(channel: Pick<Channel, "nowPlaying">) {
+  const title = channel.nowPlaying.title?.trim() ?? "";
+  return title === NO_PROGRAMME_INFO ? "" : title;
+}
+
 export function mapChannelRow(r: ChannelRow): Channel {
   const fallback = staticChannelMap.get(r.slug);
   const np = r.now_playing ?? {};
@@ -94,7 +102,7 @@ export function mapChannelRow(r: ChannelRow): Channel {
     podcastLibrary: r.podcast_library ?? fallback?.podcastLibrary,
     featuredContent: r.featured_content ?? fallback?.featuredContent,
     nowPlaying: {
-      title: np.title ?? "Programme information unavailable",
+      title: np.title ?? NO_PROGRAMME_INFO,
       startsAt: np.startsAt ?? "",
       endsAt: np.endsAt ?? "",
       description: np.description ?? fallback?.nowPlaying.description ?? "",
@@ -131,6 +139,7 @@ export function useCmsChannels() {
   const { active } = useViewerProfiles();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   useEffect(() => {
     supabase
       .from("cms_channels")
@@ -138,7 +147,8 @@ export function useCmsChannels() {
       .eq("is_published", true)
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error: failure }) => {
+        setError(Boolean(failure));
         setChannels((data ?? []).map((r) => mapChannelRow(r as ChannelRow)));
         if (data?.length) {
           void supabase.from("cms_schedule").select("*").eq("is_published", true).is("deleted_at", null).order("starts_at", { ascending: true }).then(({ data: schedules }) => {
@@ -153,13 +163,14 @@ export function useCmsChannels() {
         setLoading(false);
       });
   }, []);
-  return { channels: filterForViewer(channels, active?.kids === true), loading };
+  return { channels: filterForViewer(channels, active?.kids === true), loading, error };
 }
 
 export function useCmsTitles() {
   const { active } = useViewerProfiles();
   const [titles, setTitles] = useState<Title[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   useEffect(() => {
     supabase
       .from("cms_titles")
@@ -167,12 +178,13 @@ export function useCmsTitles() {
       .eq("is_published", true)
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error: failure }) => {
+        setError(Boolean(failure));
         setTitles((data ?? []).map((r) => mapTitleRow(r as TitleRow)));
         setLoading(false);
       });
   }, []);
-  return { titles: filterForViewer(titles, active?.kids === true), loading };
+  return { titles: filterForViewer(titles, active?.kids === true), loading, error };
 }
 
 export type CmsEvent = {

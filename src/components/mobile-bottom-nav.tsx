@@ -33,17 +33,17 @@ export function MobileBottomNav() {
     <nav
       data-bottom-nav
       aria-label="Primary"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 w-full max-w-full"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 w-full max-w-full bg-background"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", paddingInline: "env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)" }}
     >
       <div
-        className="relative border-t border-border bg-background/90 backdrop-blur-xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.6)] overflow-hidden"
+        className="relative overflow-hidden border-t border-border bg-background"
         style={{ height: BAR_HEIGHT }}
       >
         {/* Sliding active indicator, centered under active tab */}
         <span
           aria-hidden
-          className={`pointer-events-none absolute top-1 h-1 rounded-full bg-primary/80 shadow-[0_0_12px_var(--primary)] transition-[left,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          className={`pointer-events-none absolute top-0 h-0.5 rounded-b-full bg-live-bright transition-[left,opacity] duration-300 ease-out ${
             hasActive ? "opacity-100" : "opacity-0"
           }`}
           style={{
@@ -63,25 +63,13 @@ export function MobileBottomNav() {
                   aria-current={active ? "page" : undefined}
                   aria-label={item.label}
                   title={item.label}
-                  className="group relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 outline-none"
+                  className="group relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 -outline-offset-4"
                 >
+                  <Icon aria-hidden="true" className={`size-6 transition-colors duration-200 ${active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`} strokeWidth={active ? 2.4 : 1.8} />
                   <span
-                    className={`relative grid place-items-center size-9 rounded-xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                    className={`max-[359px]:hidden text-[11px] font-medium leading-tight truncate max-w-full px-1 transition-colors duration-200 ${
                       active
-                        ? "bg-[image:var(--gradient-live)] text-primary-foreground shadow-[0_10px_25px_-8px_var(--primary)] scale-110 -translate-y-1.5"
-                        : "text-[color:var(--secondary-foreground)] translate-y-0 group-hover:text-foreground group-active:scale-95"
-                    }`}
-                  >
-                    <Icon
-                      className={`transition-all duration-300 ${active ? "size-[18px]" : "size-5"}`}
-                      strokeWidth={active ? 2.4 : 2}
-                    />
-                  </span>
-                  <span
-                    key={active ? "on" : "off"}
-                    className={`max-[359px]:hidden text-[10.5px] font-semibold leading-none tracking-wide truncate max-w-full px-1 transition-colors duration-300 ${
-                      active
-                        ? "text-foreground animate-fade-in"
+                        ? "text-foreground"
                         : "text-[color:var(--muted-foreground)] group-hover:text-foreground"
                     }`}
                   >

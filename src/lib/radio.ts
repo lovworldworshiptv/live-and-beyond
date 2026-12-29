@@ -82,12 +82,13 @@ export async function saveRadioSettings(channelId: string, patch: Partial<RadioS
 
 /** All public radio stations (published channels with radio enabled). */
 export async function fetchRadioStations(): Promise<RadioStation[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("radio_settings")
     .select(
       "channel_id, stream_url, format, bitrate_kbps, now_playing_title, now_playing_artist, now_playing_artwork_url, station_message, artwork_url, is_enabled, cms_channels!inner(id, slug, name, tagline, logo_url, banner_url, category, country, language, is_published, deleted_at, display_order)",
     )
     .eq("is_enabled", true);
+  if (error) throw error;
 
   const rows = (data ?? []) as unknown as Array<
     RadioSettings & {

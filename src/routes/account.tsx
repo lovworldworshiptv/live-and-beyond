@@ -85,7 +85,7 @@ function AccountPage() {
       <SiteHeader />
 
       <section className="border-b border-border">
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-12 pb-8">
+        <div className="page-shell pt-12 pb-8">
           <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight">
             Account settings
           </h1>
@@ -95,7 +95,7 @@ function AccountPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-8 mb-16 grid gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="page-shell mt-8 mb-16 grid gap-6 lg:grid-cols-[240px_1fr]">
         {/* Sidebar */}
         <aside className="lg:sticky lg:top-24 h-max">
           <nav aria-label="Account settings" className="grid grid-cols-2 gap-1 lg:flex lg:flex-col">

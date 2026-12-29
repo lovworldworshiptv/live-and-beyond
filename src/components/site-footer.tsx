@@ -23,8 +23,8 @@ export function SiteFooter() {
     .filter((col) => col.items.length > 0);
 
   return (
-    <footer data-site-footer className="site-footer mt-20 lg:mt-24 border-t border-border bg-surface/40">
-      <div className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-12 pb-10 lg:py-14 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-5">
+    <footer data-site-footer className="site-footer section-gap border-t border-border">
+      <div className="page-shell pt-12 pb-10 lg:py-14 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-5">
         <div className="col-span-2 sm:col-span-3 md:col-span-2 min-w-0">
           <img
             src={logo.url}
@@ -41,10 +41,10 @@ export function SiteFooter() {
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="min-w-0">
             <div className="text-sm font-semibold mb-3">{col.title}</div>
-            <ul className="space-y-1 text-sm text-[color:var(--muted-foreground)]">
+            <ul className="text-sm text-[color:var(--muted-foreground)]">
               {col.items.map((item) => (
                 <li key={`${item.label}-${item.href}`}>
-                  <a className="inline-block py-1 hover:text-foreground transition-colors" href={resolveFooterHref(item.href, item.label)}>
+                  <a className="inline-flex min-h-11 items-center lg:min-h-9 hover:text-foreground transition-colors" href={resolveFooterHref(item.href, item.label)}>
                     {item.label}
                   </a>
                 </li>
@@ -53,12 +53,12 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="border-t border-border">
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-[color:var(--muted-foreground)]">
+      <div>
+        <div className="page-shell py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-[color:var(--muted-foreground)]">
           <div>© {new Date().getFullYear()} {footer.copyright}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {LEGAL_LINKS.map((l) => (
-              <Link key={l.to} to={l.to} className="hover:text-foreground transition-colors">
+              <Link key={l.to} to={l.to} className="inline-flex min-h-11 items-center hover:text-foreground transition-colors">
                 {l.label}
               </Link>
             ))}

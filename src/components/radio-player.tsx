@@ -207,7 +207,7 @@ export function RadioPlayerProvider({ children }: { children: ReactNode }) {
       }} onError={() => { setPlaying(false); setError("Station unavailable. Try again shortly."); }} />
       {station && !location.pathname.replace(/\/$/, "").endsWith(`/channels/${station.slug}`) && (
         <div data-radio-player className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-50 lg:bottom-0">
-          <div className="mx-auto max-w-[1480px] px-3 pb-3">
+          <div className="page-shell pb-3">
             <RadioNowPlaying compact />
           </div>
         </div>

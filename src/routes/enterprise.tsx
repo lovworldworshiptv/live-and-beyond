@@ -140,7 +140,7 @@ function EnterprisePage() {
           />
           <div className="absolute inset-0" style={{ background: "var(--gradient-hero)" }} />
         </div>
-        <div className="mx-auto max-w-[1480px] px-6 lg:px-10 pt-16 pb-20">
+        <div className="page-shell pt-16 pb-20">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-elevated/70 border border-border text-xs font-medium">
             <Building2 className="size-3.5 text-accent" /> Lettflix for Business
           </div>
@@ -185,7 +185,7 @@ function EnterprisePage() {
       </section>
 
       {/* Capabilities */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-14">
+      <section className="page-shell mt-14">
         <div className="mb-8">
           <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
             Platform
@@ -213,7 +213,7 @@ function EnterprisePage() {
       </section>
 
       {/* Verticals */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-14">
+      <section className="page-shell mt-14">
         <div className="mb-8">
           <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
             Industries
@@ -246,7 +246,7 @@ function EnterprisePage() {
       </section>
 
       {/* Plans */}
-      <section id="plans" className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-14 mb-16">
+      <section id="plans" className="page-shell mt-14 mb-16">
         <div className="mb-8">
           <div className="text-[11px] uppercase tracking-widest text-accent font-semibold">
             Pricing

@@ -139,11 +139,11 @@ function TitleDetail() {
       <section className="relative">
         <div className="absolute inset-0 -z-10">
           <MovieArtwork src={title.hero} fallbackSrc={title.cover} alt="" className="size-full object-cover opacity-50" />
-          <div className="absolute inset-0" style={{ background: "var(--gradient-hero)" }} />
+          <div className="absolute inset-0 bg-background/40" />
           <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-background" />
         </div>
 
-        <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-10 pt-6">
+        <div className="page-shell pt-6">
           <div className="text-xs text-[color:var(--muted-foreground)] flex items-center gap-1.5">
             <Link to="/movies" className="hover:text-foreground">On Demand</Link>
             <ChevronRight className="size-3" />
@@ -182,10 +182,10 @@ function TitleDetail() {
       </section>
 
       {/* DETAIL */}
-      <section className="mx-auto max-w-[1480px] px-6 lg:px-10 mt-10 grid gap-10 lg:grid-cols-[1fr_320px]">
+      <section className="page-shell mt-10 grid gap-10 lg:grid-cols-[1fr_320px]">
         <div>
-          <div className="text-xs text-accent font-semibold uppercase tracking-wider">{title.category} · {title.kind}</div>
-          <h1 className="mt-2 text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">{title.title}</h1>
+          <div className="text-sm text-secondary-foreground font-semibold">{title.category} · {title.kind}</div>
+          <h1 className="mt-2 type-display leading-[1.05]">{title.title}</h1>
 
           <div className="mt-3 flex items-center gap-3 text-sm text-[color:var(--muted-foreground)] flex-wrap">
             <span className="px-2 py-0.5 rounded border border-border">{title.rating}</span>
@@ -247,16 +247,16 @@ function TitleDetail() {
                   key={r.id}
                   to="/movies/$titleId"
                   params={{ titleId: r.id }}
-                  className="group rounded-xl overflow-hidden border border-border bg-elevated/40 hover:border-accent/40 transition"
+                  className="group rounded-xl overflow-hidden border border-border bg-elevated/40 hover:border-input transition"
                 >
                   <div className="relative aspect-video">
                     <MovieArtwork src={r.hero} fallbackSrc={r.cover} alt={r.title} className="size-full object-cover group-hover:scale-105 transition duration-500" />
                     <div className="absolute inset-0" style={{ background: "var(--gradient-card)" }} />
-                    <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-black/60">{r.kind}</span>
+                    <span className="absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded bg-black/60">{r.kind}</span>
                   </div>
                   <div className="p-2 sm:p-3">
                     <div className="font-semibold text-xs sm:text-sm line-clamp-1">{r.title}</div>
-                    <div className="text-[11px] text-[color:var(--muted-foreground)] mt-0.5">{r.year} · {r.duration}</div>
+                    <div className="text-xs text-[color:var(--muted-foreground)] mt-0.5">{r.year} · {r.duration}</div>
                   </div>
                 </Link>
               ))}
@@ -266,7 +266,7 @@ function TitleDetail() {
 
         <aside className="space-y-6">
           <div className="rounded-xl border border-border bg-elevated/40 p-5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[color:var(--muted-foreground)]">Details</div>
+            <div className="text-xs font-semibold text-[color:var(--muted-foreground)]">Details</div>
             <dl className="mt-3 space-y-3 text-sm">
               <div className="flex justify-between gap-4"><dt className="text-[color:var(--muted-foreground)]">Type</dt><dd className="font-medium">{title.kind}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-[color:var(--muted-foreground)]">Category</dt><dd className="font-medium">{title.category}</dd></div>
@@ -281,7 +281,7 @@ function TitleDetail() {
               )}
             </dl>
           </div>
-          <div className="rounded-xl border border-border bg-gradient-to-br from-primary/20 via-transparent to-accent/20 p-5">
+          <div className="rounded-xl bg-surface p-5">
             <div className="text-sm font-semibold">Watch offline</div>
             <p className="mt-1.5 text-xs text-[color:var(--secondary-foreground)]">
               Offline downloads are not currently available.
@@ -328,7 +328,7 @@ function BackToLive({ channelId, onRadio }: { channelId: string; onRadio: () => 
   };
   const radioOn = radioPlayer.station?.channelId === channel.id && radioPlayer.playing;
   return (
-    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/70 px-3 py-2 backdrop-blur">
+    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/70 px-3 py-2">
       <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
         {channel.logo_url && <img src={channel.logo_url} alt="" className="size-6 shrink-0 rounded object-contain bg-elevated" />}
         <span className="truncate">Back to live on <span className="font-semibold text-foreground">{channel.name}</span></span>
