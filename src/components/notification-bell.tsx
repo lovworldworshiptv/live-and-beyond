@@ -43,7 +43,7 @@ export function NotificationBell() {
     return (
       <Link
         to="/auth"
-        className="size-11 grid place-items-center rounded-md hover:bg-elevated transition"
+        className="size-11 grid place-items-center rounded-full hover:bg-elevated transition"
         aria-label="Notifications"
       >
         <Bell className="size-5" />
@@ -55,7 +55,7 @@ export function NotificationBell() {
     <DropdownMenu onOpenChange={(open) => { if (open) markAllRead(); }}>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative size-11 grid place-items-center rounded-md hover:bg-elevated transition"
+          className="relative size-11 grid place-items-center rounded-full hover:bg-elevated transition"
           aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         >
           <Bell className="size-5" />

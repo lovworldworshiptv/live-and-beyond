@@ -236,3 +236,6 @@
 - [x] Banner has only the previous/next arrows: no 1/3 count or dots.
 - [x] Sidebar opens and closes with one smooth motion shared by the panel, page, logo and control; instant for reduced motion.
 - [x] "Welcome Esteemed" uses the LETT Music red.
+- [x] Modern sidebar menu icons, active page highlighted, same menu as a slide-over on phones and tablets.
+- [x] Modern top menu bar: rounded menu with a gliding highlight, round search and actions, fine line once scrolled.
+- [x] Keep the previous side-panel open/close icon on the sidebar control.

@@ -34,7 +34,7 @@ export function GetAppButton({ compact = false }: { compact?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" aria-label="Get the app" title="Get the app" className={compact ? "h-11 min-w-11 shrink-0 border-0 bg-transparent px-2 sm:px-3" : "min-h-11"}>
+        <Button variant="outline" aria-label="Get the app" title="Get the app" className={compact ? "h-11 min-w-11 shrink-0 rounded-full border-0 bg-transparent px-2 hover:bg-elevated sm:px-3" : "min-h-11"}>
           <Smartphone className="!size-5 shrink-0" aria-hidden="true" />
           <span className={compact ? "hidden xl:inline" : ""}>Get the app</span>
         </Button>

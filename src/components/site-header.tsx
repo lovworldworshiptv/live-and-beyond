@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Search, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck, ChevronDown, LogIn } from "lucide-react";
+import { Search, LogOut, ShieldCheck, ChevronDown, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,6 +17,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { defaultNav, type NavConfig } from "@/lib/homepage-defaults";
+import { SidebarToggle } from "@/components/music/sidebar-toggle";
+import { NavHighlight } from "@/components/nav-highlight";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { SearchDialog } from "@/components/search-dialog";
 import { NotificationBell } from "@/components/notification-bell";
@@ -29,7 +31,7 @@ import { activeBottomNavIndex, isMusicPath, showsMusicMenu, MUSIC_NAV } from "@/
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
-export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; sidebar?: { open: boolean; toggle: () => void } }) {
+export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; sidebar?: { open: boolean; toggle: () => void; drawerOpen: boolean; openDrawer: () => void } }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
   const { flags, loaded: flagsLoaded } = useFeatureFlags();
   const { user, isAdmin, isCreator, isLettflixStaff, isMusicStaff, signOut } = useAuth();
@@ -42,8 +44,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    if (!overlay) return;
-    const onScroll = () => setScrolled(window.scrollY > 120);
+    const onScroll = () => setScrolled(window.scrollY > (overlay ? 120 : 4));
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -89,37 +90,43 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
     inMusic ? MUSIC_NAV[activeBottomNavIndex(MUSIC_NAV, pathname)]?.to === to :
     !to ? false : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 
+  const activeNav = navItems.findIndex((i) => isActive(i.to) || i.children?.some((c) => c.label && c.to && isActive(c.to)));
+
   return (
     <>
       <header
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         className={
           overlay
-            ? `fixed top-0 inset-x-0 z-50 transition-colors duration-200 ${scrolled ? "bg-background" : "bg-transparent"}`
-            : "sticky top-0 z-50 bg-background"
+            ? `fixed top-0 inset-x-0 z-50 transition-colors duration-200 border-b ${scrolled ? "border-border/60 bg-background" : "border-transparent bg-transparent"}`
+            : `sticky top-0 z-50 border-b bg-background transition-colors duration-200 ${scrolled ? "border-border/60" : "border-transparent"}`
         }
       >
-      <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 lg:gap-8">
+      <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 xl:gap-6">
 
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-        {sidebar && <Button variant="ghost" size="icon" className="-ml-2 hidden size-11 shrink-0 rounded-full lg:inline-flex" aria-label={sidebar.open ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebar.open} aria-controls="music-sidebar" onClick={sidebar.toggle}><span className="grid place-items-center *:col-start-1 *:row-start-1"><PanelLeftClose className={`sidebar-motion size-5 transition-opacity ${sidebar.open ? "" : "opacity-0"}`} /><PanelLeftOpen className={`sidebar-motion size-5 transition-opacity ${sidebar.open ? "opacity-0" : ""}`} /></span></Button>}
+        {sidebar && <>
+          <SidebarToggle open={sidebar.open} aria-label={sidebar.open ? "Close music sidebar" : "Open music sidebar"} aria-controls="music-sidebar" onClick={sidebar.toggle} className="-ml-2 hidden lg:grid" />
+          <SidebarToggle open={sidebar.drawerOpen} aria-label="Open music menu" aria-haspopup="dialog" data-music-drawer-toggle onClick={sidebar.openDrawer} className="-ml-2 lg:hidden" />
+        </>}
         <Link to={inMusic ? "/music" : "/"} aria-label={inMusic ? "LETT Music home" : "Lettflix home"} className="flex h-11 min-w-0 shrink-0 items-center">
-          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className={`h-10 w-auto max-w-full object-contain lg:h-11 ${sidebar ? `sidebar-motion lg:object-cover lg:object-left lg:transition-[width] ${sidebar.open ? "lg:w-[134px]" : "lg:w-[46px]"}` : ""}`} />
+          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className={`h-10 w-auto max-w-full object-contain lg:h-11 ${sidebar ? `sidebar-motion max-sm:w-[42px] max-sm:object-cover max-sm:object-left lg:object-cover lg:object-left lg:transition-[width] ${sidebar.open ? "lg:w-[134px]" : "lg:w-[46px]"}` : ""}`} />
         </Link>
         </div>
 
-        <nav aria-label={inMusic ? "LETT Music menu" : "Main menu"} className="hidden lg:flex items-center gap-1 text-sm">
-          {navItems.map((item) => {
+        <nav aria-label={inMusic ? "LETT Music menu" : "Main menu"} className="relative hidden h-11 items-center rounded-full bg-surface p-1 text-sm lg:flex">
+          <NavHighlight active={activeNav} count={navItems.length} />
+          {navItems.map((item, index) => {
             const children = item.children?.filter((c) => c.label && c.to) ?? [];
-            const active = isActive(item.to) || children.some((c) => isActive(c.to));
+            const active = index === activeNav;
             return (
-              <div key={item.label} className="relative group">
+              <div key={item.label} data-nav-item={index} className="relative group">
                 <Link
                   to={item.to as never}
-                  className={`inline-flex h-11 items-center gap-1 rounded-md px-3 transition-colors duration-200 ${
+                  className={`relative inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 font-medium transition-colors duration-200 before:absolute before:-inset-y-1 before:inset-x-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:px-4 ${
                     active
-                      ? "font-semibold text-foreground"
-                      : "text-[color:var(--secondary-foreground)] hover:text-foreground"
+                      ? "bg-foreground/15 text-foreground [[data-ready]~*_&]:bg-transparent"
+                      : "text-secondary-foreground hover:text-foreground"
                   }`}
                 >
                   {item.label}
@@ -129,7 +136,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
                 </Link>
                 {children.length > 0 && (
                   <div className="absolute left-0 top-full pt-2 opacity-0 invisible translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0">
-                    <div className="min-w-48 rounded-lg bg-elevated p-1.5 shadow-[var(--shadow-card)]">
+                    <div className="min-w-48 rounded-xl bg-elevated p-1.5 shadow-[var(--shadow-card)]">
                       {children.map((c) => (
                         <Link
                           key={c.label}
@@ -156,7 +163,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
           <GetAppButton compact />
           <button
             onClick={() => openSearch.current()}
-            className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-3 h-11 rounded-md bg-surface text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"
+            className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-4 h-11 rounded-full bg-surface text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"
             aria-label={searchLabel}
           >
             <Search className="size-4 shrink-0" />
@@ -167,7 +174,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
           </button>
           <button
             onClick={() => openSearch.current()}
-            className="md:hidden size-11 shrink-0 grid place-items-center rounded-md hover:bg-elevated transition"
+            className="md:hidden size-11 shrink-0 grid place-items-center rounded-full hover:bg-elevated transition"
             aria-label={searchLabel}
           >
             <Search className="size-5" />
@@ -176,7 +183,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
           <NotificationBell />
 
           {!user ? (
-            <Button asChild className="h-11 max-[359px]:size-11 max-[359px]:px-0 ml-1 px-4 sm:px-5 shrink-0" aria-label="Sign in" title="Sign in">
+            <Button asChild className="h-11 rounded-full max-[359px]:size-11 max-[359px]:px-0 ml-1 px-4 sm:px-5 shrink-0" aria-label="Sign in" title="Sign in">
             <Link
               to="/auth"
             >

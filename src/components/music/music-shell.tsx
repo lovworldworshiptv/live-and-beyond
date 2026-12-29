@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, SlidersHorizontal, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageCircle, MicVocal, Music2, SlidersHorizontal, Pause, Play, ShieldCheck, Shuffle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
 import { LoadFailed, StateMessage } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
+import musicLogo from "@/assets/lett-music-logo.webp.asset.json";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useFeature } from "@/lib/feature-flags";
 import { useMusicCatalog, type MusicCatalog, type MusicSong } from "@/lib/music-catalog";
@@ -13,6 +16,7 @@ import type { PlaySource } from "@/lib/music-queue";
 import { useMusicPlayer } from "./music-player";
 import { useMusicLibrary } from "./use-library";
 import { Art } from "./song-list";
+import { SidebarToggle } from "./sidebar-toggle";
 
 /** Steps back through music, then to the music home, then to Lettflix. */
 function BackButton({ pathname, open }: { pathname: string; open: boolean }) {
@@ -28,28 +32,48 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const { isMusicStaff } = useAuth();
   const open = live || isMusicStaff;
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const librarySection = useRouterState({ select: (s) => (s.location.search as { show?: string }).show });
   const { catalog } = useMusicCatalog(open);
   const { saved, userId } = useMusicLibrary();
   const lists = catalog?.playlists.filter((p) => (p.owner_user_id && p.owner_user_id === userId) || saved.playlists.includes(p.id)) ?? [];
-  const side = "flex h-11 items-center gap-3 rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:bg-surface [&.active]:font-semibold [&.active]:text-foreground";
+  const row = "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-secondary-foreground transition-colors duration-200 hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&.active]:bg-surface [&.active]:font-semibold [&.active]:text-foreground [&.active_svg]:text-live-bright";
+  const icon = "size-5 shrink-0 transition-colors duration-200";
+  // The library opens on playlists when its address names no section.
+  const onPlaylists = pathname === "/music/library" && !librarySection;
+  const menu = <>
+    <nav aria-label="Your music"><ul className="space-y-1">
+      <li><Link to="/music/liked" className={row}><Heart className={icon} />Liked Songs</Link></li>
+      {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", MicVocal], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={`${row} ${show === "playlists" && onPlaylists ? "active" : ""}`}><Icon className={icon} />{label}</Link></li>)}
+    </ul></nav>
+    {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul className="space-y-1">{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className={row}><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
+    <nav aria-label="Music information" className="mt-auto pt-8"><ul className="space-y-1 border-t border-border/60 pt-3">
+      {isMusicStaff && <li><Link to="/music/admin" className={row}><SlidersHorizontal className={icon} />LETT Music Admin</Link></li>}
+      {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", ShieldCheck], ["/support", "Feedback", MessageCircle]] as const).map(([to, label, Icon]) => <li key={to}><Link to={to} className={row}><Icon className={icon} />{label}</Link></li>)}
+    </ul></nav>
+  </>;
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader {...(open ? { sidebar: { open: sidebarOpen, toggle: () => setSidebarOpen((value) => !value) } } : {})} />
+      <SiteHeader {...(open ? { sidebar: { open: sidebarOpen, toggle: () => setSidebarOpen((value) => !value), drawerOpen: drawerOpen && !wide, openDrawer: () => setDrawerOpen(true) } } : {})} />
       <div className={open ? `sidebar-motion lg:grid lg:transition-[grid-template-columns] ${sidebarOpen ? "lg:grid-cols-[240px_minmax(0,1fr)]" : "lg:grid-cols-[0px_minmax(0,1fr)]"}` : "page-shell"}>
         {open && <aside id="music-sidebar" aria-label="Music sidebar" className={`sidebar-motion sticky top-16 hidden h-[calc(100dvh-4rem)] min-w-0 overflow-hidden transition-[visibility] lg:block ${sidebarOpen ? "" : "invisible"}`}>
           {/* Keeps its full width while the column narrows, so labels slide away instead of wrapping. */}
           <div className={`sidebar-motion flex h-full w-60 flex-col overflow-y-auto border-r border-border/60 px-4 pb-28 pt-3 transition-[translate,opacity] ${sidebarOpen ? "" : "-translate-x-full opacity-0"}`}>
-          <nav aria-label="Your music"><ul>
-            <li><Link to="/music/liked" className={side}><Heart className="size-5 shrink-0" />Liked Songs</Link></li>
-            {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={side}><Icon className="size-5 shrink-0" />{label}</Link></li>)}
-          </ul></nav>
-          {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
-          <nav aria-label="Music information" className="mt-auto border-t border-border/60 pt-3">
-            {isMusicStaff && <Link to="/music/admin" className={side}><SlidersHorizontal className="size-5 shrink-0" />LETT Music Admin</Link>}
-            {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} className={side}><Icon className="size-5 shrink-0" />{label}</Link>)}
-          </nav>
+            {menu}
           </div>
         </aside>}
+        {open && <DialogPrimitive.Root open={drawerOpen && !wide} onOpenChange={setDrawerOpen}><DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="sidebar-motion fixed inset-0 z-[60] bg-background/70 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Content aria-describedby={undefined} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setDrawerOpen(false); }} onCloseAutoFocus={(e) => { e.preventDefault(); document.querySelector<HTMLElement>("[data-music-drawer-toggle]")?.focus(); }} className="sidebar-motion fixed inset-y-0 left-0 z-[60] flex w-[min(20rem,85vw)] flex-col rounded-r-2xl bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-[var(--shadow-card)] outline-hidden data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left">
+            <DialogPrimitive.Title className="sr-only">Music menu</DialogPrimitive.Title>
+            <div className="flex h-16 shrink-0 items-center gap-2 px-[var(--page-pad)]">
+              <DialogPrimitive.Close asChild><SidebarToggle open aria-label="Close music menu" className="-ml-2" /></DialogPrimitive.Close>
+              <Link to="/music" aria-label="LETT Music home" className="flex h-11 items-center"><img src={musicLogo.url} alt="LETT Music" className="h-10 w-auto" /></Link>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pb-4 pt-1">{menu}</div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal></DialogPrimitive.Root>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">
             {pathname !== "/music" && <BackButton pathname={pathname} open={open} />}
