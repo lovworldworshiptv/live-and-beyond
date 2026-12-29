@@ -44,14 +44,23 @@ export function LyricsView() {
   const { time } = useMusicTime();
   const song = queue.current?.song;
   const lyrics = useLyrics(song?.id);
+  const [mode, setMode] = useState<"synced" | "still">("synced");
+  const synced = !!lyrics.data?.timed?.length && !preview;
   if (!song) return null;
   return (
     <div className="lyrics-room flex min-h-0 flex-1 flex-col" aria-label={`Lyrics for ${song.title}`} role="region">
       {song.cover && <img src={song.cover} alt="" aria-hidden="true" className="lyrics-light" />}
+      {lyrics.data && <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-6 pt-3">
+        <div role="group" aria-label="Lyrics display" className="flex rounded-full bg-surface p-1">
+          <Button variant={mode === "synced" && synced ? "secondary" : "ghost"} className="h-11 rounded-full px-4" aria-pressed={mode === "synced" && synced} disabled={!synced} onClick={() => setMode("synced")}>Synced lyrics</Button>
+          <Button variant={mode === "still" || !synced ? "secondary" : "ghost"} className="h-11 rounded-full px-4" aria-pressed={mode === "still" || !synced} onClick={() => setMode("still")}>Still lyrics</Button>
+        </div>
+        {!synced && <p className="text-xs text-secondary-foreground">{preview ? "Synced lyrics are available during full-song playback." : "Synced lyrics haven't been added for this song."}</p>}
+      </div>}
       {lyrics.isPending ? <p className="p-8 text-secondary-foreground">Loading lyrics…</p>
         : lyrics.isError ? <div className="p-8"><p>The lyrics didn't load.</p><Button variant="outline" className="mt-4 h-11" onClick={() => void lyrics.refetch()}>Try again</Button></div>
           // A preview clip starts part-way through, so timings would point at the wrong words.
-          : lyrics.data?.timed && !preview ? <TimedLyrics key={song.id} lines={lyrics.data.timed} time={time} onSeek={seek} />
+          : lyrics.data?.timed && synced && mode === "synced" ? <TimedLyrics key={song.id} lines={lyrics.data.timed} time={time} onSeek={seek} />
             : lyrics.data?.text || lyrics.data?.timed ? <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-6 py-8">{(lyrics.data.text ? plainLines(lyrics.data.text) : lyrics.data.timed!.map((l) => l.text)).map((l, i) => <p key={i} className="lyrics-line text-foreground!">{l}</p>)}</div>
               : <p className="p-8 text-secondary-foreground">No lyrics for this song yet.</p>}
     </div>

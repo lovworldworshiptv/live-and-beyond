@@ -729,6 +729,25 @@ html[data-shielded] video { filter: brightness(0) !important; }
   text-shadow: 0 6px 24px color-mix(in oklab, var(--background) 70%, transparent);
 }
 
+/* A playful editorial accent, confined to the coming-soon promotion. */
+.music-coming-soon {
+  --promo-ink: oklch(0.22 0.055 310);
+  --promo-lime: oklch(0.94 0.18 117);
+  --promo-pink: oklch(0.72 0.22 340);
+  --promo-purple: oklch(0.55 0.24 305);
+  color: var(--promo-ink);
+  background: var(--promo-lime);
+}
+.music-promo-tag { background: var(--promo-ink); color: var(--promo-lime); }
+.music-promo-title { max-width: 8ch; }
+.music-promo-title > span { color: var(--promo-purple); }
+.music-promo-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.music-promo-record { position: absolute; right: -70px; top: 18%; width: clamp(240px, 33vw, 390px); aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(circle, var(--promo-ink) 0 5px, color-mix(in oklab, var(--promo-ink) 80%, var(--promo-purple)) 6px 7px); box-shadow: -16px 16px 0 var(--promo-pink); transform: rotate(-18deg); display: grid; place-items: center; }
+.music-promo-record > span { display: grid; place-items: center; width: 35%; aspect-ratio: 1; border-radius: 50%; color: var(--promo-ink); background: var(--promo-pink); border: 12px solid var(--promo-purple); }
+.music-promo-beats { position: absolute; right: 28px; bottom: 18px; height: 85px; display: flex; align-items: center; gap: 8px; transform: rotate(-12deg); }
+.music-promo-beats > i { width: 12px; border-radius: 999px; background: var(--promo-purple); }
+@media (max-width: 639.98px) { .music-promo-record { opacity: 0.15; right: -110px; top: 12%; } .music-promo-beats { opacity: 0.25; right: -10px; } }
+
 /* LETT Music. The player bar stacks above the bottom menu; pages, footer and messages make room for it. */
 [data-music-player] { position: fixed; inset-inline: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--elevated); }
 [data-music-player].music-player-smallest { inset-inline: auto 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; max-width: calc(100vw - 24px); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }

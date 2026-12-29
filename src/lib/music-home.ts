@@ -8,6 +8,20 @@ export type MusicRowKey = (typeof MUSIC_ROWS)[number][0];
 export type MusicHome = { banner: { kind: "auto" | "none" | "album" | "artist" | "playlist"; id: string; title: string; text: string; image: string | null }; rows: { key: MusicRowKey; on: boolean }[] };
 export const DEFAULT_MUSIC_HOME: MusicHome = { banner: { kind: "auto", id: "", title: "", text: "", image: null }, rows: MUSIC_ROWS.map(([key]) => ({ key, on: true })) };
 
+/** Editorial cards only use artists present in the published listener catalogue. */
+export function musicPromoSlides(catalog: MusicCatalog, banner: MusicHome["banner"], live: boolean) {
+  if (banner.kind === "none") return [];
+  const slides: { key: string; banner: MusicHome["banner"]; promo: boolean }[] = [];
+  if (banner.kind !== "auto") slides.push({ key: `editorial:${banner.kind}:${banner.id}`, banner, promo: false });
+  for (const slug of ["sister-wisdom", "protek"]) {
+    const artist = catalog.artists.find((a) => a.slug === slug && a.is_published && !a.deleted_at);
+    if (artist && !slides.some((s) => s.banner.kind === "artist" && s.banner.id === artist.id)) slides.push({ key: artist.id, banner: { ...DEFAULT_MUSIC_HOME.banner, kind: "artist", id: artist.id, text: "Meet the artist. Discover the music." }, promo: false });
+  }
+  if (!slides.length && catalog.artists.some((a) => a.is_published && !a.deleted_at)) slides.push({ key: "featured", banner, promo: false });
+  if (!live) slides.push({ key: "coming-soon", banner: DEFAULT_MUSIC_HOME.banner, promo: true });
+  return slides;
+}
+
 /** Saved layouts keep working when a row is added or removed later. */
 export function readMusicHome(value: unknown): MusicHome {
   const saved = (value && typeof value === "object" ? value : {}) as Partial<MusicHome>;

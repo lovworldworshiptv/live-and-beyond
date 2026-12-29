@@ -1,5 +1,11 @@
 # Lettflix Roadmap
 
+## Music sidebar and lyrics
+- [x] Turn the featured banner into swipeable Sister Wisdom, Protek and LETT Music coming-soon promo slides; artist/application links and layouts verified at nine widths, with shelves below.
+- [x] Design the coming-soon slide as a funky lime, purple and pink card with bold lettering, a vinyl motif and rhythm lines; no launch date or billing promise.
+- [x] Add a collapsible desktop sidebar with Terms of use, Privacy policy and Feedback links; verified collapse/expand and each destination at 1280px and 1218px.
+- [x] Add visible full-player lyrics access with synced/still display controls; verified real audio continuity with synced, plain-only and missing-lyrics fixtures on desktop and phone.
+
 ## LETT Music homepage update
 - [x] Match full-page, mini and smallest LETT Music player modes to the Karaoke+ reference, preserving one playback session.
 - [x] Add the ten requested shelves below the featured banner with modern artwork-led cards and honest empty states.

@@ -57,11 +57,11 @@ function SleepMenu() {
 }
 /** On large screens closing a panel leaves the page; on phones it returns to the full player. */
 const rest = () => (window.matchMedia("(min-width: 1024px)").matches ? null : ("now" as const));
-function LyricsButton() {
+function LyricsButton({ fullPage = false }: { fullPage?: boolean }) {
   const { panel, setPanel, queue } = useMusicPlayer();
   const lyrics = useLyrics(queue.current?.song.id);
   const none = !lyrics.isPending && !lyrics.isError && !lyrics.data;
-  return <Button variant="ghost" size="icon" className={cn(round, panel !== "lyrics" && "text-muted-foreground")} disabled={none} aria-pressed={panel === "lyrics"} aria-label={none ? "No lyrics for this song" : "Lyrics"} onClick={() => setPanel(panel === "lyrics" ? rest() : "lyrics")}><MicVocal className="size-5" /></Button>;
+  return <Button variant="ghost" size={fullPage ? "default" : "icon"} className={cn(fullPage ? "h-11 gap-2 rounded-full px-3" : round, panel !== "lyrics" && "text-muted-foreground")} title={none ? "No lyrics for this song yet" : "View lyrics"} aria-pressed={panel === "lyrics"} aria-label="Lyrics" onClick={() => setPanel(panel === "lyrics" ? (fullPage ? "now" : rest()) : "lyrics")}><MicVocal className="size-5" />{fullPage && "Lyrics"}</Button>;
 }
 function QueueButton() {
   const { panel, setPanel } = useMusicPlayer();
@@ -117,7 +117,7 @@ function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
             <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={onMinimize} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
             <SeekBar className="mt-2" />
             <div className="mt-2"><Controls large /></div>
-            <div className="mt-3 flex items-center justify-between"><LyricsButton /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton /></div>
+            <div className="mt-3 flex items-center justify-between"><LyricsButton fullPage /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton /></div>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

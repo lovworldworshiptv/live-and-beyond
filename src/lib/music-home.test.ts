@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-import { MUSIC_ROWS, musicHomeSections, musicVideoSections, readMusicHome } from "./music-home";
+import { DEFAULT_MUSIC_HOME, MUSIC_ROWS, musicHomeSections, musicPromoSlides, musicVideoSections, readMusicHome } from "./music-home";
 import type { MusicCatalog, MusicSong } from "./music-catalog";
 import type { Title } from "./catalog";
 const song = (id: string, artistId = "protek", released = "2026-12-01") => ({ id, title: id, artistId, released, genre: "Praise", number: 1 } as MusicSong);
 const catalog = (): MusicCatalog => ({ artists: [], albums: [], playlists: [], songs: [song("a"), song("b"), song("c", "wisdom", "2026-12-29")], popular: { a: 2, b: 8 } });
 describe("music home shelves", () => {
+  it("shows Sister Wisdom, Protek and coming soon without inventing or duplicating artists", () => {
+    const c = { ...catalog(), artists: [{ id: "wisdom", slug: "sister-wisdom", is_published: true, deleted_at: null }, { id: "protek", slug: "protek", is_published: true, deleted_at: null }] } as MusicCatalog;
+    expect(musicPromoSlides(c, DEFAULT_MUSIC_HOME.banner, false).map((s) => s.key)).toEqual(["wisdom", "protek", "coming-soon"]);
+    expect(musicPromoSlides(c, { ...DEFAULT_MUSIC_HOME.banner, kind: "artist", id: "protek" }, false).map((s) => s.key)).toEqual(["editorial:artist:protek", "wisdom", "coming-soon"]);
+    expect(musicPromoSlides({ ...c, artists: c.artists.map((a) => ({ ...a, is_published: false })) }, DEFAULT_MUSIC_HOME.banner, false).map((s) => s.key)).toEqual(["coming-soon"]);
+    expect(musicPromoSlides(c, DEFAULT_MUSIC_HOME.banner, true).map((s) => s.key)).toEqual(["wisdom", "protek"]);
+    expect(musicPromoSlides(c, { ...DEFAULT_MUSIC_HOME.banner, kind: "none" }, false)).toEqual([]);
+  });
   it("keeps all ten defaults in the requested order and preserves saved switches without duplicate shelves", () => {
     expect(MUSIC_ROWS.map((r) => r[0])).toEqual(["downloads", "popular", "artists", "recent", "playlists", "releases", "albums", "videos", "forYou", "performances"]);
     const home = readMusicHome({ rows: [{ key: "recent", on: false }, { key: "recent", on: true }] });

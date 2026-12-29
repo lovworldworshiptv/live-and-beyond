@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, EyeOff, Heart, ListMusic, Lock, Music2, Pause, Play, Shuffle, UserRound } from "lucide-react";
+import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageSquare, Music2, PanelLeftClose, PanelLeftOpen, Pause, Play, Shield, Shuffle, UserRound } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
@@ -27,6 +27,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const live = useFeature("music");
   const { isAdmin } = useAuth();
   const open = live || isAdmin;
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const { catalog } = useMusicCatalog(open);
   const { saved, userId } = useMusicLibrary();
   const lists = catalog?.playlists.filter((p) => (p.owner_user_id && p.owner_user_id === userId) || saved.playlists.includes(p.id)) ?? [];
@@ -34,14 +35,22 @@ export function MusicShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <div className={open ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)]" : "page-shell"}>
-        {open && <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto px-4 pb-28 pt-4 lg:flex">
-          <p className="px-3 pb-3 font-display text-lg font-semibold">LETT Music</p>
+      <div className={open ? `lg:grid ${sidebarOpen ? "lg:grid-cols-[240px_minmax(0,1fr)]" : "lg:grid-cols-[72px_minmax(0,1fr)]"}` : "page-shell"}>
+        {open && <aside aria-label="Music sidebar" data-sidebar-open={sidebarOpen} className={`sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-border/60 pb-28 pt-3 lg:flex ${sidebarOpen ? "px-4" : "px-2"}`}>
+          <div className={`mb-3 flex h-11 items-center ${sidebarOpen ? "justify-between" : "justify-center"}`}>
+            {sidebarOpen && <p className="pl-3 font-display text-lg font-semibold">LETT Music</p>}
+            <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label={sidebarOpen ? "Close music sidebar" : "Open music sidebar"} aria-expanded={sidebarOpen} aria-controls="music-sidebar-content" onClick={() => setSidebarOpen((value) => !value)}>{sidebarOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}</Button>
+          </div>
+          <div id="music-sidebar-content" className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Your music"><ul>
-            <li><Link to="/music/liked" className={side}><Heart className="size-5" />Liked Songs</Link></li>
-            {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={side}><Icon className="size-5" />{label}</Link></li>)}
+            <li><Link to="/music/liked" aria-label="Liked Songs" title={!sidebarOpen ? "Liked Songs" : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Heart className="size-5 shrink-0" />{sidebarOpen && "Liked Songs"}</Link></li>
+            {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} aria-label={label} title={!sidebarOpen ? label : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Icon className="size-5 shrink-0" />{sidebarOpen && label}</Link></li>)}
           </ul></nav>
-          {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
+          {sidebarOpen && lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
+          <nav aria-label="Music information" className="mt-auto border-t border-border/60 pt-3">
+            {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", Shield], ["/support", "Feedback", MessageSquare]] as const).map(([to, label, Icon]) => <Link key={to} to={to} aria-label={label} title={!sidebarOpen ? label : undefined} className={`${side} ${!sidebarOpen ? "justify-center px-0" : ""}`}><Icon className="size-5 shrink-0" />{sidebarOpen && label}</Link>)}
+          </nav>
+          </div>
         </aside>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">
