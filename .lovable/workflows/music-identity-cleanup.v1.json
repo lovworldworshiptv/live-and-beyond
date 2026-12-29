@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.1",
+  "workflowId": "music-identity-cleanup",
+  "description": "Deletes LETT Music identity documents 30 days after a decision.",
+  "workflowVersion": "v1",
+  "triggers": [
+    {
+      "id": "music-identity-cleanup",
+      "schedule": {
+        "cadence": {
+          "daily": {
+            "hours": [
+              3
+            ]
+          }
+        },
+        "timeZone": "UTC",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Delete old documents",
+        "step": {
+          "stepId": "delete-documents",
+          "description": "Removes identity documents 30 days after a decision.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 1000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      }
+    ],
+    "edges": [],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
