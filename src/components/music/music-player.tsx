@@ -281,7 +281,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio ref={audio} data-music-audio muted={muted} preload="auto" className="hidden"
         onPlaying={(e) => { if (e.currentTarget.src === SILENCE) return; pauseOtherMedia(e.currentTarget); setStatus("playing"); setProblem(null); }}
         onWaiting={() => setStatus((s) => (s === "playing" ? "loading" : s))}
