@@ -1,0 +1,156 @@
+import { useState, type ReactNode } from "react";
+import { queryOptions } from "@tanstack/react-query";
+import { Loader2, Music } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { slugify } from "@/lib/channel-services";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+
+type Tables = Database["public"]["Tables"];
+export type Artist = Tables["music_artists"]["Row"];
+export type Album = Tables["music_albums"]["Row"];
+export type Track = Tables["music_tracks"]["Row"];
+export type Playlist = Tables["music_playlists"]["Row"];
+export type Credit = { artist_id: string; role: string };
+
+export const field = "w-full min-w-0 h-11 px-3 rounded-md bg-elevated border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/50";
+export const area = "w-full min-h-24 px-3 py-2 rounded-md bg-elevated border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/50";
+
+/** Unreleased music must never be written to the device's saved cache. */
+export const musicMeta = { persist: false } as const;
+
+async function allRows<T>(page: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.length);
+    if (error) throw new Error(error.message);
+    if (!data?.length) return rows;
+    rows.push(...data);
+  }
+}
+export const artistsQuery = queryOptions({
+  queryKey: ["admin-music", "artists"], meta: musicMeta,
+  queryFn: () => allRows<Artist>((from) => supabase.from("music_artists").select("*").order("sort_order").order("id").range(from, from + 499)),
+});
+export const albumsQuery = queryOptions({
+  queryKey: ["admin-music", "albums"], meta: musicMeta,
+  queryFn: () => allRows<Album>((from) => supabase.from("music_albums").select("*").order("created_at", { ascending: false }).order("id").range(from, from + 499)),
+});
+
+export const newSlug = (title: string) => `${slugify(title) || "music"}-${crypto.randomUUID().slice(0, 6)}`;
+
+/** Runs a save, reports the database's own plain-language reason when it refuses. */
+export async function attempt(work: () => PromiseLike<{ error: { message: string } | null }>, done: string): Promise<boolean> {
+  try {
+    const { error } = await work();
+    if (error) throw new Error(error.message);
+    toast.success(done);
+    return true;
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.");
+    return false;
+  }
+}
+
+/** Saves the credited artists of a song or album as one replacement list. */
+export async function saveCredits(kind: "track" | "album", id: string, before: Credit[], after: Credit[]) {
+  const same = (a: Credit) => (b: Credit) => a.artist_id === b.artist_id && a.role === b.role;
+  for (const gone of before.filter((c) => !after.some(same(c)))) {
+    const { error } = kind === "track"
+      ? await supabase.from("music_track_artists").delete().match({ track_id: id, artist_id: gone.artist_id, role: gone.role })
+      : await supabase.from("music_album_artists").delete().match({ album_id: id, artist_id: gone.artist_id, role: gone.role });
+    if (error) return { error };
+  }
+  if (!after.length) return { error: null };
+  const { error } = kind === "track"
+    ? await supabase.from("music_track_artists").upsert(after.map((c, position) => ({ ...c, track_id: id, position })))
+    : await supabase.from("music_album_artists").upsert(after.map((c, position) => ({ ...c, album_id: id, position })));
+  return { error };
+}
+
+export function Labelled({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>{children}{hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}</label>;
+}
+
+/** Same as Labelled for controls that hold several inputs, where a label element would misdirect taps. */
+export function Group({ label, children }: { label: string; children: ReactNode }) {
+  return <div role="group" aria-label={label} className="min-w-0"><span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>{children}</div>;
+}
+
+export function Editor({ title, description, onClose, onSave, children }: { title: string; description: string; onClose: () => void; onSave: () => Promise<boolean>; children: ReactNode }) {
+  const [saving, setSaving] = useState(false);
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+      <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden p-0" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left"><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={async (e) => { e.preventDefault(); setSaving(true); const ok = await onSave(); setSaving(false); if (ok) onClose(); }}>
+          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-5 md:grid-cols-2 md:content-start">{children}</div>
+          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
+            <Button type="button" variant="ghost" className="h-11" disabled={saving} onClick={onClose}>Cancel</Button>
+            <Button type="submit" className="h-11" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Save</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export type Confirmation = { title: string; body: string; action: string; run: () => Promise<unknown> };
+export function ConfirmDialog({ value, onClose }: { value: Confirmation | null; onClose: () => void }) {
+  return (
+    <AlertDialog open={!!value} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader><AlertDialogTitle>{value?.title}</AlertDialogTitle><AlertDialogDescription>{value?.body}</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel className="h-11">Cancel</AlertDialogCancel><AlertDialogAction className="h-11" onClick={() => void value?.run()}>{value?.action}</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+const STATUS: Record<string, string> = { draft: "Draft", submitted: "Waiting", approved: "Published", rejected: "Sent back", removed: "Removed", hidden: "Hidden" };
+export function StatusBadge({ status }: { status: string }) {
+  return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs ${status === "approved" ? "border-link/40 text-link" : status === "removed" || status === "rejected" ? "border-destructive/50 text-foreground" : "border-border text-muted-foreground"}`}>{STATUS[status] ?? status}</span>;
+}
+
+export function Cover({ url, round }: { url: string | null; round?: boolean }) {
+  return <span className={`grid size-14 shrink-0 place-items-center overflow-hidden bg-elevated ${round ? "rounded-full" : "rounded-md"}`}>{url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : <Music className="size-5 text-muted-foreground" />}</span>;
+}
+
+/** One list row: artwork, words, then actions that drop below on narrow screens. */
+export function MusicRow({ art, title, detail, badge, children }: { art: ReactNode; title: string; detail: ReactNode; badge: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-3 border-b border-border/60 py-3 last:border-0 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {art}
+        <div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{title}</span>{badge}</div><div className="mt-0.5 text-xs text-muted-foreground">{detail}</div></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1 lg:justify-end">{children}</div>
+    </li>
+  );
+}
+export function RowButton({ children, ...props }: React.ComponentProps<typeof Button>) {
+  return <Button type="button" variant="ghost" size="sm" className="h-11 px-3" {...props}>{children}</Button>;
+}
+export function Panel({ children }: { children: ReactNode }) { return <ul className="rounded-xl border border-border bg-surface/50 px-4 sm:px-5">{children}</ul>; }
+export function Nothing({ children }: { children: ReactNode }) { return <p className="rounded-xl border border-dashed border-border px-4 py-12 text-center text-sm text-muted-foreground">{children}</p>; }
+
+const ROLES = [["main", "Main artist"], ["featured", "Featured"], ["producer", "Producer"], ["writer", "Writer"]] as const;
+export function CreditsPicker({ artists, value, onChange, exclude }: { artists: Artist[]; value: Credit[]; onChange: (next: Credit[]) => void; exclude: string }) {
+  const options = artists.filter((a) => !a.deleted_at && a.id !== exclude);
+  const [artistId, setArtistId] = useState("");
+  const [role, setRole] = useState("featured");
+  const nameOf = (id: string) => artists.find((a) => a.id === id)?.name ?? "Unknown artist";
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Artist to credit" className={`${field} flex-1 basis-40`} value={artistId} onChange={(e) => setArtistId(e.target.value)}><option value="">Choose artist</option>{options.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+        <select aria-label="Credit" className={`${field} flex-1 basis-32`} value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        <Button type="button" variant="outline" className="h-11" disabled={!artistId || value.some((c) => c.artist_id === artistId && c.role === role)} onClick={() => { onChange([...value, { artist_id: artistId, role }]); setArtistId(""); }}>Add credit</Button>
+      </div>
+      {value.length > 0 && <ul className="flex flex-wrap gap-2">{value.map((c) => <li key={c.artist_id + c.role}><Button type="button" variant="outline" className="h-11 rounded-full" aria-label={`Remove ${nameOf(c.artist_id)}`} onClick={() => onChange(value.filter((x) => x !== c))}>{nameOf(c.artist_id)} · {ROLES.find(([key]) => key === c.role)?.[1]} ×</Button></li>)}</ul>}
+    </div>
+  );
+}

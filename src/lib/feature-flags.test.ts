@@ -11,6 +11,11 @@ describe("feature flags", () => {
     expect(isPathEnabled({ movies: false }, "/movies/favour-123")).toBe(false);
     expect(isPathEnabled({ movies: false }, "/channels")).toBe(true);
   });
+  it("LETT Music stays off unless the saved value is exactly true", () => {
+    for (const music of [undefined, false, "true", 1, null]) expect(isFeatureEnabled({ music } as never, "music")).toBe(false);
+    expect(isPathEnabled({}, "/music/search")).toBe(false);
+    expect(isFeatureEnabled({ music: true }, "music")).toBe(true);
+  });
   it("admin pages can never be switched off", () => {
     expect(isPathEnabled({ movies: false, games: false }, "/admin")).toBe(true);
   });

@@ -15,7 +15,7 @@ export function setupQueryPersistence(queryClient: QueryClient) {
       persister,
       maxAge: MAX_AGE,
       buster: import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "v1",
-      dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
+      dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.["persist"] !== false },
     });
     // Never leave one account's cached data on a shared device after sign-out.
     void import("@/integrations/supabase/client").then(({ supabase }) => {

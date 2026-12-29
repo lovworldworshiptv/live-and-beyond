@@ -1249,6 +1249,808 @@ export type Database = {
           },
         ]
       }
+      music_album_artists: {
+        Row: {
+          album_id: string
+          artist_id: string
+          position: number
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id: string
+          artist_id: string
+          position?: number
+          role?: string
+        }
+        Update: {
+          album_id?: string
+          artist_id?: string
+          position?: number
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_album_artists_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "music_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_album_artists_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_albums: {
+        Row: {
+          album_type: string
+          copyright_line: string | null
+          cover_url: string | null
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          is_featured: boolean
+          primary_artist_id: string
+          rejection_reason: string | null
+          release_date: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_type?: string
+          copyright_line?: string | null
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_featured?: boolean
+          primary_artist_id: string
+          rejection_reason?: string | null
+          release_date?: string | null
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          album_type?: string
+          copyright_line?: string | null
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_featured?: boolean
+          primary_artist_id?: string
+          rejection_reason?: string | null
+          release_date?: string | null
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_albums_primary_artist_id_fkey"
+            columns: ["primary_artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_artist_applications: {
+        Row: {
+          artist_name: string
+          created_at: string
+          id: string
+          identity_path: string | null
+          message: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          social_links: NonNullable<Json>
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_name: string
+          created_at?: string
+          id?: string
+          identity_path?: string | null
+          message?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          social_links?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          artist_name?: string
+          created_at?: string
+          id?: string
+          identity_path?: string | null
+          message?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          social_links?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_artist_members: {
+        Row: {
+          artist_id: string
+          created_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_artist_members_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_artists: {
+        Row: {
+          banner_url: string | null
+          biography: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          name: string
+          photo_url: string | null
+          pinned_track_id: string | null
+          slug: string
+          social_links: NonNullable<Json>
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          banner_url?: string | null
+          biography?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          name: string
+          photo_url?: string | null
+          pinned_track_id?: string | null
+          slug: string
+          social_links?: NonNullable<Json>
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          banner_url?: string | null
+          biography?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          name?: string
+          photo_url?: string | null
+          pinned_track_id?: string | null
+          slug?: string
+          social_links?: NonNullable<Json>
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_artists_pinned_track_fk"
+            columns: ["pinned_track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_feature_requests: {
+        Row: {
+          album_id: string | null
+          artist_id: string
+          created_at: string
+          id: string
+          message: string | null
+          rejection_reason: string | null
+          requested_by: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          track_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          album_id?: string | null
+          artist_id: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          rejection_reason?: string | null
+          requested_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          track_id?: string | null
+        }
+        Update: {
+          album_id?: string | null
+          artist_id?: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          rejection_reason?: string | null
+          requested_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          track_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_feature_requests_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "music_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_feature_requests_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_feature_requests_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_follows: {
+        Row: {
+          artist_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_follows_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_library: {
+        Row: {
+          album_id: string | null
+          created_at: string
+          id: string
+          playlist_id: string | null
+          track_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id?: string | null
+          created_at?: string
+          id?: string
+          playlist_id?: string | null
+          track_id?: string | null
+          user_id: string
+        }
+        Update: {
+          album_id?: string | null
+          created_at?: string
+          id?: string
+          playlist_id?: string | null
+          track_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_library_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "music_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_library_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_library_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_lyrics: {
+        Row: {
+          plain_text: string | null
+          rejection_reason: string | null
+          status: string
+          synced_lines: Json | null
+          track_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          plain_text?: string | null
+          rejection_reason?: string | null
+          status?: string
+          synced_lines?: Json | null
+          track_id: string
+          updated_at?: string
+        }
+        Update: {
+          plain_text?: string | null
+          rejection_reason?: string | null
+          status?: string
+          synced_lines?: Json | null
+          track_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_lyrics_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: true
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_playlist_tracks: {
+        Row: {
+          created_at: string
+          playlist_id: string
+          position: number
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          playlist_id: string
+          position?: number
+          track_id: string
+        }
+        Update: {
+          created_at?: string
+          playlist_id?: string
+          position?: number
+          track_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_tracks_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_tracks_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_playlists: {
+        Row: {
+          cover_url: string | null
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          is_published: boolean
+          owner_user_id: string | null
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          owner_user_id?: string | null
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_url?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          owner_user_id?: string | null
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      music_plays: {
+        Row: {
+          country: string | null
+          created_at: string
+          id: string
+          seconds: number
+          source: string
+          track_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          seconds: number
+          source: string
+          track_id: string
+          user_id?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          seconds?: number
+          source?: string
+          track_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_plays_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_revisions: {
+        Row: {
+          artist_id: string
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          proposed: NonNullable<Json>
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          proposed?: NonNullable<Json>
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          proposed?: NonNullable<Json>
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_revisions_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_royalty_statements: {
+        Row: {
+          amount_minor: number
+          artist_id: string
+          created_at: string
+          currency: string
+          id: string
+          paid_at: string | null
+          period_end: string
+          period_start: string
+          plays: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          artist_id: string
+          created_at?: string
+          currency: string
+          id?: string
+          paid_at?: string | null
+          period_end: string
+          period_start: string
+          plays: number
+          status?: string
+        }
+        Update: {
+          amount_minor?: number
+          artist_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          period_end?: string
+          period_start?: string
+          plays?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_royalty_statements_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_track_artists: {
+        Row: {
+          artist_id: string
+          position: number
+          role: string
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          position?: number
+          role?: string
+          track_id: string
+        }
+        Update: {
+          artist_id?: string
+          position?: number
+          role?: string
+          track_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_track_artists_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_track_artists_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_track_files: {
+        Row: {
+          audio_path: string | null
+          preview_path: string | null
+          rights_confirmed_by: string | null
+          track_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audio_path?: string | null
+          preview_path?: string | null
+          rights_confirmed_by?: string | null
+          track_id: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          preview_path?: string | null
+          rights_confirmed_by?: string | null
+          track_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_track_files_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: true
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_tracks: {
+        Row: {
+          access: string
+          album_id: string | null
+          audio_ready: boolean
+          blocked_countries: string[]
+          copyright_line: string | null
+          cover_url: string | null
+          created_at: string
+          credits: string | null
+          deleted_at: string | null
+          disc_number: number
+          duration_seconds: number
+          genre: string | null
+          id: string
+          is_featured: boolean
+          kids_safe: boolean
+          language: string | null
+          preview_ready: boolean
+          primary_artist_id: string
+          rejection_reason: string | null
+          release_date: string | null
+          rights_confirmed_at: string | null
+          slug: string
+          status: string
+          title: string
+          track_number: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access?: string
+          album_id?: string | null
+          audio_ready?: boolean
+          blocked_countries?: string[]
+          copyright_line?: string | null
+          cover_url?: string | null
+          created_at?: string
+          credits?: string | null
+          deleted_at?: string | null
+          disc_number?: number
+          duration_seconds?: number
+          genre?: string | null
+          id?: string
+          is_featured?: boolean
+          kids_safe?: boolean
+          language?: string | null
+          preview_ready?: boolean
+          primary_artist_id: string
+          rejection_reason?: string | null
+          release_date?: string | null
+          rights_confirmed_at?: string | null
+          slug: string
+          status?: string
+          title: string
+          track_number?: number | null
+          updated_at?: string
+        }
+        Update: {
+          access?: string
+          album_id?: string | null
+          audio_ready?: boolean
+          blocked_countries?: string[]
+          copyright_line?: string | null
+          cover_url?: string | null
+          created_at?: string
+          credits?: string | null
+          deleted_at?: string | null
+          disc_number?: number
+          duration_seconds?: number
+          genre?: string | null
+          id?: string
+          is_featured?: boolean
+          kids_safe?: boolean
+          language?: string | null
+          preview_ready?: boolean
+          primary_artist_id?: string
+          rejection_reason?: string | null
+          release_date?: string | null
+          rights_confirmed_at?: string | null
+          slug?: string
+          status?: string
+          title?: string
+          track_number?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_tracks_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "music_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_tracks_primary_artist_id_fkey"
+            columns: ["primary_artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_campaigns: {
         Row: {
           body: string
@@ -2166,6 +2968,42 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      music_editable_album_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      music_editable_track_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      music_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
+      music_my_artist_ids: { Args: { _can_edit?: boolean }; Returns: string[] }
+      music_playback_facts: {
+        Args: { _track_id: string; _user_id: string }
+        Returns: {
+          access: string
+          audio_path: string
+          blocked_countries: string[]
+          can_upload: boolean
+          duration_seconds: number
+          is_admin: boolean
+          is_own: boolean
+          is_public: boolean
+          preview_path: string
+        }[]
+      }
+      music_public_album_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      music_public_artist_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      music_public_track_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       notify_channel_followers: {
         Args: {

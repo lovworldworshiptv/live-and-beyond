@@ -10,8 +10,9 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MediaPicker } from "@/components/media-picker";
-import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, ToggleRight } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, ToggleRight, Music } from "lucide-react";
 import { FeaturesCms } from "@/components/admin/features-cms";
+import { MusicCms } from "@/components/admin/music/music-cms";
 import { PpvCms } from "@/components/admin/ppv-cms";
 import { NotificationsCms } from "@/components/admin/notifications-cms";
 import { HeroRequestsCms } from "@/components/admin/hero-requests-cms";
@@ -100,6 +101,7 @@ function AdminPage() {
             <TabsTrigger value="homepage"><Home className="size-4" /> Homepage</TabsTrigger>
             <TabsTrigger value="channels"><Radio className="size-4" /> Channels</TabsTrigger>
             <TabsTrigger value="titles"><Video className="size-4" /> Titles</TabsTrigger>
+            <TabsTrigger value="music"><Music className="size-4" /> Music</TabsTrigger>
             <TabsTrigger value="schedule"><CalendarClock className="size-4" /> Schedule</TabsTrigger>
             <TabsTrigger value="events"><Sparkles className="size-4" /> Events</TabsTrigger>
             <TabsTrigger value="collections"><Layers className="size-4" /> Collections</TabsTrigger>
@@ -117,6 +119,7 @@ function AdminPage() {
           <TabsContent value="homepage"><HomepageCms /></TabsContent>
           <TabsContent value="channels"><ChannelsCms /></TabsContent>
           <TabsContent value="titles"><TitlesCms /></TabsContent>
+          <TabsContent value="music"><MusicCms /></TabsContent>
           <TabsContent value="schedule"><ScheduleCms /></TabsContent>
           <TabsContent value="events"><EventsCms /></TabsContent>
           <TabsContent value="collections"><CollectionsCms /></TabsContent>

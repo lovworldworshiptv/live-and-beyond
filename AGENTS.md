@@ -51,3 +51,5 @@
 - PPV platform settings reads require admin or existing non-deleted channel-management access, preserving Studio configuration while denying ordinary viewers.
 - Viewer pages share styles.css utilities (`page-shell`, `section-gap`, `type-*`, `grid-*`) plus `Row`, `TitleCard` and `page-parts`; add variants there, not per page, so pages stay identical.
 - Tall title cards show wide artwork whole over its softened copy, so landscape uploads are never cropped.
+- LETT Music tables (`music_*`) hold review rules in database triggers and visibility in `music_public_*_ids()`; browsers never read `music_track_files` or the `music-audio` bucket, so hidden or premium audio cannot leak.
+- All music playback goes through `canPlayMusic`; `music-rules.test.ts` runs the real migration in PGlite, so extend it with every music access change.

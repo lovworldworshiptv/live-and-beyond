@@ -43,7 +43,7 @@ export function FeaturesCms() {
                     <div className="text-sm font-medium">{f.label}</div>
                     <div className="text-xs text-muted-foreground">{f.description}</div>
                   </div>
-                  <Switch checked={on} disabled={saving !== null} onCheckedChange={(v) => void toggle(f.key, v)} aria-label={`${f.label} ${on ? "on" : "off"}`} />
+                  <Switch checked={on} disabled={saving !== null || f.launchLocked} onCheckedChange={(v) => void toggle(f.key, v)} aria-label={`${f.label} ${on ? "on" : "off"}`} />
                 </li>
               );
             })}

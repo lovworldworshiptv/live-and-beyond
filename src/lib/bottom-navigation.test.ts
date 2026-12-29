@@ -19,6 +19,12 @@ describe("bottom navigation", () => {
     expect(activeBottomNavIndex(configured, "/")).toBe(0);
   });
 
+  it("gives Series its own icon in place of the old sparkle, keeping an admin's choice", () => {
+    const icon = (saved: string) => usableBottomNavItems([{ label: "Series", to: "/series", icon: saved }])[0]?.icon;
+    expect(icon("sparkles")).toBe("series");
+    expect(icon("tv")).toBe("tv");
+  });
+
   it("marks nested destinations without marking Home", () => {
     expect(activeBottomNavIndex(items, "/movies/caught-up1")).toBe(2);
     expect(activeBottomNavIndex(items, "/profile")).toBe(-1);

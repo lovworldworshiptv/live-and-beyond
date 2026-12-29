@@ -7,20 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { X } from "lucide-react";
-
-const EXCLUDED = new Set(["EU","EZ","UN","QO","XA","XB","ZZ","AC","CP","DG","EA","IC","TA","CQ"]);
-function countryOptions() {
-  const names = new Intl.DisplayNames(["en"], { type: "region" });
-  const out: { code: string; name: string }[] = [];
-  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-    const code = String.fromCharCode(a, b);
-    if (EXCLUDED.has(code)) continue;
-    try { const name = names.of(code); if (name && name !== code) out.push({ code, name }); } catch { /* skip */ }
-  }
-  return out.sort((x, y) => x.name.localeCompare(y.name));
-}
-const COUNTRY_OPTIONS = countryOptions();
-const countryName = (code: string) => COUNTRY_OPTIONS.find(c => c.code === code)?.name ?? code;
+import { COUNTRY_OPTIONS, countryName } from "@/lib/country-codes";
 
 export function PpvDelivery({ events }: { events: { id: string; title: string }[] }) {
   const save = useServerFn(savePpvDelivery);

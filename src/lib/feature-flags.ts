@@ -4,13 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 /** Platform features admins can switch on/off. Stored in cms_settings under "features". */
 export type FeatureKey =
   | "movies" | "series" | "podcasts" | "documentaries" | "channels" | "radio" | "guide"
-  | "games" | "community" | "collections" | "pricing"
+  | "music" | "games" | "community" | "collections" | "pricing"
   | "share" | "follow" | "popups" | "downloads"
   | "creatorSignup" | "creatorStudio";
 
 export type FeatureGroup = "Main sections" | "Viewer actions" | "Creator tools";
 
-export const FEATURES: { key: FeatureKey; label: string; description: string; group: FeatureGroup; paths?: string[] }[] = [
+export const FEATURES: { key: FeatureKey; label: string; description: string; group: FeatureGroup; paths?: string[]; launchLocked?: boolean }[] = [
   { key: "movies", label: "Movies", description: "Movies page and title pages", group: "Main sections", paths: ["/movies"] },
   { key: "series", label: "Series", description: "Series page", group: "Main sections", paths: ["/series"] },
   { key: "podcasts", label: "Podcasts", description: "Podcasts page", group: "Main sections", paths: ["/podcasts"] },
@@ -18,6 +18,7 @@ export const FEATURES: { key: FeatureKey; label: string; description: string; gr
   { key: "channels", label: "Channels", description: "Channel directory and channel pages", group: "Main sections", paths: ["/channels"] },
   { key: "radio", label: "Radio", description: "Radio page", group: "Main sections", paths: ["/radio"] },
   { key: "guide", label: "TV Guide", description: "Programme guide", group: "Main sections", paths: ["/guide"] },
+  { key: "music", label: "LETT Music", description: "Hidden until launch. This switch unlocks when the music pages are ready", group: "Main sections", paths: ["/music"], launchLocked: true },
   { key: "games", label: "Games", description: "Games hub", group: "Main sections", paths: ["/games"] },
   { key: "community", label: "Community", description: "Community page", group: "Main sections", paths: ["/community"] },
   { key: "collections", label: "Collections", description: "Curated collections", group: "Main sections", paths: ["/collections"] },
@@ -32,9 +33,9 @@ export const FEATURES: { key: FeatureKey; label: string; description: string; gr
 
 export type FeatureFlags = Partial<Record<FeatureKey, boolean>>;
 
-/** Missing keys default to on, so new features never vanish unexpectedly. */
+/** Missing keys default to on, so new features never vanish unexpectedly. LETT Music is the reverse: off until the saved value is exactly true. */
 export function isFeatureEnabled(flags: FeatureFlags, key: FeatureKey): boolean {
-  return flags[key] !== false;
+  return key === "music" ? flags.music === true : flags[key] !== false;
 }
 
 /** The feature that owns a path, if any. */

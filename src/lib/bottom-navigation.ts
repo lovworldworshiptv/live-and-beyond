@@ -1,11 +1,18 @@
 import type { BottomNavItem } from "./homepage-defaults";
 
+/** Games always shows a console. Series replaces the generic sparkle it was first saved with, but keeps any other icon an admin picks. */
+function tabIcon(to: string, icon: string): string {
+  const path = to.split(/[?#]/)[0]?.replace(/\/$/, "");
+  if (path === "/games") return "gamepad";
+  return path === "/series" && icon === "sparkles" ? "series" : icon;
+}
+
 export function usableBottomNavItems(items: BottomNavItem[] | undefined): BottomNavItem[] {
   return (items ?? []).flatMap((item) => {
     const label = item?.label?.trim();
     const to = item?.to?.trim();
     return label && to?.startsWith("/") && !to.startsWith("//")
-      ? [{ label, to, icon: to.split(/[?#]/)[0]?.replace(/\/$/, "") === "/games" ? "gamepad" : item.icon }]
+      ? [{ label, to, icon: tabIcon(to, item.icon) }]
       : [];
   }).slice(0, 5);
 }
