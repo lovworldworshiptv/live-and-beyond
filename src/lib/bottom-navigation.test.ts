@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomNavIndex, usableBottomNavItems } from "./bottom-navigation";
+import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems } from "./bottom-navigation";
 
 const items = [
   { label: "Home", to: "/", icon: "home" },
@@ -23,6 +23,14 @@ describe("bottom navigation", () => {
     const icon = (saved: string) => usableBottomNavItems([{ label: "Series", to: "/series", icon: saved }])[0]?.icon;
     expect(icon("sparkles")).toBe("series");
     expect(icon("tv")).toBe("tv");
+  });
+
+  it("switches to the music menu only inside LETT Music, with a way back to Lettflix", () => {
+    expect(["/music", "/music/album/x"].every(isMusicPath)).toBe(true);
+    expect(["/", "/movies", "/musicals"].some(isMusicPath)).toBe(false);
+    expect(MUSIC_NAV.at(-1)?.to).toBe("/");
+    expect(MUSIC_NAV[activeBottomNavIndex(MUSIC_NAV, "/music/library")]?.label).toBe("Library");
+    expect(MUSIC_NAV[activeBottomNavIndex(MUSIC_NAV, "/music/album/x")]?.label).toBe("Home");
   });
 
   it("marks nested destinations without marking Home", () => {

@@ -22,6 +22,7 @@ import { Route as EnterpriseRouteImport } from './routes/enterprise'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as MoviesRouteImport } from './routes/movies'
+import { Route as MusicRouteImport } from './routes/music'
 import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as PortalRouteImport } from './routes/portal'
@@ -40,11 +41,21 @@ import { Route as CollectionsCollectionIdRouteImport } from './routes/collection
 import { Route as KCodeRouteImport } from './routes/k.$code'
 import { Route as MoviesIndexRouteImport } from './routes/movies.index'
 import { Route as MoviesTitleIdRouteImport } from './routes/movies.$titleId'
+import { Route as MusicIndexRouteImport } from './routes/music.index'
+import { Route as MusicArtistAdminRouteImport } from './routes/music.artist-admin'
+import { Route as MusicJoinRouteImport } from './routes/music.join'
+import { Route as MusicLibraryRouteImport } from './routes/music.library'
+import { Route as MusicLikedRouteImport } from './routes/music.liked'
+import { Route as MusicNewRouteImport } from './routes/music.new'
+import { Route as MusicSearchRouteImport } from './routes/music.search'
 import { Route as PpvEventIdRouteImport } from './routes/ppv.$eventId'
 import { Route as StudioPreviewRouteImport } from './routes/studio.preview'
 import { Route as ApiPublicRadioNowPlayingRouteImport } from './routes/api/public/radio-now-playing'
 import { Route as ChannelsChannelIdIndexRouteImport } from './routes/channels.$channelId.index'
 import { Route as ChannelsChannelIdLibraryRouteImport } from './routes/channels.$channelId.library'
+import { Route as MusicAlbumSlugRouteImport } from './routes/music.album.$slug'
+import { Route as MusicArtistSlugRouteImport } from './routes/music.artist.$slug'
+import { Route as MusicPlaylistIdRouteImport } from './routes/music.playlist.$id'
 import { Route as OpenTypeIdRouteImport } from './routes/open.$type.$id'
 import { Route as PpvPaymentReturnRouteImport } from './routes/ppv.payment.return'
 import { Route as ApiPublicKingschatCallbackRouteImport } from './routes/api/public/kingschat/callback'
@@ -54,6 +65,7 @@ import { Route as ApiPublicKingschatStartRouteImport } from './routes/api/public
 import { Route as ApiPublicSquadReconcileRouteImport } from './routes/api/public/squad/reconcile'
 import { Route as ApiPublicSquadWebhookRouteImport } from './routes/api/public/squad/webhook'
 import { Route as ApiPublicStreamSlugRouteImport } from './routes/api/public/stream.$slug'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -118,6 +130,11 @@ const GuideRoute = GuideRouteImport.update({
 const MoviesRoute = MoviesRouteImport.update({
   id: '/movies',
   path: '/movies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MusicRoute = MusicRouteImport.update({
+  id: '/music',
+  path: '/music',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OfflineRoute = OfflineRouteImport.update({
@@ -210,6 +227,41 @@ const MoviesTitleIdRoute = MoviesTitleIdRouteImport.update({
   path: '/$titleId',
   getParentRoute: () => MoviesRoute,
 } as any)
+const MusicIndexRoute = MusicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicArtistAdminRoute = MusicArtistAdminRouteImport.update({
+  id: '/artist-admin',
+  path: '/artist-admin',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicJoinRoute = MusicJoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicLibraryRoute = MusicLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicLikedRoute = MusicLikedRouteImport.update({
+  id: '/liked',
+  path: '/liked',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicNewRoute = MusicNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicSearchRoute = MusicSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => MusicRoute,
+} as any)
 const PpvEventIdRoute = PpvEventIdRouteImport.update({
   id: '/ppv/$eventId',
   path: '/ppv/$eventId',
@@ -237,6 +289,21 @@ const ChannelsChannelIdLibraryRoute =
     path: '/library',
     getParentRoute: () => ChannelsChannelIdRoute,
   } as any)
+const MusicAlbumSlugRoute = MusicAlbumSlugRouteImport.update({
+  id: '/album/$slug',
+  path: '/album/$slug',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicArtistSlugRoute = MusicArtistSlugRouteImport.update({
+  id: '/artist/$slug',
+  path: '/artist/$slug',
+  getParentRoute: () => MusicRoute,
+} as any)
+const MusicPlaylistIdRoute = MusicPlaylistIdRouteImport.update({
+  id: '/playlist/$id',
+  path: '/playlist/$id',
+  getParentRoute: () => MusicRoute,
+} as any)
 const OpenTypeIdRoute = OpenTypeIdRouteImport.update({
   id: '/open/$type/$id',
   path: '/open/$type/$id',
@@ -283,6 +350,12 @@ const ApiPublicStreamSlugRoute = ApiPublicStreamSlugRouteImport.update({
   path: '/api/public/stream/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -298,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/games': typeof GamesRoute
   '/guide': typeof GuideRoute
   '/movies': typeof MoviesRouteWithChildren
+  '/music': typeof MusicRouteWithChildren
   '/offline': typeof OfflineRoute
   '/podcasts': typeof PodcastsRoute
   '/portal': typeof PortalRoute
@@ -314,12 +388,22 @@ export interface FileRoutesByFullPath {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/artist-admin': typeof MusicArtistAdminRoute
+  '/music/join': typeof MusicJoinRoute
+  '/music/library': typeof MusicLibraryRoute
+  '/music/liked': typeof MusicLikedRoute
+  '/music/new': typeof MusicNewRoute
+  '/music/search': typeof MusicSearchRoute
   '/ppv/$eventId': typeof PpvEventIdRoute
   '/studio/preview': typeof StudioPreviewRoute
   '/channels/': typeof ChannelsIndexRoute
   '/movies/': typeof MoviesIndexRoute
+  '/music/': typeof MusicIndexRoute
   '/api/public/radio-now-playing': typeof ApiPublicRadioNowPlayingRoute
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
+  '/music/album/$slug': typeof MusicAlbumSlugRoute
+  '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
   '/channels/$channelId/': typeof ChannelsChannelIdIndexRoute
@@ -330,6 +414,7 @@ export interface FileRoutesByFullPath {
   '/api/public/squad/reconcile': typeof ApiPublicSquadReconcileRoute
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -358,12 +443,22 @@ export interface FileRoutesByTo {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/artist-admin': typeof MusicArtistAdminRoute
+  '/music/join': typeof MusicJoinRoute
+  '/music/library': typeof MusicLibraryRoute
+  '/music/liked': typeof MusicLikedRoute
+  '/music/new': typeof MusicNewRoute
+  '/music/search': typeof MusicSearchRoute
   '/ppv/$eventId': typeof PpvEventIdRoute
   '/studio/preview': typeof StudioPreviewRoute
   '/channels': typeof ChannelsIndexRoute
   '/movies': typeof MoviesIndexRoute
+  '/music': typeof MusicIndexRoute
   '/api/public/radio-now-playing': typeof ApiPublicRadioNowPlayingRoute
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
+  '/music/album/$slug': typeof MusicAlbumSlugRoute
+  '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
   '/channels/$channelId': typeof ChannelsChannelIdIndexRoute
@@ -374,6 +469,7 @@ export interface FileRoutesByTo {
   '/api/public/squad/reconcile': typeof ApiPublicSquadReconcileRoute
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -390,6 +486,7 @@ export interface FileRoutesById {
   '/games': typeof GamesRoute
   '/guide': typeof GuideRoute
   '/movies': typeof MoviesRouteWithChildren
+  '/music': typeof MusicRouteWithChildren
   '/offline': typeof OfflineRoute
   '/podcasts': typeof PodcastsRoute
   '/portal': typeof PortalRoute
@@ -406,12 +503,22 @@ export interface FileRoutesById {
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/k/$code': typeof KCodeRoute
   '/movies/$titleId': typeof MoviesTitleIdRoute
+  '/music/artist-admin': typeof MusicArtistAdminRoute
+  '/music/join': typeof MusicJoinRoute
+  '/music/library': typeof MusicLibraryRoute
+  '/music/liked': typeof MusicLikedRoute
+  '/music/new': typeof MusicNewRoute
+  '/music/search': typeof MusicSearchRoute
   '/ppv/$eventId': typeof PpvEventIdRoute
   '/studio/preview': typeof StudioPreviewRoute
   '/channels/': typeof ChannelsIndexRoute
   '/movies/': typeof MoviesIndexRoute
+  '/music/': typeof MusicIndexRoute
   '/api/public/radio-now-playing': typeof ApiPublicRadioNowPlayingRoute
   '/channels/$channelId/library': typeof ChannelsChannelIdLibraryRoute
+  '/music/album/$slug': typeof MusicAlbumSlugRoute
+  '/music/artist/$slug': typeof MusicArtistSlugRoute
+  '/music/playlist/$id': typeof MusicPlaylistIdRoute
   '/open/$type/$id': typeof OpenTypeIdRoute
   '/ppv/payment/return': typeof PpvPaymentReturnRoute
   '/channels/$channelId/': typeof ChannelsChannelIdIndexRoute
@@ -422,6 +529,7 @@ export interface FileRoutesById {
   '/api/public/squad/reconcile': typeof ApiPublicSquadReconcileRoute
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -439,6 +547,7 @@ export interface FileRouteTypes {
     | '/games'
     | '/guide'
     | '/movies'
+    | '/music'
     | '/offline'
     | '/podcasts'
     | '/portal'
@@ -455,12 +564,22 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/artist-admin'
+    | '/music/join'
+    | '/music/library'
+    | '/music/liked'
+    | '/music/new'
+    | '/music/search'
     | '/ppv/$eventId'
     | '/studio/preview'
     | '/channels/'
     | '/movies/'
+    | '/music/'
     | '/api/public/radio-now-playing'
     | '/channels/$channelId/library'
+    | '/music/album/$slug'
+    | '/music/artist/$slug'
+    | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
     | '/channels/$channelId/'
@@ -471,6 +590,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/reconcile'
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -499,12 +619,22 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/artist-admin'
+    | '/music/join'
+    | '/music/library'
+    | '/music/liked'
+    | '/music/new'
+    | '/music/search'
     | '/ppv/$eventId'
     | '/studio/preview'
     | '/channels'
     | '/movies'
+    | '/music'
     | '/api/public/radio-now-playing'
     | '/channels/$channelId/library'
+    | '/music/album/$slug'
+    | '/music/artist/$slug'
+    | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
     | '/channels/$channelId'
@@ -515,6 +645,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/reconcile'
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
+    | '/api/workflows/$workflowId/steps'
   id:
     | '__root__'
     | '/'
@@ -530,6 +661,7 @@ export interface FileRouteTypes {
     | '/games'
     | '/guide'
     | '/movies'
+    | '/music'
     | '/offline'
     | '/podcasts'
     | '/portal'
@@ -546,12 +678,22 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/k/$code'
     | '/movies/$titleId'
+    | '/music/artist-admin'
+    | '/music/join'
+    | '/music/library'
+    | '/music/liked'
+    | '/music/new'
+    | '/music/search'
     | '/ppv/$eventId'
     | '/studio/preview'
     | '/channels/'
     | '/movies/'
+    | '/music/'
     | '/api/public/radio-now-playing'
     | '/channels/$channelId/library'
+    | '/music/album/$slug'
+    | '/music/artist/$slug'
+    | '/music/playlist/$id'
     | '/open/$type/$id'
     | '/ppv/payment/return'
     | '/channels/$channelId/'
@@ -562,6 +704,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/reconcile'
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -578,6 +721,7 @@ export interface RootRouteChildren {
   GamesRoute: typeof GamesRoute
   GuideRoute: typeof GuideRoute
   MoviesRoute: typeof MoviesRouteWithChildren
+  MusicRoute: typeof MusicRouteWithChildren
   OfflineRoute: typeof OfflineRoute
   PodcastsRoute: typeof PodcastsRoute
   PortalRoute: typeof PortalRoute
@@ -603,6 +747,7 @@ export interface RootRouteChildren {
   ApiPublicSquadReconcileRoute: typeof ApiPublicSquadReconcileRoute
   ApiPublicSquadWebhookRoute: typeof ApiPublicSquadWebhookRoute
   ApiPublicStreamSlugRoute: typeof ApiPublicStreamSlugRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -696,6 +841,13 @@ declare module '@tanstack/react-router' {
       path: '/movies'
       fullPath: '/movies'
       preLoaderRoute: typeof MoviesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/music': {
+      id: '/music'
+      path: '/music'
+      fullPath: '/music'
+      preLoaderRoute: typeof MusicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/offline': {
@@ -824,6 +976,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoviesTitleIdRouteImport
       parentRoute: typeof MoviesRoute
     }
+    '/music/': {
+      id: '/music/'
+      path: '/'
+      fullPath: '/music/'
+      preLoaderRoute: typeof MusicIndexRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/artist-admin': {
+      id: '/music/artist-admin'
+      path: '/artist-admin'
+      fullPath: '/music/artist-admin'
+      preLoaderRoute: typeof MusicArtistAdminRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/join': {
+      id: '/music/join'
+      path: '/join'
+      fullPath: '/music/join'
+      preLoaderRoute: typeof MusicJoinRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/library': {
+      id: '/music/library'
+      path: '/library'
+      fullPath: '/music/library'
+      preLoaderRoute: typeof MusicLibraryRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/liked': {
+      id: '/music/liked'
+      path: '/liked'
+      fullPath: '/music/liked'
+      preLoaderRoute: typeof MusicLikedRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/new': {
+      id: '/music/new'
+      path: '/new'
+      fullPath: '/music/new'
+      preLoaderRoute: typeof MusicNewRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/search': {
+      id: '/music/search'
+      path: '/search'
+      fullPath: '/music/search'
+      preLoaderRoute: typeof MusicSearchRouteImport
+      parentRoute: typeof MusicRoute
+    }
     '/ppv/$eventId': {
       id: '/ppv/$eventId'
       path: '/ppv/$eventId'
@@ -858,6 +1059,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/channels/$channelId/library'
       preLoaderRoute: typeof ChannelsChannelIdLibraryRouteImport
       parentRoute: typeof ChannelsChannelIdRoute
+    }
+    '/music/album/$slug': {
+      id: '/music/album/$slug'
+      path: '/album/$slug'
+      fullPath: '/music/album/$slug'
+      preLoaderRoute: typeof MusicAlbumSlugRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/artist/$slug': {
+      id: '/music/artist/$slug'
+      path: '/artist/$slug'
+      fullPath: '/music/artist/$slug'
+      preLoaderRoute: typeof MusicArtistSlugRouteImport
+      parentRoute: typeof MusicRoute
+    }
+    '/music/playlist/$id': {
+      id: '/music/playlist/$id'
+      path: '/playlist/$id'
+      fullPath: '/music/playlist/$id'
+      preLoaderRoute: typeof MusicPlaylistIdRouteImport
+      parentRoute: typeof MusicRoute
     }
     '/open/$type/$id': {
       id: '/open/$type/$id'
@@ -922,6 +1144,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicStreamSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -965,6 +1194,34 @@ const MoviesRouteChildren: MoviesRouteChildren = {
 const MoviesRouteWithChildren =
   MoviesRoute._addFileChildren(MoviesRouteChildren)
 
+interface MusicRouteChildren {
+  MusicArtistAdminRoute: typeof MusicArtistAdminRoute
+  MusicJoinRoute: typeof MusicJoinRoute
+  MusicLibraryRoute: typeof MusicLibraryRoute
+  MusicLikedRoute: typeof MusicLikedRoute
+  MusicNewRoute: typeof MusicNewRoute
+  MusicSearchRoute: typeof MusicSearchRoute
+  MusicIndexRoute: typeof MusicIndexRoute
+  MusicAlbumSlugRoute: typeof MusicAlbumSlugRoute
+  MusicArtistSlugRoute: typeof MusicArtistSlugRoute
+  MusicPlaylistIdRoute: typeof MusicPlaylistIdRoute
+}
+
+const MusicRouteChildren: MusicRouteChildren = {
+  MusicArtistAdminRoute: MusicArtistAdminRoute,
+  MusicJoinRoute: MusicJoinRoute,
+  MusicLibraryRoute: MusicLibraryRoute,
+  MusicLikedRoute: MusicLikedRoute,
+  MusicNewRoute: MusicNewRoute,
+  MusicSearchRoute: MusicSearchRoute,
+  MusicIndexRoute: MusicIndexRoute,
+  MusicAlbumSlugRoute: MusicAlbumSlugRoute,
+  MusicArtistSlugRoute: MusicArtistSlugRoute,
+  MusicPlaylistIdRoute: MusicPlaylistIdRoute,
+}
+
+const MusicRouteWithChildren = MusicRoute._addFileChildren(MusicRouteChildren)
+
 interface StudioRouteChildren {
   StudioPreviewRoute: typeof StudioPreviewRoute
 }
@@ -990,6 +1247,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamesRoute: GamesRoute,
   GuideRoute: GuideRoute,
   MoviesRoute: MoviesRouteWithChildren,
+  MusicRoute: MusicRouteWithChildren,
   OfflineRoute: OfflineRoute,
   PodcastsRoute: PodcastsRoute,
   PortalRoute: PortalRoute,
@@ -1015,6 +1273,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSquadReconcileRoute: ApiPublicSquadReconcileRoute,
   ApiPublicSquadWebhookRoute: ApiPublicSquadWebhookRoute,
   ApiPublicStreamSlugRoute: ApiPublicStreamSlugRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

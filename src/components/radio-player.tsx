@@ -10,6 +10,7 @@ import type { RadioStation } from "@/lib/radio";
 import { getRadioNowPlaying } from "@/lib/radio.functions";
 import { recordPlaybackEvent } from "@/lib/analytics";
 import { pauseOtherMedia, registerMediaElement, startMediaPlayback } from "@/lib/media-playback";
+import { claimMediaSession, ownsMediaSession, releaseMediaSession } from "@/lib/media-session-owner";
 import { titleCase } from "@/lib/title-case";
 import { useAudioReactivity } from "@/hooks/use-audio-reactivity";
 import type { CSSProperties, RefObject } from "react";
@@ -167,13 +168,14 @@ export function RadioPlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
-    if (!station) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; return; }
+    if (!station) { releaseMediaSession("radio"); return; }
+    if (playing) claimMediaSession("radio");
+    if (!ownsMediaSession("radio")) return;
     navigator.mediaSession.metadata = new MediaMetadata({ title: nowPlaying.title || station.name, artist: nowPlaying.artist || station.name, album: "Lettflix Radio", artwork: station.logoUrl ? [{ src: station.logoUrl }] : [] });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     navigator.mediaSession.setActionHandler("play", () => { audioRef.current?.play().catch(() => setError("Playback unavailable.")); });
     navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause());
     navigator.mediaSession.setActionHandler("stop", stop);
-    return () => { for (const action of ["play", "pause", "stop"] as const) navigator.mediaSession.setActionHandler(action, null); };
   }, [station, playing, nowPlaying, stop]);
 
   const value = useMemo(

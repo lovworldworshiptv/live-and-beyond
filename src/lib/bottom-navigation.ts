@@ -17,6 +17,17 @@ export function usableBottomNavItems(items: BottomNavItem[] | undefined): Bottom
   }).slice(0, 5);
 }
 
+export const isMusicPath = (pathname: string) => pathname === "/music" || pathname.startsWith("/music/");
+
+/** Inside LETT Music both menus show these instead of the saved Lettflix menus. */
+export const MUSIC_NAV: BottomNavItem[] = [
+  { label: "Home", to: "/music", icon: "home" },
+  { label: "New", to: "/music/new", icon: "sparkles" },
+  { label: "Search", to: "/music/search", icon: "search" },
+  { label: "Library", to: "/music/library", icon: "library" },
+  { label: "Lettflix", to: "/", icon: "tv" },
+];
+
 /** Choose the most specific matching tab when CMS paths overlap. */
 export function activeBottomNavIndex(items: BottomNavItem[], pathname: string): number {
   let best = -1;

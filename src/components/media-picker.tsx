@@ -13,6 +13,8 @@ type Props = {
   kind?: "image" | "video";
   previewAspect?: "video";
   onUploadingChange?: (uploading: boolean) => void;
+  /** Replaces the default staff upload, for people without staff storage access. */
+  upload?: (file: File) => Promise<string>;
 };
 
 export function MediaPicker({
@@ -24,6 +26,7 @@ export function MediaPicker({
   kind = "image",
   previewAspect,
   onUploadingChange,
+  upload,
 }: Props) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +36,7 @@ export function MediaPicker({
     setUploading(true);
     onUploadingChange?.(true);
     try {
+      if (upload) { onChange(await upload(file)); toast.success("Uploaded"); return; }
       const ext = file.name.split(".").pop() ?? "bin";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage

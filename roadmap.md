@@ -4,9 +4,14 @@
 - [x] Phase 1: shared layout, type, shelves, cards and states across Home, Channels, Movies, Series, Podcasts, Radio, Guide, Pricing and Profile. Checked at 360/390/768/1024/1440/1920px with no sideways overflow; 185 tests pass. Direct collection links repaired.
 - [x] Phase 2: quiet cinematic wide/phone banners, editable Admin phone image fields and anchors, real published channel count, Lettflix Movies 24-hour launch with Watch live and schedule links. Pre-LIMA was already removed; other settings preserved. Six widths, swipe/pause/reduced motion, Admin readback and TV remote schedule/Back verified; 188 tests pass. Trial copy corrected to three days; subscription enforcement belongs to the later billing phase.
 - [x] Phase 3: LETT Music hidden and locked off; private catalogue, approval and playback rules (29 database rule tests as visitor/listener/artist/rival/admin, plus live signed-out checks); Admin → Music for artists, albums, song uploads with automatic 30-second previews, and playlists. Checked at six widths; 228 tests pass. Awaiting owner approval.
-- [ ] Phase 4 also carries: Music home layout, Insights, royalties, approvals inbox, lyrics sync, artist applications with 30-day identity-document deletion (applications stay locked until then).
 - [ ] Confirm account deletion end to end with a disposable account now that it also removes personal music.
-- [ ] Phases 4-9: artist sign-up and Artist Admin, listener pages, player, billing and launch, in order. Waiting on each approval.
+- [x] LETT Music finished while hidden: listener pages, one shared player (queue, autoplay, sleep timer, timed lyrics, keyboard, lock-screen controls), artist sign-up and dashboard, approvals, lyrics timing, home layout, numbers, launch menu preview. Browser-checked end to end at six widths with sample music, then samples removed.
+- [ ] LETT Music on real phones: locked-screen playback and controls on Android Chrome and iPhone Safari.
+- [ ] LETT Music as an ordinary listener in the browser (30-second previews, play counts): rules are tested, but the screens need a non-admin account after launch.
+- [ ] LETT Music launch waits on: four published artists with 2 songs each, and the owner saying "launch".
+- [x] Showed the owner pictures of the LETT Music screens on phone and computer.
+- [x] Bottom menu and top menu switch to LETT Music items inside LETT Music, with a Lettflix item to return.
+- [ ] Billing (one subscription, trial, payments), royalty statements from real income, and launch. Waiting on approval.
 - [x] Bottom menu: Series now shows an episode-list icon instead of sparkles; verified on phone.
 - [ ] Event "Remind"/"Notify Me"/"Add" buttons have never been connected; decide whether to connect or remove them.
 

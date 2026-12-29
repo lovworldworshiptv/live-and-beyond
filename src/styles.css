@@ -728,3 +728,31 @@ html[data-shielded] video { filter: brightness(0) !important; }
   paint-order: stroke fill;
   text-shadow: 0 6px 24px color-mix(in oklab, var(--background) 70%, transparent);
 }
+
+/* LETT Music. The player bar stacks above the bottom menu; pages, footer and messages make room for it. */
+[data-music-player] { position: fixed; inset-inline: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--elevated); }
+@media (max-width: 1023.98px) {
+  body:has([data-bottom-nav]):has([data-music-player]) { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]):has([data-music-player]):has([data-site-footer]) { padding-bottom: 0; }
+  body:has([data-bottom-nav]):has([data-music-player]) [data-site-footer] { padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-music-player]) .feedback-toaster { bottom: calc(152px + env(safe-area-inset-bottom, 0px)) !important; }
+  body:not(:has([data-bottom-nav])) [data-music-player] { bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+@media (min-width: 1024px) {
+  [data-music-player] { bottom: 0; }
+  body:has([data-music-player]) { padding-bottom: 88px; }
+  body:has([data-music-player]) .feedback-toaster { bottom: 104px !important; }
+  .music-panel { position: fixed; right: 0; top: 64px; bottom: 88px; width: 380px; z-index: 40; background: var(--surface); }
+  body:has(.music-panel) .music-main { padding-right: 380px; }
+}
+.music-range { appearance: none; width: 100%; height: 1.5rem; background: transparent; cursor: pointer; touch-action: none; }
+.music-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, var(--foreground) var(--at, 0%), color-mix(in oklab, var(--foreground) 24%, transparent) var(--at, 0%)); }
+.music-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--foreground); }
+.music-range::-moz-range-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, var(--foreground) var(--at, 0%), color-mix(in oklab, var(--foreground) 24%, transparent) var(--at, 0%)); }
+.music-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--foreground); }
+/* Lyrics: a dark room lit only by the cover. */
+.lyrics-room { position: relative; isolation: isolate; overflow: hidden; background: oklch(0.13 0.01 240); }
+.lyrics-light { position: absolute; inset: -20%; z-index: -1; width: 140%; height: 140%; object-fit: cover; filter: blur(70px) saturate(1.3) brightness(0.38); }
+.lyrics-line { display: block; width: 100%; padding: 0.4em 0; text-align: left; font-family: var(--font-title); font-weight: 600; font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem); line-height: 1.25; color: color-mix(in oklab, var(--foreground) 42%, transparent); transition: color 250ms ease; overflow-wrap: anywhere; }
+.lyrics-line[aria-current] { color: var(--foreground); }
+button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, transparent); }

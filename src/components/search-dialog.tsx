@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Radio, Tv, Film } from "lucide-react";
+import { Radio, Tv, Film, Music, UserRound } from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -9,6 +9,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { searchMusic, songArtists, useMusicCatalog } from "@/lib/music-catalog";
+import { useFeature } from "@/lib/feature-flags";
+import { useAuth } from "@/hooks/use-auth";
 import { useCmsChannels, useCmsTitles } from "@/lib/cms-catalog";
 
 export function SearchDialog({
@@ -28,6 +31,10 @@ export function SearchDialog({
   }, [open]);
 
   const q = query.trim().toLowerCase();
+  const musicLive = useFeature("music");
+  const { isAdmin } = useAuth();
+  const { catalog: music } = useMusicCatalog(open && (musicLive || isAdmin));
+  const found = useMemo(() => (music && q ? searchMusic(music, q) : null), [music, q]);
 
   const channelResults = useMemo(
     () =>
@@ -111,6 +118,13 @@ export function SearchDialog({
                 </span>
               </CommandItem>
             ))}
+          </CommandGroup>
+        )}
+
+        {found && found.songs.length + found.artists.length > 0 && (
+          <CommandGroup heading="LETT Music">
+            {found.artists.slice(0, 3).map((a) => <CommandItem key={a.id} className="min-h-11" value={`artist ${a.id}`} onSelect={() => go(`/music/artist/${a.slug}`)}><UserRound className="size-4 shrink-0" /><span className="truncate">{a.name}</span><span className="ml-auto shrink-0 text-xs text-muted-foreground">Artist</span></CommandItem>)}
+            {found.songs.slice(0, 5).map((s) => <CommandItem key={s.id} className="min-h-11" value={`song ${s.id}`} onSelect={() => go(s.albumSlug ? `/music/album/${s.albumSlug}` : `/music/artist/${s.artistSlug}`)}><Music className="size-4 shrink-0" /><span className="truncate">{s.title}</span><span className="ml-auto truncate text-xs text-muted-foreground">{songArtists(s)}</span></CommandItem>)}
           </CommandGroup>
         )}
       </CommandList>

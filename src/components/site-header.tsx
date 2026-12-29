@@ -24,6 +24,7 @@ import { useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { GetAppButton } from "@/components/get-app-button";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
+import { activeBottomNavIndex, isMusicPath, MUSIC_NAV } from "@/lib/bottom-navigation";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
@@ -31,7 +32,9 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
   const { flags } = useFeatureFlags();
   const { active: viewer } = useViewerProfiles();
-  const navItems = nav.items
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inMusic = isMusicPath(pathname);
+  const navItems: NavConfig["items"] = inMusic ? MUSIC_NAV.map(({ label, to }) => ({ label, to })) : nav.items
     .filter((i) => isPathEnabled(flags, i.to) && (!viewer?.kids || isKidsViewerPath(i.to)))
     .map((i) => ({ ...i, children: i.children?.filter((c) => isPathEnabled(flags, c.to) && (!viewer?.kids || isKidsViewerPath(c.to))) }));
   const [scrolled, setScrolled] = useState(false);
@@ -44,7 +47,6 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [overlay]);
 
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { profile } = useProfile();
   const { user, isAdmin, isCreator, signOut } = useAuth();
   const navigate = useNavigate();
@@ -74,6 +76,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   }
 
   const isActive = (to: string) =>
+    inMusic ? MUSIC_NAV[activeBottomNavIndex(MUSIC_NAV, pathname)]?.to === to :
     !to ? false : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 
   return (
@@ -92,7 +95,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           <img src={logoHorizontal.url} alt="Lettflix" className="h-10 lg:h-11 w-auto max-w-full object-contain" />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-1 text-sm">
+        <nav aria-label={inMusic ? "LETT Music menu" : "Main menu"} className="hidden lg:flex items-center gap-1 text-sm">
           {navItems.map((item) => {
             const children = item.children?.filter((c) => c.label && c.to) ?? [];
             const active = isActive(item.to) || children.some((c) => isActive(c.to));
@@ -196,6 +199,11 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 <DropdownMenuItem asChild>
                   <Link to="/profiles">Switch profile</Link>
                 </DropdownMenuItem>
+                {(isAdmin || isPathEnabled(flags, "/music")) && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/music">LETT Music{!isPathEnabled(flags, "/music") && <span className="ml-auto text-xs text-muted-foreground">Hidden</span>}</Link>
+                  </DropdownMenuItem>
+                )}
                 {isPathEnabled(flags, "/games") && (
                   <DropdownMenuItem asChild>
                     <Link to="/games">Games</Link>

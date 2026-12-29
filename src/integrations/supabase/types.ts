@@ -1663,6 +1663,42 @@ export type Database = {
           },
         ]
       }
+      music_play_sessions: {
+        Row: {
+          country: string | null
+          id: string
+          source: string
+          started_at: string
+          track_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          id?: string
+          source: string
+          started_at?: string
+          track_id: string
+          user_id: string
+        }
+        Update: {
+          country?: string | null
+          id?: string
+          source?: string
+          started_at?: string
+          track_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_play_sessions_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       music_playlist_tracks: {
         Row: {
           created_at: string
@@ -1973,6 +2009,7 @@ export type Database = {
           rights_confirmed_at: string | null
           slug: string
           status: string
+          suggested_free: boolean
           title: string
           track_number: number | null
           updated_at: string
@@ -2002,6 +2039,7 @@ export type Database = {
           rights_confirmed_at?: string | null
           slug: string
           status?: string
+          suggested_free?: boolean
           title: string
           track_number?: number | null
           updated_at?: string
@@ -2030,6 +2068,7 @@ export type Database = {
           rights_confirmed_at?: string | null
           slug?: string
           status?: string
+          suggested_free?: boolean
           title?: string
           track_number?: number | null
           updated_at?: string
@@ -2969,6 +3008,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      music_begin_play: {
+        Args: {
+          _country: string
+          _source: string
+          _track_id: string
+          _user_id: string
+        }
+        Returns: string
+      }
+      music_can_run_team: { Args: { _artist_id: string }; Returns: boolean }
       music_editable_album_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -2977,8 +3026,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      music_finish_play: {
+        Args: { _session_id: string; _user_id: string }
+        Returns: boolean
+      }
       music_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       music_my_artist_ids: { Args: { _can_edit?: boolean }; Returns: string[] }
+      music_notify_followers: { Args: { _album_id: string }; Returns: number }
+      music_numbers: {
+        Args: { _artist_id: string; _days: number }
+        Returns: Json
+      }
       music_playback_facts: {
         Args: { _track_id: string; _user_id: string }
         Returns: {
@@ -2993,6 +3051,13 @@ export type Database = {
           preview_path: string
         }[]
       }
+      music_popular_tracks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          plays: number
+          track_id: string
+        }[]
+      }
       music_public_album_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -3004,6 +3069,47 @@ export type Database = {
       music_public_track_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      music_require_decision: {
+        Args: { _approve: boolean; _reason: string }
+        Returns: undefined
+      }
+      music_review_application: {
+        Args: {
+          _approve: boolean
+          _artist_id: string
+          _id: string
+          _reason: string
+        }
+        Returns: undefined
+      }
+      music_review_feature: {
+        Args: { _approve: boolean; _id: string; _reason: string }
+        Returns: undefined
+      }
+      music_review_revision: {
+        Args: { _approve: boolean; _id: string; _reason: string }
+        Returns: undefined
+      }
+      music_set_team_member: {
+        Args: { _artist_id: string; _email: string; _role: string }
+        Returns: undefined
+      }
+      music_team: {
+        Args: { _artist_id: string }
+        Returns: {
+          email: string
+          role: string
+          user_id: string
+        }[]
+      }
+      music_tell_admins: {
+        Args: { _body: string; _title: string }
+        Returns: undefined
+      }
+      music_tell_artist: {
+        Args: { _artist_id: string; _body: string; _title: string }
+        Returns: undefined
       }
       notify_channel_followers: {
         Args: {

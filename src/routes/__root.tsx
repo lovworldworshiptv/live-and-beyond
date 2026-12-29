@@ -14,6 +14,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/hooks/use-auth";
 import { CreatorApprovalWatcher } from "@/components/creator-approval-watcher";
 import { RadioPlayerProvider } from "@/components/radio-player";
+import { MusicPlayerProvider } from "@/components/music/music-player";
+import { MusicPlayerUi } from "@/components/music/player-ui";
 import { NetworkWatcher } from "@/components/network-watcher";
 import { ContentProtection } from "@/components/content-protection";
 import { AdaptiveControls } from "@/components/adaptive-controls";
@@ -153,9 +155,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <RadioPlayerProvider>
+          <MusicPlayerProvider>
           <RouteProgress active={navigating} />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <FeatureGate><ViewerProfileGate><Outlet /></ViewerProfileGate></FeatureGate>
+          <MusicPlayerUi />
           <CreatorApprovalWatcher />
           <NetworkWatcher />
           <ContentProtection />
@@ -163,6 +167,7 @@ function RootComponent() {
           <NotificationPopup />
           <ReminderWatcher />
           <Toaster position="bottom-right" theme="dark" richColors className="feedback-toaster" />
+          </MusicPlayerProvider>
         </RadioPlayerProvider>
       </AuthProvider>
     </QueryClientProvider>

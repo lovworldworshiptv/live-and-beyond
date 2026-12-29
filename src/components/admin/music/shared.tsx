@@ -1,4 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { MediaPicker } from "@/components/media-picker";
+import { beginArtistImage, completeArtistImage } from "@/lib/music.functions";
+import { sendFile } from "@/lib/music-upload";
 import { queryOptions } from "@tanstack/react-query";
 import { Loader2, Music } from "lucide-react";
 import { toast } from "sonner";
@@ -153,4 +157,34 @@ export function CreditsPicker({ artists, value, onChange, exclude }: { artists: 
       {value.length > 0 && <ul className="flex flex-wrap gap-2">{value.map((c) => <li key={c.artist_id + c.role}><Button type="button" variant="outline" className="h-11 rounded-full" aria-label={`Remove ${nameOf(c.artist_id)}`} onClick={() => onChange(value.filter((x) => x !== c))}>{nameOf(c.artist_id)} · {ROLES.find(([key]) => key === c.role)?.[1]} ×</Button></li>)}</ul>}
     </div>
   );
+}
+
+/** Set while an artist works in their own dashboard: approval-only controls disappear and live items use change requests. */
+export type ArtistMode = { artistId: string; canEdit: boolean } | null;
+export const ArtistModeContext = createContext<ArtistMode>(null);
+export const useArtistMode = () => useContext(ArtistModeContext);
+
+export function MusicImage(props: Omit<React.ComponentProps<typeof MediaPicker>, "upload">) {
+  const mode = useArtistMode();
+  const begin = useServerFn(beginArtistImage);
+  const complete = useServerFn(completeArtistImage);
+  if (!mode) return <MediaPicker {...props} />;
+  return <MediaPicker {...props} accept="image/jpeg,image/png,image/webp" upload={async (file) => {
+    const type = file.type;
+    if (type !== "image/jpeg" && type !== "image/png" && type !== "image/webp") throw new Error("Use a JPG, PNG or WebP picture.");
+    const { path, url } = await begin({ data: { artistId: mode.artistId, type } });
+    await sendFile(url, file, type, () => undefined);
+    return (await complete({ data: { artistId: mode.artistId, path } })).url;
+  }} />;
+}
+
+/** Sends a proposed change to something already live. The approved version stays until an admin decides. */
+export async function proposeChange(artistId: string, entity: "artist" | "album" | "track" | "lyrics" | "takedown", id: string, proposed: Record<string, unknown>) {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: { message: "Sign in again, then retry." } };
+  return supabase.from("music_revisions").insert({ artist_id: artistId, entity_type: entity, entity_id: id, proposed: proposed as never, submitted_by: data.user.id });
+}
+/** Only the fields that differ, so a reviewer sees exactly what would change. */
+export function changedFields(before: Record<string, unknown>, after: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(after).filter(([key, value]) => JSON.stringify(value ?? null) !== JSON.stringify(before[key] ?? null)));
 }

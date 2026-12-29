@@ -8,7 +8,7 @@ import { MAX_SONG_BYTES, songFileType } from "@/lib/music-access";
 import { prepareSong, sendFile, titleFromFile } from "@/lib/music-upload";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { field, Labelled, newSlug, type Album, type Artist } from "./shared";
+import { field, Labelled, newSlug, useArtistMode, type Album, type Artist } from "./shared";
 
 /** Puts a song file and its separate preview clip in place for one track. */
 export function useSongFiles() {
@@ -35,7 +35,8 @@ export function useSongFiles() {
 type Item = { key: string; file: File; artistId: string; albumId: string; start: number; trackId?: string; number?: number; percent: number; step: string; state: "waiting" | "working" | "done" | "failed" };
 
 export function SongUploads({ artists, albums, onChanged }: { artists: Artist[]; albums: Album[]; onChanged: () => void }) {
-  const [artistId, setArtistId] = useState("");
+  const mode = useArtistMode();
+  const [artistId, setArtistId] = useState(mode?.artistId ?? "");
   const [albumId, setAlbumId] = useState("");
   const [start, setStart] = useState("30");
   const [items, setItems] = useState<Item[]>([]);
@@ -82,7 +83,7 @@ export function SongUploads({ artists, albums, onChanged }: { artists: Artist[];
       <h3 className="font-semibold">Upload songs</h3>
       <p className="mt-1 text-xs text-muted-foreground">MP3 or M4A, up to 50 MB each. Every song starts as a hidden draft.</p>
       <div className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_auto]">
-        <Labelled label="Main artist"><select className={field} value={artistId} onChange={(e) => { setArtistId(e.target.value); setAlbumId(""); }}><option value="">Choose artist</option>{artists.filter((a) => !a.deleted_at).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Labelled>
+        {!mode && <Labelled label="Main artist"><select className={field} value={artistId} onChange={(e) => { setArtistId(e.target.value); setAlbumId(""); }}><option value="">Choose artist</option>{artists.filter((a) => !a.deleted_at).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Labelled>}
         <Labelled label="Album (optional)"><select className={field} value={albumId} disabled={!artistId} onChange={(e) => setAlbumId(e.target.value)}><option value="">No album</option>{albums.filter((a) => !a.deleted_at && a.primary_artist_id === artistId).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Labelled>
         <Labelled label="Preview starts at (sec)"><input type="number" min={0} className={field} value={start} onChange={(e) => setStart(e.target.value)} /></Labelled>
         <Button className="h-11" disabled={busy || !artistId} onClick={() => input.current?.click()}><Upload />Choose songs</Button>

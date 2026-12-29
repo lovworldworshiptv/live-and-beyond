@@ -23,16 +23,18 @@ function ShareMenuInner({
   image,
   subtitle,
   variant = "icon",
+  verb = "Watch",
 }: {
   title: string;
   path: string;
   image?: string | null;
   subtitle?: string;
   variant?: "icon" | "chip";
+  verb?: string;
 }) {
   const [cardOpen, setCardOpen] = useState(false);
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
-  const text = `Watch ${title} on Lettflix`;
+  const text = `${verb} ${title} on Lettflix`;
   const u = encodeURIComponent(shareUrl);
   const t = encodeURIComponent(text);
 

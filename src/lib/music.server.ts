@@ -13,6 +13,100 @@ async function trackFacts(trackId: string, userId: string) {
 /** Plans arrive with billing. Until then nobody is treated as subscribed. */
 async function hasMusicPlan(_userId: string): Promise<boolean> { return false; }
 
+/** Whether full Premium songs are open to this person, for lock labels and autoplay. */
+export async function musicAccessFor(userId: string) {
+  const { data, error } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error) throw new Error("LETT Music is unavailable. Try again.");
+  return { fullAccess: data === true || (await hasMusicPlan(userId)) };
+}
+
+/** Starts, then later confirms, one real listen. The database checks the 30 seconds and the repeat limits. */
+export async function countMusicPlay(input: { trackId: string; source: string; sessionId?: string | undefined }, userId: string, country: string) {
+  if (input.sessionId) {
+    const { data, error } = await supabaseAdmin.rpc("music_finish_play", { _user_id: userId, _session_id: input.sessionId });
+    if (error) console.error("music play finish", error);
+    return { sessionId: null, counted: data === true };
+  }
+  const facts = await trackFacts(input.trackId, userId);
+  // Only public songs heard in full count; admin and artist checks of unreleased work do not.
+  if (!facts?.is_public || canPlayMusic(userId, facts, { hasPlan: await hasMusicPlan(userId), country }).mode !== "full") return { sessionId: null, counted: false };
+  const { data, error } = await supabaseAdmin.rpc("music_begin_play", { _user_id: userId, _track_id: input.trackId, _source: input.source, _country: country });
+  if (error) console.error("music play start", error);
+  return { sessionId: data ?? null, counted: false };
+}
+
+const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
+export type ImageType = keyof typeof IMAGE_TYPES;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+async function assertArtistEditor(artistId: string, userId: string) {
+  const { data, error } = await supabaseAdmin.from("music_artist_members").select("role").eq("artist_id", artistId).eq("user_id", userId).in("role", ["admin", "editor"]).maybeSingle();
+  if (error || !data) throw new Error("You can't add pictures for this artist.");
+}
+export async function startArtistImage(artistId: string, userId: string, type: ImageType) {
+  await assertArtistEditor(artistId, userId);
+  const path = `music/artists/${artistId}/${crypto.randomUUID()}.${IMAGE_TYPES[type]}`;
+  const { data, error } = await supabaseAdmin.storage.from("media").createSignedUploadUrl(path);
+  if (error) throw new Error("The upload could not start. Try again.");
+  return { path, url: data.signedUrl };
+}
+export async function finishArtistImage(artistId: string, userId: string, path: string) {
+  await assertArtistEditor(artistId, userId);
+  if (!path.startsWith(`music/artists/${artistId}/`) || path.includes("..")) throw new Error("That picture does not belong to this artist.");
+  const media = supabaseAdmin.storage.from("media");
+  const { data: info } = await media.info(path);
+  if (!info?.size || info.size > MAX_IMAGE_BYTES || !(info.contentType ?? "").startsWith("image/")) { await media.remove([path]); throw new Error("Use a JPG, PNG or WebP picture up to 10 MB."); }
+  const { data, error } = await media.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+  if (error) throw new Error("The picture could not be saved. Try again.");
+  return { url: data.signedUrl };
+}
+
+export type IdentityType = ImageType | "application/pdf";
+export async function startIdentityUpload(userId: string, type: IdentityType) {
+  const path = `${userId}/${crypto.randomUUID()}.${type === "application/pdf" ? "pdf" : IMAGE_TYPES[type]}`;
+  const { data, error } = await supabaseAdmin.storage.from("music-identity").createSignedUploadUrl(path);
+  if (error) throw new Error("The upload could not start. Try again.");
+  return { path, url: data.signedUrl };
+}
+export async function submitArtistApplication(userId: string, input: { artistName: string; message: string; socialLinks: Record<string, string>; identityPath: string }) {
+  if (!input.identityPath.startsWith(`${userId}/`) || input.identityPath.includes("..")) return { ok: false as const, message: "Add your proof of identity again." };
+  const identity = supabaseAdmin.storage.from("music-identity");
+  const { data: file } = await identity.info(input.identityPath);
+  if (!file?.size) return { ok: false as const, message: "Your document did not finish uploading. Add it again." };
+  const { data: member } = await supabaseAdmin.from("music_artist_members").select("artist_id").eq("user_id", userId).maybeSingle();
+  if (member) return { ok: false as const, message: "You already manage an artist page." };
+  const { error } = await supabaseAdmin.from("music_artist_applications").insert({ user_id: userId, artist_name: input.artistName, message: input.message || null, social_links: input.socialLinks, identity_path: input.identityPath });
+  if (error) {
+    if (error.code !== "23505") console.error("artist application", error);
+    return { ok: false as const, message: error.code === "23505" ? "Your application is already waiting for a decision." : "Your application was not sent. Try again." };
+  }
+  // Drop earlier abandoned uploads; documents tied to a past decision keep their own 30-day limit.
+  const [{ data: stored }, { data: kept }] = await Promise.all([identity.list(userId, { limit: 100 }), supabaseAdmin.from("music_artist_applications").select("identity_path").eq("user_id", userId)]);
+  const keep = new Set((kept ?? []).map((k) => k.identity_path));
+  const unused = (stored ?? []).map((f) => `${userId}/${f.name}`).filter((path) => !keep.has(path));
+  if (kept && unused.length) await identity.remove(unused);
+  return { ok: true as const };
+}
+export async function openIdentityDocument(applicationId: string) {
+  const { data } = await supabaseAdmin.from("music_artist_applications").select("identity_path").eq("id", applicationId).maybeSingle();
+  if (!data?.identity_path) return { url: null };
+  const { data: link } = await supabaseAdmin.storage.from("music-identity").createSignedUrl(data.identity_path, 300);
+  return { url: link?.signedUrl ?? null };
+}
+/** Deletes documents 30 days after a decision, a batch per run. */
+export async function deleteOldIdentityDocuments(): Promise<number> {
+  const { data, error } = await supabaseAdmin.from("music_artist_applications").select("id, identity_path").in("status", ["approved", "rejected"]).not("identity_path", "is", null)
+    .lt("reviewed_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).order("reviewed_at").limit(200);
+  if (error) throw new Error(error.message);
+  const paths = data.flatMap((a) => (a.identity_path ? [a.identity_path] : []));
+  if (!paths.length) return 0;
+  const { error: removeError } = await supabaseAdmin.storage.from("music-identity").remove(paths);
+  if (removeError) throw new Error(removeError.message);
+  const { error: clearError } = await supabaseAdmin.from("music_artist_applications").update({ identity_path: null }).in("id", data.map((a) => a.id));
+  if (clearError) throw new Error(clearError.message);
+  return paths.length;
+}
+
 export type MusicPlaybackResult = { mode: "full" | "preview"; url: string } | Extract<MusicPlayback, { mode: "none" }>;
 
 export async function openMusicPlayback(trackId: string, userId: string, country: string, clip: boolean): Promise<MusicPlaybackResult> {
@@ -85,6 +179,7 @@ export async function deletePersonalMusic(userId: string): Promise<string | null
     if (error) return `music-identity: ${error.message}`;
   }
   const results = await Promise.all([
+    supabaseAdmin.from("music_play_sessions").delete().eq("user_id", userId),
     supabaseAdmin.from("music_library").delete().eq("user_id", userId),
     supabaseAdmin.from("music_follows").delete().eq("user_id", userId),
     supabaseAdmin.from("music_artist_members").delete().eq("user_id", userId),

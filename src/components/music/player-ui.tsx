@@ -1,0 +1,202 @@
+import { useEffect, useRef, type CSSProperties } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ArrowDown, ArrowUp, ChevronDown, ListMusic, MicVocal, Moon, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { formatDuration } from "@/lib/music-access";
+import { songArtists, useMusicCatalog } from "@/lib/music-catalog";
+import * as Q from "@/lib/music-queue";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { ShareMenu } from "@/components/share-menu";
+import { useMusicPlayer, useMusicTime } from "./music-player";
+import { Art, LikeButton, PlayPause, SongMenu } from "./song-list";
+import { LyricsView, useLyrics } from "./lyrics-view";
+import { useMusicLibrary } from "./use-library";
+
+const clock = (s: number) => (s > 0 ? formatDuration(s) : "0:00");
+const round = "size-11 rounded-full";
+
+function SeekBar({ className }: { className?: string }) {
+  const { seek } = useMusicPlayer();
+  const { time, duration } = useMusicTime();
+  const at = Math.min(time, duration);
+  return <div className={cn("grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1 text-xs tabular-nums text-muted-foreground", className)}><span>{clock(at)}</span><input type="range" min={0} max={Math.max(duration, 1)} step={1} value={at} aria-label="Seek" aria-valuetext={`${clock(at)} of ${clock(duration)}`} onChange={(e) => seek(Number(e.target.value))} className="music-range" style={{ "--at": `${duration ? (at / duration) * 100 : 0}%` } as CSSProperties} /><span className="text-right">{clock(duration)}</span></div>;
+}
+function ThinProgress() {
+  const { time, duration } = useMusicTime();
+  return <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-border"><span className="block h-full bg-foreground" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} /></span>;
+}
+function Controls({ large }: { large?: boolean }) {
+  const p = useMusicPlayer();
+  const repeat = p.queue.repeat;
+  return (
+    <div className={cn("flex items-center justify-center", large ? "gap-3 sm:gap-5" : "gap-1")}>
+      <Button variant="ghost" size="icon" className={cn(round, !p.queue.shuffle && "text-muted-foreground")} aria-pressed={p.queue.shuffle} aria-label="Shuffle" onClick={() => p.edit(Q.toggleShuffle)}><Shuffle className="size-5" /></Button>
+      <Button variant="ghost" size="icon" className={round} aria-label="Previous song" onClick={p.previous}><SkipBack className={cn("fill-current", large ? "size-7" : "size-5")} /></Button>
+      <PlayPause className={large ? "size-16" : "size-11"} icon={large ? "size-7" : "size-5"} />
+      <Button variant="ghost" size="icon" className={round} aria-label="Next song" disabled={!p.queue.next.length && repeat !== "all"} onClick={p.next}><SkipForward className={cn("fill-current", large ? "size-7" : "size-5")} /></Button>
+      <Button variant="ghost" size="icon" className={cn(round, repeat === "off" && "text-muted-foreground")} aria-label={repeat === "off" ? "Repeat off" : repeat === "all" ? "Repeat all" : "Repeat this song"} onClick={p.cycleRepeat}>{repeat === "one" ? <Repeat1 className="size-5" /> : <Repeat className="size-5" />}</Button>
+    </div>
+  );
+}
+function SleepMenu() {
+  const { sleep, setSleep } = useMusicPlayer();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={cn(round, !sleep && "text-muted-foreground")} aria-label={!sleep ? "Sleep timer" : sleep === "song" ? "Sleep timer: end of song" : `Sleep timer: ${sleep.minutes} minutes`}><Moon className={cn("size-5", sleep && "fill-current")} /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="z-[80] w-52 [&_[role=menuitem]]:min-h-11">
+        {[5, 15, 30, 45, 60].map((m) => <DropdownMenuItem key={m} onSelect={() => setSleep({ until: Date.now() + m * 60_000, minutes: m })}>{m} minutes</DropdownMenuItem>)}
+        <DropdownMenuItem onSelect={() => setSleep("song")}>End of song</DropdownMenuItem>
+        {sleep && <DropdownMenuItem onSelect={() => setSleep(null)}>Turn off</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+/** On large screens closing a panel leaves the page; on phones it returns to the full player. */
+const rest = () => (window.matchMedia("(min-width: 1024px)").matches ? null : ("now" as const));
+function LyricsButton() {
+  const { panel, setPanel, queue } = useMusicPlayer();
+  const lyrics = useLyrics(queue.current?.song.id);
+  const none = !lyrics.isPending && !lyrics.isError && !lyrics.data;
+  return <Button variant="ghost" size="icon" className={cn(round, panel !== "lyrics" && "text-muted-foreground")} disabled={none} aria-pressed={panel === "lyrics"} aria-label={none ? "No lyrics for this song" : "Lyrics"} onClick={() => setPanel(panel === "lyrics" ? rest() : "lyrics")}><MicVocal className="size-5" /></Button>;
+}
+function QueueButton() {
+  const { panel, setPanel } = useMusicPlayer();
+  return <Button variant="ghost" size="icon" className={cn(round, panel !== "queue" && "text-muted-foreground")} aria-pressed={panel === "queue"} aria-label="Queue" onClick={() => setPanel(panel === "queue" ? rest() : "queue")}><ListMusic className="size-5" /></Button>;
+}
+/** Says plainly when a tap or another try is needed. */
+function Notice({ className }: { className?: string }) {
+  const { status, problem, preview } = useMusicPlayer();
+  const text = status === "blocked" ? "Tap play to start" : status === "error" ? `${problem} Tap play to try again.` : preview ? "30-second preview" : null;
+  return text ? <span role={status === "error" ? "alert" : "status"} className={cn("block text-xs text-secondary-foreground", className)}>{text}</span> : null;
+}
+
+function QueueView() {
+  const p = useMusicPlayer();
+  const { queue } = p;
+  const drag = useRef<number | null>(null);
+  const songLine = (i: Q.QueueItem) => <><Art src={i.song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{i.song.title}</span><span className="block truncate text-xs text-muted-foreground">{songArtists(i.song)}</span></span></>;
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+      {queue.current && <><h3 className="mb-2 mt-4 text-sm font-semibold">Now playing</h3><div className="flex items-center gap-3 px-1">{songLine(queue.current)}</div></>}
+      <div className="mb-1 mt-6 flex items-center justify-between"><h3 className="text-sm font-semibold">Next</h3>{queue.next.length > 0 && <Button variant="ghost" className="h-11" onClick={() => p.edit(Q.clearQueue)}>Clear</Button>}</div>
+      {queue.next.length ? <ol>{queue.next.map((i, n) => (
+        <li key={i.key} draggable onDragStart={() => { drag.current = n; }} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag.current !== null) p.edit((q) => Q.moveInQueue(q, drag.current!, n)); drag.current = null; }} className="flex items-center">
+          <button type="button" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-1 text-left hover:bg-elevated" aria-label={`Play ${i.song.title}`} onClick={() => p.jump(i.key)}>{songLine(i)}{i.source === "autoplay" && <span className="ml-auto shrink-0 text-xs text-muted-foreground">Autoplay</span>}</button>
+          <Button variant="ghost" size="icon" className="size-11" disabled={n === 0} aria-label={`Move ${i.song.title} up`} onClick={() => p.edit((q) => Q.moveInQueue(q, n, n - 1))}><ArrowUp /></Button>
+          <Button variant="ghost" size="icon" className="size-11" disabled={n === queue.next.length - 1} aria-label={`Move ${i.song.title} down`} onClick={() => p.edit((q) => Q.moveInQueue(q, n, n + 1))}><ArrowDown /></Button>
+          <Button variant="ghost" size="icon" className="size-11" aria-label={`Remove ${i.song.title}`} onClick={() => p.edit((q) => Q.removeFromQueue(q, i.key))}><X /></Button>
+        </li>))}</ol> : <p className="py-3 text-sm text-muted-foreground">Nothing queued.</p>}
+      <label className="mt-5 flex min-h-11 items-center justify-between gap-4 text-sm"><span>Autoplay<span className="block text-xs text-muted-foreground">Keep playing similar songs</span></span><Switch checked={p.autoplay} onCheckedChange={p.setAutoplay} /></label>
+      {queue.history.length > 0 && <><h3 className="mb-2 mt-6 text-sm font-semibold">History</h3><ol>{[...queue.history].reverse().slice(0, 20).map((i) => <li key={i.key}><button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-1 text-left hover:bg-elevated" aria-label={`Play ${i.song.title} again`} onClick={() => { p.edit((q) => ({ ...q, next: [{ ...i, key: `${i.key}+` }, ...q.next] })); p.jump(`${i.key}+`); }}>{songLine(i)}</button></li>)}</ol></>}
+    </div>
+  );
+}
+
+function FullPlayer() {
+  const p = useMusicPlayer();
+  const song = p.queue.current?.song;
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  if (!song) return null;
+  return (
+    <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) p.setPanel(null); }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content aria-describedby={undefined} data-full-player className="fixed inset-0 z-[70] flex flex-col bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8"
+          onTouchStart={(e) => { const t = e.touches[0]; const scroller = (e.target as Element).closest("[data-lyrics-scroll], .overflow-y-auto, input"); touch.current = t && !scroller ? { x: t.clientX, y: t.clientY } : null; }}
+          onTouchEnd={(e) => { const from = touch.current, t = e.changedTouches[0]; touch.current = null; if (!from || !t) return; const x = t.clientX - from.x, y = t.clientY - from.y; if (y > 90 && y > Math.abs(x)) p.setPanel(null); else if (p.panel === "now" && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y)) { if (x < 0) { if (p.queue.next.length) p.next(); } else p.previous(); } }}>
+          <div className="flex h-14 shrink-0 items-center justify-between px-3">
+            <Button variant="ghost" size="icon" className={round} aria-label="Close player" onClick={() => p.setPanel(null)}><ChevronDown className="size-6" /></Button>
+            <DialogPrimitive.Title className="text-sm font-medium">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "Now playing"}</DialogPrimitive.Title>
+            <SongMenu song={song} />
+          </div>
+          {p.panel === "queue" ? <QueueView /> : p.panel === "lyrics" ? <LyricsView /> : <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-4"><Art src={song.cover} alt={`${song.title} cover`} className="aspect-square h-auto max-h-full w-full max-w-md rounded-lg" /></div>}
+          <div className="mx-auto w-full max-w-md shrink-0 px-5 pb-4 pt-3">
+            <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={() => p.setPanel(null)} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
+            <SeekBar className="mt-2" />
+            <div className="mt-2"><Controls large /></div>
+            <div className="mt-3 flex items-center justify-between"><LyricsButton /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton /></div>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+function SidePanel() {
+  const p = useMusicPlayer();
+  const song = p.queue.current?.song;
+  if (!song) return null;
+  return (
+    <aside aria-label={p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the song"} className="music-panel flex flex-col">
+      <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2"><h2 className="font-semibold">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the artist"}</h2><Button variant="ghost" size="icon" className={round} aria-label="Close panel" onClick={() => p.setPanel(null)}><X /></Button></div>
+      {p.panel === "queue" ? <QueueView /> : p.panel === "lyrics" ? <LyricsView /> : <AboutArtist slug={song.artistSlug} />}
+    </aside>
+  );
+}
+function AboutArtist({ slug }: { slug: string }) {
+  const { catalog } = useMusicCatalog();
+  const { saved, toggle } = useMusicLibrary();
+  const artist = catalog?.artists.find((a) => a.slug === slug);
+  if (!artist) return null;
+  const following = saved.artists.includes(artist.id);
+  return <div className="min-h-0 flex-1 overflow-y-auto p-4"><Art src={artist.photo_url} className="aspect-square h-auto w-full rounded-lg" /><h3 className="type-section mt-4">{artist.name}</h3><Button variant="outline" className="mt-3 h-11" aria-pressed={following} onClick={() => void toggle("artist", artist.id)}>{following ? "Following" : "Follow"}</Button>{artist.biography && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-secondary-foreground">{artist.biography}</p>}</div>;
+}
+
+function Keyboard() {
+  const p = useMusicPlayer();
+  const { toggle } = useMusicLibrary();
+  const inMusic = useRouterState({ select: (s) => /^\/music(\/|$)/.test(s.location.pathname) });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable=true], [role=menu], [role=listbox], [role=slider], [data-player-hotkeys=off]")) return;
+      // Off the music pages these keys belong to the page itself.
+      if (!inMusic && p.status !== "playing" && !p.panel) return;
+      const song = p.queue.current?.song;
+      if (e.key === " " && !t?.closest("button, a, [role=button], [role=tab], [role=switch], video")) p.toggle();
+      else if (e.key === "ArrowRight" && !t?.closest("[role=tab], video")) p.seek((p.audio.current?.currentTime ?? 0) + 10);
+      else if (e.key === "ArrowLeft" && !t?.closest("[role=tab], video")) p.seek((p.audio.current?.currentTime ?? 0) - 10);
+      else if (e.key.toLowerCase() === "m") p.toggleMute();
+      else if (e.key.toLowerCase() === "l" && song) void toggle("track", song.id);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  return null;
+}
+
+export function MusicPlayerUi() {
+  const p = useMusicPlayer();
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  const song = p.queue.current?.song;
+  if (!p.visible || !song) return null;
+  return (
+    <>
+      <Keyboard />
+      <section data-music-player aria-label="Music player">
+        <div className="relative grid h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 pl-3 pr-2 lg:hidden">
+          <ThinProgress />
+          <button type="button" className="flex h-full min-w-0 items-center gap-3 text-left" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={() => p.setPanel("now")}><Art src={song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{song.title}</span>{p.status === "blocked" || p.status === "error" || p.preview ? <Notice className="truncate" /> : <span className="block truncate text-xs text-muted-foreground">{songArtists(song)}</span>}</span></button>
+          <PlayPause className="size-11" icon="size-5" />
+          {p.status === "playing" || p.status === "loading" ? <Button variant="ghost" size="icon" className={round} aria-label="Next song" disabled={!p.queue.next.length && p.queue.repeat !== "all"} onClick={p.next}><SkipForward className="size-5 fill-current" /></Button> : <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>}
+        </div>
+        <div className="hidden h-[88px] grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-4 px-4 lg:grid">
+          <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label="About the artist" onClick={() => p.setPanel(p.panel === "now" ? null : "now")}><Art src={song.cover} className="size-14" /></button><div className="min-w-0"><div className="truncate text-sm font-medium">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} className="block truncate text-xs text-muted-foreground hover:text-foreground">{songArtists(song)}</Link><Notice className="truncate" /></div><LikeButton song={song} /></div>
+          <div><Controls /><SeekBar /></div>
+          <div className="flex items-center justify-end">
+            <LyricsButton /><QueueButton /><SleepMenu />
+            <Button variant="ghost" size="icon" className={round} aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button>
+            <input type="range" min={0} max={100} value={p.muted ? 0 : Math.round(p.volume * 100)} aria-label="Volume" onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-range max-w-24" style={{ "--at": `${p.muted ? 0 : p.volume * 100}%` } as CSSProperties} />
+            <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>
+          </div>
+        </div>
+      </section>
+      {p.panel && (desktop ? <SidePanel /> : <FullPlayer />)}
+    </>
+  );
+}

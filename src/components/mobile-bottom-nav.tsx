@@ -3,7 +3,7 @@ import { bottomNavIcon } from "@/lib/bottom-nav-icons";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { defaultBottomNav, type BottomNavConfig } from "@/lib/homepage-defaults";
-import { activeBottomNavIndex, usableBottomNavItems } from "@/lib/bottom-navigation";
+import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems } from "@/lib/bottom-navigation";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
@@ -17,9 +17,9 @@ export function MobileBottomNav() {
   const { flags } = useFeatureFlags();
   const { active } = useViewerProfiles();
   const configured = usableBottomNavItems(config?.items?.length ? config.items : defaultBottomNav.items);
-  const items = configured.filter((item) => isPathEnabled(flags, item.to) && (!active?.kids || isKidsViewerPath(item.to)));
-
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const items = isMusicPath(pathname) ? MUSIC_NAV : configured.filter((item) => isPathEnabled(flags, item.to) && (!active?.kids || isKidsViewerPath(item.to)));
+
   const matchedIndex = activeBottomNavIndex(items, pathname);
   const activeIndex = Math.max(0, matchedIndex);
   const hasActive = matchedIndex >= 0;
