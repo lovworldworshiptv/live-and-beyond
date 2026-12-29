@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ArrowLeft, Disc3, EyeOff, FileText, Heart, ListMusic, Lock, MessageCircle, MicVocal, Music2, SlidersHorizontal, Pause, Play, ShieldCheck, Shuffle } from "lucide-react";
+import { ArrowLeft, Disc3, EyeOff, FileText, Heart, House, ListMusic, Lock, MessageCircle, MicVocal, Music2, SlidersHorizontal, Pause, Play, ShieldCheck, Shuffle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BrandLoader } from "@/components/brand-loader";
@@ -44,6 +44,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const onPlaylists = pathname === "/music/library" && !librarySection;
   const menu = <>
     <nav aria-label="Your music"><ul className="space-y-1">
+      <li><Link to="/music" activeOptions={{ exact: true }} className={row}><House className={icon} />Home</Link></li>
       <li><Link to="/music/liked" className={row}><Heart className={icon} />Liked Songs</Link></li>
       {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", MicVocal], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={`${row} ${show === "playlists" && onPlaylists ? "active" : ""}`}><Icon className={icon} />{label}</Link></li>)}
     </ul></nav>
