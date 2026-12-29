@@ -5,15 +5,16 @@
 - [x] Phase 2: quiet cinematic wide/phone banners, editable Admin phone image fields and anchors, real published channel count, Lettflix Movies 24-hour launch with Watch live and schedule links. Pre-LIMA was already removed; other settings preserved. Six widths, swipe/pause/reduced motion, Admin readback and TV remote schedule/Back verified; 188 tests pass. Trial copy corrected to three days; subscription enforcement belongs to the later billing phase.
 - [x] Phase 3: LETT Music hidden and locked off; private catalogue, approval and playback rules (29 database rule tests as visitor/listener/artist/rival/admin, plus live signed-out checks); Admin → Music for artists, albums, song uploads with automatic 30-second previews, and playlists. Checked at six widths; 228 tests pass. Awaiting owner approval.
 ## Before Phase 7 (owner request; no billing, no launch)
-- [ ] 1. Record at play start whether the listener had an active PAID plan (not trial, admin or artist) on play sessions and plays. Artist earnings use only those plays.
-- [ ] 2. Pricing: remove the free-trial promise, "200+ live channels" and unprovable claims until billing is live. Show the owner the wording before publishing.
-- [ ] 3. Artist "viewer" role sees numbers only, blocked in the database and playback facts.
-- [ ] 4. Team members accept an invitation before being added; never reveal whether an email has an account.
-- [ ] 5. "Become a LETT Music artist" link that works before launch; no dead Music menu items on the join and dashboard pages while music is off.
-- [ ] 6. Skip unavailable or country-blocked songs with a short message; stop after 3 failures in a row; autoplay never picks blocked songs.
-- [ ] 7. Count at most 5 plays per listener, per song, per day.
-- [ ] 8. Launch checklist: real website payment passed, artist percentage set, Free/Premium confirmed for every song, Android app ready.
-- [ ] Admin notifications can go to Lettflix only, LETT Music only, or both.
+- [x] 1. Record at play start whether the listener had an active PAID plan (not trial, admin or artist) on play sessions and plays. Artist earnings use only those plays.
+- [ ] Owner to approve the new Pricing wording before publishing.
+- [x] 2. Pricing: remove the free-trial promise, "200+ live channels" and unprovable claims until billing is live. Show the owner the wording before publishing.
+- [x] 3. Artist "viewer" role sees numbers only, blocked in the database and playback facts.
+- [x] 4. Team members accept an invitation before being added; never reveal whether an email has an account.
+- [x] 5. "Become a LETT Music artist" link that works before launch; no dead Music menu items on the join and dashboard pages while music is off.
+- [x] 6. Skip unavailable or country-blocked songs with a short message; stop after 3 failures in a row; autoplay never picks blocked songs.
+- [x] 7. Count at most 5 plays per listener, per song, per day.
+- [x] 8. Launch checklist: real website payment passed, artist percentage set, Free/Premium confirmed for every song, Android app ready.
+- [x] Admin notifications can go to Lettflix only, LETT Music only, or both.
 - [x] Published the Protek and Sister Wisdom artist pages for the owner to test (LETT Music still hidden).
 - [x] Owner confirmed rights; "Soul Winning", "Zoe" (Protek) and "Vibez" (Sister Wisdom) are published inside hidden LETT Music.
 - [ ] Sister Wisdom needs a second song (Epouranic has only one), and Protek and Sister Wisdom need biographies.

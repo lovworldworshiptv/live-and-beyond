@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { notificationPath } from "./notification-target";
+import { adminsOnly, NOTIFICATION_PLACES, notificationPath } from "./notification-target";
 
 const sendSchema = z.object({
   title: z.string().min(1).max(120),
@@ -9,6 +9,7 @@ const sendSchema = z.object({
   imageUrl: z.string().url().optional().or(z.literal("")),
   link: z.string().max(500).optional().or(z.literal("")),
   segment: z.enum(["all", "creators", "viewers"]).default("all"),
+  place: z.enum(NOTIFICATION_PLACES).default("both"),
 });
 
 async function requireAdmin(supabase: any, userId: string) {
@@ -35,9 +36,20 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
       userIds = (roles ?? []).map((r) => r.user_id as string);
     }
 
+    if (data.place === "music") {
+      const [features, admins] = await Promise.all([
+        supabaseAdmin.from("cms_settings").select("value").eq("key", "features").maybeSingle(),
+        supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+      ]);
+      if (features.error || admins.error) throw new Error("Could not check who can open LETT Music. Nothing was sent.");
+      const live = (features.data?.value as { music?: unknown } | null)?.music === true;
+      if (adminsOnly(data.place, live)) userIds = [...new Set(admins.data.map((r) => r.user_id as string))];
+    }
+
     const rows = userIds.map((uid) => ({
       user_id: uid,
       kind: "announcement",
+      place: data.place,
       title: data.title,
       body: data.body,
       link: data.link || null,
@@ -71,7 +83,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
               message: {
                 token: row.token,
                 notification: { title: data.title, body: data.body },
-                data: { path: notificationPath(data.link || "/") },
+                data: { path: notificationPath(data.link || (data.place === "music" ? "/music" : "/")) },
               },
             }),
           });
@@ -92,6 +104,7 @@ export const sendAdminNotification = createServerFn({ method: "POST" })
       image_url: data.imageUrl || null,
       link: data.link || null,
       segment: data.segment,
+      place: data.place,
       status: insertError ? "failed" : "sent",
       recipient_count: rows.length,
       push_count: pushCount,

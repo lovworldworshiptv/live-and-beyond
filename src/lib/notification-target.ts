@@ -1,3 +1,10 @@
+export const NOTIFICATION_PLACES = ["both", "lettflix", "music"] as const;
+export type NotificationPlace = (typeof NOTIFICATION_PLACES)[number];
+/** The kinds of message that belong on the page someone is looking at. */
+export const placesFor = (inMusic: boolean): NotificationPlace[] => ["both", inMusic ? "music" : "lettflix"];
+/** While LETT Music is hidden, a music-only message would reach people who can't open it, so only admins get it. */
+export const adminsOnly = (place: NotificationPlace, musicLive: boolean) => place === "music" && !musicLive;
+
 const SITE_ORIGIN = "https://lettflix.com";
 
 /** Canonical website links stay inside the current app/router, including www links. */

@@ -529,7 +529,7 @@
   var Announcements = {
     next: function () {
       if (!Auth.signedIn()) return Promise.resolve(null);
-      return rest("notifications", "select=id,title,body,link,image_url&kind=eq.announcement&read_at=is.null&order=created_at.desc&limit=1").then(function (rows) {
+      return rest("notifications", "select=id,title,body,link,image_url&kind=eq.announcement&place=in.(both,lettflix)&read_at=is.null&order=created_at.desc&limit=1").then(function (rows) {
         var row = rows && rows[0];
         if (!row || seenAnnouncements[row.id]) return null;
         seenAnnouncements[row.id] = true;

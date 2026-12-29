@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationActionLabel, notificationPath, notificationTarget } from "./notification-target";
+import { adminsOnly, placesFor, notificationActionLabel, notificationPath, notificationTarget } from "./notification-target";
 
 describe("notification destinations", () => {
   it("keeps the Movie Fest notification inside the channel", () => {
@@ -25,5 +25,15 @@ describe("notification destinations", () => {
   it("labels the Loveworld AppStore destination as an app update", () => {
     expect(notificationActionLabel("https://web.lwappstore.com/single/app/lW-APP-Y26-YN4356")).toBe("Update app");
     expect(notificationActionLabel("https://lettflix.com/channels/lettflix-gospel#watch")).toBe("Watch Now");
+  });
+});
+
+describe("where a notification shows", () => {
+  it("keeps Lettflix-only and LETT Music-only messages apart, and shows shared ones in both", () => {
+    expect(placesFor(false)).toEqual(["both", "lettflix"]);
+    expect(placesFor(true)).toEqual(["both", "music"]);
+  });
+  it("sends music-only messages to admins alone while LETT Music is hidden", () => {
+    expect([adminsOnly("music", false), adminsOnly("music", true), adminsOnly("both", false), adminsOnly("lettflix", false)]).toEqual([true, false, false, false]);
   });
 });

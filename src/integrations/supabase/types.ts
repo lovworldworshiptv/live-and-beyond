@@ -2147,6 +2147,7 @@ export type Database = {
           id: string
           image_url: string | null
           link: string | null
+          place: string
           push_count: number
           recipient_count: number
           segment: string
@@ -2162,6 +2163,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           link?: string | null
+          place?: string
           push_count?: number
           recipient_count?: number
           segment?: string
@@ -2176,6 +2178,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           link?: string | null
+          place?: string
           push_count?: number
           recipient_count?: number
           segment?: string
@@ -2192,6 +2195,7 @@ export type Database = {
           image_url: string | null
           kind: string
           link: string | null
+          place: string
           read_at: string | null
           title: string
           user_id: string
@@ -2204,6 +2208,7 @@ export type Database = {
           image_url?: string | null
           kind?: string
           link?: string | null
+          place?: string
           read_at?: string | null
           title: string
           user_id: string
@@ -2215,6 +2220,7 @@ export type Database = {
           image_url?: string | null
           kind?: string
           link?: string | null
+          place?: string
           read_at?: string | null
           title?: string
           user_id?: string

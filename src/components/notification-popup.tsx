@@ -8,7 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Megaphone } from "lucide-react";
 import { NotificationLink } from "@/components/notification-link";
-import { notificationActionLabel } from "@/lib/notification-target";
+import { useInMusic } from "@/lib/notifications";
+import { notificationActionLabel, placesFor, type NotificationPlace } from "@/lib/notification-target";
 
 type Announcement = {
   id: string;
@@ -16,6 +17,7 @@ type Announcement = {
   body: string | null;
   link: string | null;
   image_url: string | null;
+  place: NotificationPlace;
 };
 
 /** Shows the latest unread admin announcement as an in-app pop-up, once per message. */
@@ -25,6 +27,7 @@ export function NotificationPopup() {
 
 function NotificationPopupInner() {
   const { user } = useAuth();
+  const inMusic = useInMusic();
   const [current, setCurrent] = useState<Announcement | null>(null);
 
   useEffect(() => {
@@ -42,8 +45,9 @@ function NotificationPopupInner() {
     // Latest unread announcement on load.
     supabase
       .from("notifications")
-      .select("id, title, body, link, image_url")
+      .select("id, title, body, link, image_url, place")
       .eq("kind", "announcement")
+      .in("place", placesFor(inMusic))
       .is("read_at", null)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -60,7 +64,7 @@ function NotificationPopupInner() {
         { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
         (payload) => {
           const row = payload.new as unknown as Announcement & { kind: string };
-          if (row.kind === "announcement") show(row);
+          if (row.kind === "announcement" && placesFor(inMusic).includes(row.place)) show(row);
         },
       )
       .subscribe();
@@ -69,9 +73,9 @@ function NotificationPopupInner() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [inMusic, user]);
 
-  if (!current) return null;
+  if (!current || !placesFor(inMusic).includes(current.place)) return null;
 
   const dismiss = async () => {
     const id = current.id;

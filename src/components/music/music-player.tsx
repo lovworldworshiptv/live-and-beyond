@@ -142,7 +142,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         const after = Q.skipFailed(queueRef.current, failures.current);
         failures.current = after.failures;
         if (!after.stop) { toast(error.message, { id: "music-skip", description: "Playing the next song." }); setQueue(after.queue); load(); return; }
-        setStatus("error"); setProblem(failures.current >= Q.MAX_FAILURES ? "Three songs in a row aren't available. Choose another song." : error.message);
+        const why = failures.current >= Q.MAX_FAILURES ? "Three songs in a row aren't available. Choose another song." : error.message;
+        toast(why, { id: "music-skip", description: undefined });
+        setStatus("error"); setProblem(why);
         failures.current = 0;
         return;
       }

@@ -11,13 +11,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { MediaPicker } from "@/components/media-picker";
 import { listAdminNotifications, sendAdminNotification } from "@/lib/admin-notifications.functions";
+import { useFeature } from "@/lib/feature-flags";
+import { adminsOnly, type NotificationPlace } from "@/lib/notification-target";
 import { enablePush } from "@/lib/push";
+
+const PLACES: Record<NotificationPlace, string> = { both: "Lettflix and LETT Music", lettflix: "Lettflix only", music: "LETT Music only" };
+const SEGMENTS: Record<string, string> = { all: "Everyone", creators: "Creators", viewers: "Viewers" };
 
 type Campaign = {
   id: string;
   title: string;
   body: string;
   segment: string;
+  place: NotificationPlace;
   status: string;
   recipient_count: number;
   push_count: number;
@@ -34,6 +40,8 @@ export function NotificationsCms() {
   const [imageUrl, setImageUrl] = useState("");
   const [link, setLink] = useState("");
   const [segment, setSegment] = useState("all");
+  const [place, setPlace] = useState<NotificationPlace>("both");
+  const hiddenMusic = adminsOnly(place, useFeature("music"));
   const [sending, setSending] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
 
@@ -46,10 +54,10 @@ export function NotificationsCms() {
     setSending(true);
     try {
       const result = (await send({
-        data: { title, body, imageUrl, link, segment: segment as "all" | "creators" | "viewers" },
+        data: { title, body, imageUrl, link, segment: segment as "all" | "creators" | "viewers", place },
       })) as { recipients: number; pushed: number };
       toast.success(`Sent to ${result.recipients} people${result.pushed ? `, ${result.pushed} phone alerts` : ""}.`);
-      setTitle(""); setBody(""); setImageUrl(""); setLink(""); setSegment("all");
+      setTitle(""); setBody(""); setImageUrl(""); setLink(""); setSegment("all"); setPlace("both");
       queryClient.invalidateQueries({ queryKey: ["admin-notification-campaigns"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send the notification");
@@ -84,9 +92,17 @@ export function NotificationsCms() {
         <MediaPicker label="Notification image (optional)" value={imageUrl} onChange={(url) => setImageUrl(url ?? "")} previewAspect="video" />
         <Input placeholder="Link (optional, e.g. /movies)" value={link} onChange={(e) => setLink(e.target.value)} />
         <div>
-          <label className="mb-1 block text-sm text-[color:var(--muted-foreground)]">Audience</label>
-          <Select value={segment} onValueChange={setSegment}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <label htmlFor="notification-place" className="mb-1 block text-sm text-[color:var(--muted-foreground)]">Show it in</label>
+          <Select value={place} onValueChange={(v) => setPlace(v as NotificationPlace)}>
+            <SelectTrigger id="notification-place" className="h-11"><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(PLACES) as NotificationPlace[]).map((p) => <SelectItem key={p} value={p}>{PLACES[p]}</SelectItem>)}</SelectContent>
+          </Select>
+          {hiddenMusic && <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">LETT Music is still hidden, so only admins will get this.</p>}
+        </div>
+        <div>
+          <label htmlFor="notification-audience" className="mb-1 block text-sm text-[color:var(--muted-foreground)]">Audience</label>
+          <Select value={segment} onValueChange={setSegment} disabled={hiddenMusic}>
+            <SelectTrigger id="notification-audience" className="h-11"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Everyone</SelectItem>
               <SelectItem value="creators">Creators</SelectItem>
@@ -127,7 +143,8 @@ export function NotificationsCms() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium">{n.title}</p>
-                    <Badge variant="outline" className="text-[10px]">{n.segment}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{SEGMENTS[n.segment] ?? n.segment}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{PLACES[n.place]}</Badge>
                   </div>
                   <p className="mt-0.5 truncate text-xs text-[color:var(--muted-foreground)]">{n.body}</p>
                   <p className="mt-1 text-[11px] text-[color:var(--muted-foreground)]">
