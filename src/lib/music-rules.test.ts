@@ -209,6 +209,29 @@ describe("review decisions", () => {
   });
 });
 
+describe("a team viewer", () => {
+  it("sees the numbers but no drafts, changes, team list or full audio", async () => {
+    await setMusic('{"music": false}');
+    await db.exec(`INSERT INTO music_artist_members (artist_id, user_id, role) VALUES ('${A1}', '${LISTENER}', 'viewer')`);
+    expect(await as(LISTENER, `SELECT music_numbers('${A1}', 7) AS n`)).toHaveLength(1);
+    expect(await songs(LISTENER)).toEqual([]);
+    for (const table of ["music_albums", "music_lyrics", "music_revisions"]) expect(await as(LISTENER, `SELECT * FROM ${table}`)).toEqual([]);
+    expect(await as(LISTENER, "SELECT user_id FROM music_artist_members")).toEqual([{ user_id: LISTENER }]);
+    expect((await db.query(`SELECT is_own, can_upload FROM music_playback_facts('${SONG}', '${LISTENER}')`)).rows).toEqual([{ is_own: false, can_upload: false }]);
+    await db.exec(`DELETE FROM music_artist_members WHERE user_id = '${LISTENER}'`);
+  });
+});
+
+describe("music settings", () => {
+  it("records who changed the artist share, and from what to what", async () => {
+    await db.exec("CREATE POLICY t ON cms_settings TO authenticated USING (true) WITH CHECK (true); GRANT ALL ON cms_settings TO authenticated;");
+    await as(ADMIN, `INSERT INTO cms_settings VALUES ('musicRoyalties', '{"percent": 1}')`);
+    await as(ADMIN, `UPDATE cms_settings SET value = '{"percent": 2}' WHERE key = 'musicRoyalties'`);
+    const log = await db.query(`SELECT actor_id, metadata FROM audit_log WHERE resource_id = 'musicRoyalties' AND action = 'music_settings.update'`);
+    expect(log.rows).toEqual([{ actor_id: ADMIN, metadata: { before: { percent: 1 }, after: { percent: 2 } } }]);
+  });
+});
+
 describe("counting plays", () => {
   const begin = async () => (await db.query<{ id: string }>(`SELECT music_begin_play('${LISTENER}', '${SONG}', 'album', 'ng') AS id`)).rows[0]!.id;
   const finish = async (session: string) => (await db.query<{ ok: boolean }>(`SELECT music_finish_play('${LISTENER}', '${session}') AS ok`)).rows[0]!.ok;

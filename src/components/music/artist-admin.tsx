@@ -19,16 +19,18 @@ const TABS = [["overview", "Overview"], ["profile", "Profile"], ["albums", "Albu
 export function ArtistAdmin() {
   const { user, loading } = useAuth();
   const membership = useArtistMembership();
-  const { tab = "overview" } = route.useSearch();
+  const search = route.useSearch();
   const navigate = route.useNavigate();
   const artist = membership.data?.member?.music_artists as Artist | undefined;
   const work = useQuery({ queryKey: ["admin-music", "own", artist?.id], meta: musicMeta, enabled: !!artist, queryFn: async () => {
-    const [artists, albums, tracks, revisions] = await Promise.all([
+    const [artists, albums, tracks, revisions, lyrics, requests] = await Promise.all([
       supabase.from("music_artists").select("*").order("name").limit(1000), supabase.from("music_albums").select("*").eq("primary_artist_id", artist!.id).is("deleted_at", null).order("created_at", { ascending: false }),
       supabase.from("music_tracks").select("id, title, status, rejection_reason").eq("primary_artist_id", artist!.id).is("deleted_at", null).order("title").limit(1000), supabase.from("music_revisions").select("id, entity_type, status, rejection_reason, created_at").eq("artist_id", artist!.id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("music_lyrics").select("track_id, status, rejection_reason, music_tracks!inner(title, primary_artist_id)").eq("music_tracks.primary_artist_id", artist!.id).in("status", ["submitted", "rejected"]).limit(1000),
+      supabase.from("music_feature_requests").select("id, music_albums(title), music_tracks(title)").eq("artist_id", artist!.id).eq("status", "submitted").order("created_at"),
     ]);
-    for (const r of [artists, albums, tracks, revisions]) if (r.error) throw new Error(r.error.message);
-    return { artists: artists.data ?? [], albums: albums.data ?? [], tracks: tracks.data ?? [], revisions: revisions.data ?? [] };
+    for (const r of [artists, albums, tracks, revisions, lyrics, requests]) if (r.error) throw new Error(r.error.message);
+    return { artists: artists.data ?? [], albums: albums.data ?? [], tracks: tracks.data ?? [], revisions: revisions.data ?? [], lyrics: (lyrics.data ?? []).map((l) => ({ id: `lyrics-${l.track_id}`, title: `Lyrics for ${l.music_tracks.title}`, status: l.status, rejection_reason: l.rejection_reason })), requests: requests.data ?? [] };
   } });
   if (loading || (user && membership.isPending)) return <BrandLoader variant="section" label="Loading your dashboard" />;
   if (!user) return <StateMessage title="Artist dashboard" description="Sign in to manage your music." action={<Button asChild className="h-11"><Link to="/auth" search={{ redirect: "/music/artist-admin" }}>Sign in</Link></Button>} />;
@@ -37,17 +39,19 @@ export function ArtistAdmin() {
   if (!work.data) return <BrandLoader variant="section" label="Loading your dashboard" />;
   const role = membership.data!.member!.role;
   const canEdit = role === "admin" || role === "editor";
-  const tabs = TABS.filter(([key]) => (key === "team" || key === "earnings" ? role === "admin" : key === "promotion" || key === "profile" ? canEdit : true));
-  const { artists, albums, tracks, revisions } = work.data;
-  const waiting = [...tracks, ...albums].filter((x) => x.status === "submitted");
-  const returned = [...tracks, ...albums].filter((x) => x.status === "rejected");
+  // A viewer sees numbers and nothing else; the database refuses the rest too.
+  const tabs = TABS.filter(([key]) => (key === "numbers" ? true : key === "team" || key === "earnings" ? role === "admin" : canEdit));
+  const tab = tabs.find(([key]) => key === search.tab)?.[0] ?? tabs[0]?.[0] ?? "numbers";
+  const { artists, albums, tracks, revisions, lyrics, requests } = work.data;
+  const waiting = [...tracks, ...albums, ...lyrics].filter((x) => x.status === "submitted");
+  const returned = [...tracks, ...albums, ...lyrics].filter((x) => x.status === "rejected");
   return (
     <ArtistModeContext.Provider value={{ artistId: artist.id, canEdit }}>
       <div className="flex flex-wrap items-center gap-3"><h1 className="type-display">{artist.name}</h1><StatusBadge status={artist.is_published ? "approved" : "hidden"} /></div>
       <div role="group" aria-label="Dashboard sections" className="scrollbar-none -mx-[var(--page-pad)] my-5 flex gap-2 overflow-x-auto px-[var(--page-pad)]">{tabs.map(([key, label]) => <FilterChip key={key} selected={tab === key} onClick={() => void navigate({ to: ".", search: { tab: key } })}>{label}</FilterChip>)}</div>
       {tab === "overview" && <div className="space-y-8">
         {returned.length > 0 && <section><h2 className="type-section mb-3">Sent back</h2><Panel>{returned.map((x) => <li key={x.id} className="border-b border-border/60 py-3 last:border-0"><p className="font-medium">{x.title}</p><p className="text-sm text-secondary-foreground">Reason: {x.rejection_reason}</p></li>)}</Panel></section>}
-        <section><h2 className="type-section mb-3">Waiting for Lettflix</h2>{waiting.length || revisions.some((r) => r.status === "submitted") ? <Panel>{[...waiting.map((x) => [x.id, x.title]), ...revisions.filter((r) => r.status === "submitted").map((r) => [r.id, `Change to ${r.entity_type === "track" ? "a song" : r.entity_type === "artist" ? "your profile" : r.entity_type}`])].map(([id, title]) => <li key={id} className="flex min-h-12 items-center border-b border-border/60 last:border-0">{title}</li>)}</Panel> : <Nothing>Nothing is waiting.</Nothing>}</section>
+        <section><h2 className="type-section mb-3">Waiting for Lettflix</h2>{waiting.length || requests.length || revisions.some((r) => r.status === "submitted") ? <Panel>{[...waiting.map((x) => [x.id, x.title]), ...requests.map((r) => [r.id, `Homepage request for ${r.music_albums?.title ?? r.music_tracks?.title ?? "a release"}`]), ...revisions.filter((r) => r.status === "submitted").map((r) => [r.id, `Change to ${r.entity_type === "track" ? "a song" : r.entity_type === "artist" ? "your profile" : r.entity_type}`])].map(([id, title]) => <li key={id} className="flex min-h-12 items-center border-b border-border/60 last:border-0">{title}</li>)}</Panel> : <Nothing>Nothing is waiting.</Nothing>}</section>
         {revisions.some((r) => r.status === "rejected") && <section><h2 className="type-section mb-3">Changes sent back</h2><Panel>{revisions.filter((r) => r.status === "rejected").slice(0, 5).map((r) => <li key={r.id} className="border-b border-border/60 py-3 text-sm last:border-0">{new Date(r.created_at).toLocaleDateString()}: {r.rejection_reason}</li>)}</Panel></section>}
         <section><h2 className="type-section mb-3">Your numbers</h2><MusicNumbers artistId={artist.id} /></section>
       </div>}

@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMusicPlayback, viewIdentityDocument } from "@/lib/music.functions";
+import { formatDuration } from "@/lib/music-access";
+import { countryName } from "@/lib/country-codes";
 import { readTimed } from "@/lib/music-lyrics";
 import { pauseOtherMedia } from "@/lib/media-playback";
 import { BrandLoader } from "@/components/brand-loader";
@@ -24,16 +26,23 @@ export const approvalsQuery = queryOptions({
     ]);
     for (const r of [applications, tracks, albums, lyrics, revisions, features]) if (r.error) throw new Error(r.error.message);
     const ids = (type: string[]) => (revisions.data ?? []).filter((r) => type.includes(r.entity_type)).map((r) => r.entity_id);
-    const [oldTracks, oldAlbums, oldArtists, oldLyrics] = await Promise.all([
-      supabase.from("music_tracks").select("*").in("id", ids(["track", "lyrics", "takedown"])), supabase.from("music_albums").select("*").in("id", ids(["album", "takedown"])),
+    const [oldTracks, oldAlbums, oldArtists, oldLyrics, people] = await Promise.all([
+      supabase.from("music_tracks").select("*").in("id", ids(["track", "lyrics", "takedown"])), supabase.from("music_albums").select("*").in("id", [...ids(["album", "takedown"]), ...(tracks.data ?? []).flatMap((t) => t.album_id ?? [])]),
       supabase.from("music_artists").select("*").in("id", ids(["artist"])), supabase.from("music_lyrics").select("*").in("track_id", ids(["lyrics"])),
+      supabase.from("music_track_artists").select("track_id, artist_id, role").in("track_id", (tracks.data ?? []).map((t) => t.id)).order("position"),
     ]);
+    for (const r of [oldTracks, oldAlbums, oldArtists, oldLyrics, people]) if (r.error) throw new Error(r.error.message);
     const current: Record<string, Record<string, unknown>> = {};
     for (const row of [...(oldTracks.data ?? []), ...(oldAlbums.data ?? []), ...(oldArtists.data ?? [])]) current[row.id] = row;
     for (const row of oldLyrics.data ?? []) current[`lyrics:${row.track_id}`] = row;
-    return { applications: applications.data ?? [], tracks: tracks.data ?? [], albums: albums.data ?? [], lyrics: lyrics.data ?? [], revisions: revisions.data ?? [], features: features.data ?? [], current };
+    return { applications: applications.data ?? [], tracks: tracks.data ?? [], albums: albums.data ?? [], lyrics: lyrics.data ?? [], revisions: revisions.data ?? [], features: features.data ?? [], people: people.data ?? [], current };
   },
 });
+/** Number waiting, for the admin menu. */
+export function WaitingCount() {
+  const n = approvalsCount(useQuery(approvalsQuery).data);
+  return n ? <span className="ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-primary-foreground" aria-label={`${n} waiting`}>{n}</span> : null;
+}
 export const approvalsCount = (d: Awaited<ReturnType<NonNullable<typeof approvalsQuery.queryFn>>> | undefined) => (d ? d.applications.length + d.tracks.length + d.albums.length + d.lyrics.length + d.revisions.length + d.features.length : 0);
 
 const show = (key: string, value: unknown): string => {
@@ -45,6 +54,11 @@ const show = (key: string, value: unknown): string => {
 function Value({ name, value }: { name: string; value: unknown }) {
   if (name.endsWith("_url") && typeof value === "string" && value) return <img src={value} alt="" className="max-h-40 rounded-md object-contain" />;
   return <span className="whitespace-pre-line break-words">{show(name, value)}</span>;
+}
+
+/** What the artist filled in, so nothing (such as "Safe for Kids") is approved unseen. */
+function Details({ rows }: { rows: [string, string | null | undefined][] }) {
+  return <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">{rows.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words">{value || "Not given"}</dd></div>)}</dl>;
 }
 
 type Rejecting = { title: string; run: (reason: string) => PromiseLike<{ error: { message: string } | null }> };
@@ -78,10 +92,12 @@ export function ApprovalsPanel({ artists }: { artists: Artist[] }) {
               <label className="min-w-52 text-xs text-muted-foreground">Artist page<select className={`${field} mt-1 text-foreground`} value={link[a.id] ?? ""} onChange={(e) => setLink({ ...link, [a.id]: e.target.value })}><option value="">Create a new page</option>{artists.filter((x) => !x.deleted_at).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div></div>))}
         {d.tracks.map((t) => card(t.id, "Song", t.title, nameOf(t.primary_artist_id),
           actions(t.title, () => supabase.from("music_tracks").update({ status: "approved", ...(rights[t.id] && !t.rights_confirmed_at ? { rights_confirmed_at: new Date().toISOString() } : {}) }).eq("id", t.id), (r) => supabase.from("music_tracks").update({ status: "rejected", rejection_reason: r }).eq("id", t.id)),
-          <div className="space-y-2">{playing?.id === t.id ? <audio src={playing.url} controls autoPlay className="h-11 w-full max-w-lg" onPlay={(e) => pauseOtherMedia(e.currentTarget)} /> : <Button variant="outline" className="h-11" aria-label={`Listen to ${t.title}`} onClick={() => void listen(t.id)}>Listen</Button>}
+          <div className="space-y-3">{(t.cover_url ?? d.current[t.album_id ?? ""]?.["cover_url"]) ? <img src={String(t.cover_url ?? d.current[t.album_id ?? ""]?.["cover_url"])} alt="" className="size-28 rounded-md object-cover" /> : <p>No cover yet</p>}
+            <Details rows={[["Safe for Kids", t.kids_safe ? "Yes, says the artist" : "No"], ["Album", t.album_id ? String(d.current[t.album_id]?.["title"] ?? "Unknown") : "None"], ["Length", formatDuration(t.duration_seconds)], ["Release date", t.release_date], ["Genre", t.genre], ["Language", t.language], ["Other artists", d.people.filter((p) => p.track_id === t.id).map((p) => `${nameOf(p.artist_id)} (${p.role})`).join(", ")], ["Credits", t.credits], ["Copyright line", t.copyright_line], ["Blocked countries", t.blocked_countries.map(countryName).join(", ") || "None"]]} />
+            {playing?.id === t.id ? <audio src={playing.url} controls autoPlay className="h-11 w-full max-w-lg" onPlay={(e) => pauseOtherMedia(e.currentTarget)} /> : <Button variant="outline" className="h-11" aria-label={`Listen to ${t.title}`} onClick={() => void listen(t.id)}>Listen</Button>}
             {t.suggested_free && <p>The artist suggests making this song free. It stays Premium unless you change it under Songs.</p>}
             {t.rights_confirmed_at ? <p className="text-muted-foreground">Rights confirmed</p> : <label className="flex min-h-11 items-center gap-3"><Checkbox checked={!!rights[t.id]} onCheckedChange={(on) => setRights({ ...rights, [t.id]: on === true })} />I confirm Lettflix may stream this song</label>}</div>))}
-        {d.albums.map((a) => card(a.id, "Album", a.title, `${nameOf(a.primary_artist_id)}. Approve its songs first.`, actions(a.title, () => supabase.from("music_albums").update({ status: "approved" }).eq("id", a.id), (r) => supabase.from("music_albums").update({ status: "rejected", rejection_reason: r }).eq("id", a.id)), a.cover_url && <img src={a.cover_url} alt="" className="size-28 rounded-md object-cover" />))}
+        {d.albums.map((a) => card(a.id, "Album", a.title, `${nameOf(a.primary_artist_id)}. Approve its songs first.`, actions(a.title, () => supabase.from("music_albums").update({ status: "approved" }).eq("id", a.id), (r) => supabase.from("music_albums").update({ status: "rejected", rejection_reason: r }).eq("id", a.id)), <div className="space-y-3">{a.cover_url ? <img src={a.cover_url} alt="" className="size-28 rounded-md object-cover" /> : <p>No cover yet</p>}<Details rows={[["Type", a.album_type === "ep" ? "EP" : a.album_type === "single" ? "Single" : "Album"], ["Release date", a.release_date], ["Copyright line", a.copyright_line], ["Description", a.description]]} /></div>))}
         {d.lyrics.map((l) => card(`l${l.track_id}`, "Lyrics", l.music_tracks?.title ?? "Song", nameOf(l.music_tracks?.primary_artist_id ?? ""), actions(`lyrics for ${l.music_tracks?.title}`, () => supabase.from("music_lyrics").update({ status: "approved" }).eq("track_id", l.track_id), (r) => supabase.from("music_lyrics").update({ status: "rejected", rejection_reason: r }).eq("track_id", l.track_id)),
           <div className="max-h-60 overflow-y-auto whitespace-pre-line rounded-md bg-elevated/50 p-3">{l.synced_lines ? show("synced_lines", l.synced_lines) : l.plain_text}</div>))}
         {d.revisions.map((r) => { const old = d.current[r.entity_type === "lyrics" ? `lyrics:${r.entity_id}` : r.entity_id] ?? {}; const title = String(d.current[r.entity_id]?.["title"] ?? d.current[r.entity_id]?.["name"] ?? nameOf(r.artist_id));

@@ -73,7 +73,7 @@ export function Missing({ what }: { what: string }) {
 export function CollectionHeader({ art, round, eyebrow, title, detail, children }: { art: string | null; round?: boolean; eyebrow: string; title: string; detail: ReactNode; children: ReactNode }) {
   return (
     <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-      <Art src={art} alt="" {...(round ? { round } : {})} className="size-44 rounded-lg data-[round=true]:rounded-full sm:size-52" />
+      <Art src={art} alt="" {...(round ? { round } : {})} className={`size-44 sm:size-52 ${round ? "rounded-full" : "rounded-lg"}`} />
       <div className="min-w-0"><p className="text-sm text-secondary-foreground">{eyebrow}</p><h1 className="type-display mt-1 break-words">{title}</h1><div className="mt-2 text-sm text-secondary-foreground">{detail}</div><div className="mt-5 flex flex-wrap items-center gap-2">{children}</div></div>
     </header>
   );

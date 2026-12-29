@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/music-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -13,7 +14,7 @@ import { AlbumTile, ArtistTile, PlaylistTile, PlayButtons, Shelf, WithMusic } fr
 import { SongList } from "@/components/music/song-list";
 
 export const Route = createFileRoute("/music/")({
-  head: () => ({ meta: [{ title: "LETT Music — Gospel songs on Lettflix" }, { name: "description", content: "Stream songs from Loveworld Gospel Entertainers, included with Lettflix." }, { property: "og:title", content: "LETT Music — Gospel songs on Lettflix" }, { property: "og:description", content: "Stream songs from Loveworld Gospel Entertainers, included with Lettflix." }] }),
+  head: () => pageHead("LETT Music — Gospel songs on Lettflix", "Stream songs from Loveworld Gospel Entertainers, included with Lettflix."),
   component: () => <WithMusic>{(catalog) => <MusicHomePage catalog={catalog} />}</WithMusic>,
 });
 
@@ -40,7 +41,7 @@ function Banner({ catalog, setting }: { catalog: MusicCatalog; setting: MusicHom
     <section aria-label="Featured" className="relative isolate overflow-hidden rounded-lg bg-surface">
       {image && <img src={image} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-50 blur-3xl" />}
       <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
-        {image && <img src={image} alt="" width={208} height={208} className={`size-40 rounded-md object-cover sm:size-52 ${artist ? "sm:rounded-full" : ""}`} />}
+        {image && <img src={image} alt="" width={208} height={208} className={`size-40 object-cover sm:size-52 ${artist ? "rounded-full" : "rounded-md"}`} />}
         <div className="min-w-0"><h1 className="type-cinema break-words">{title}</h1><p className="mt-3 max-w-xl text-secondary-foreground">{setting.text || (album ? `${album.album_type === "ep" ? "EP" : album.album_type === "single" ? "Single" : "Album"} by ${by}` : artist ? "Featured artist" : playlist?.description)}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2"><PlayButtons songs={songs} source={album ? "album" : artist ? "artist" : "playlist"} /><Button asChild variant="ghost" className="h-11">{album ? <Link to="/music/album/$slug" params={{ slug: album.slug }}>See the {album.album_type === "album" ? "album" : "release"}</Link> : artist ? <Link to="/music/artist/$slug" params={{ slug: artist.slug }}>Meet the artist</Link> : <Link to="/music/playlist/$id" params={{ id: playlist!.id }}>See the playlist</Link>}</Button></div></div>
       </div>

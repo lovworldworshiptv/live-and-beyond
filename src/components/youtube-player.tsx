@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
+import { pauseAllMedia } from "@/lib/media-playback";
 
 type Player = {
   destroy: () => void; getCurrentTime: () => number; getDuration: () => number;
@@ -50,7 +51,10 @@ export function YoutubePlayer({ id, start = 0, resumePct, onPlaying, onProgress,
 
   useEffect(() => {
     let disposed = false; let player: Player | undefined; let timer: ReturnType<typeof setInterval> | undefined;
-    let playingNow = false; let lastSave = 0;
+    let playingNow = false; let lastSave = 0; let announcing = false;
+    // An embed is not a media element, so it listens for other players starting instead of being registered.
+    const yieldToOther = () => { if (!announcing) player?.pauseVideo?.(); };
+    window.addEventListener("lettflix:playback-start", yieldToOther);
     const save = () => { if (player) callbacks.current.onProgress(player.getCurrentTime(), player.getDuration()); };
     loadApi().then((api) => {
       if (disposed || !host.current) return;
@@ -68,7 +72,7 @@ export function YoutubePlayer({ id, start = 0, resumePct, onPlaying, onProgress,
           onStateChange: (event: { data: number }) => {
             playingNow = event.data === 1;
             setActive(playingNow);
-            if (playingNow) callbacks.current.onPlaying();
+            if (playingNow) { announcing = true; pauseAllMedia(); callbacks.current.onPlaying(); announcing = false; }
             if (event.data === 2 || event.data === 0) save();
             if (event.data === 0) callbacks.current.onEnded?.();
           },
@@ -81,7 +85,7 @@ export function YoutubePlayer({ id, start = 0, resumePct, onPlaying, onProgress,
         if (playingNow && Date.now() - lastSave > 5000) { lastSave = Date.now(); save(); }
       }, 500);
     }).catch(() => { if (!disposed) callbacks.current.onError("YouTube could not load. Check your connection and retry."); });
-    return () => { disposed = true; clearInterval(timer); try { save(); } catch { /* player gone */ } playerRef.current = null; player?.destroy(); };
+    return () => { disposed = true; window.removeEventListener("lettflix:playback-start", yieldToOther); clearInterval(timer); try { save(); } catch { /* player gone */ } playerRef.current = null; player?.destroy(); };
   }, [id, start]);
 
   useEffect(() => {
@@ -101,16 +105,16 @@ export function YoutubePlayer({ id, start = 0, resumePct, onPlaying, onProgress,
       {/* Shield: keeps YouTube's hover title bar and logo from ever appearing. */}
       <button type="button" aria-label={active ? "Pause" : "Play"} onClick={toggle} onDoubleClick={toggleFs} className="absolute inset-0 z-10 size-full cursor-pointer bg-transparent" />
       <div className={`absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-background/90 to-transparent px-3 pb-2 pt-8 transition-opacity ${active ? "opacity-0 group-hover/yt:opacity-100 focus-within:opacity-100" : "opacity-100"}`}>
-        <button type="button" onClick={toggle} aria-label={active ? "Pause" : "Play"} className="grid size-9 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
+        <button type="button" onClick={toggle} aria-label={active ? "Pause" : "Play"} className="grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
           {active ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
         </button>
         <span className="shrink-0 text-xs tabular-nums text-foreground/90">{fmt(time)}</span>
         <input type="range" min={0} max={duration || 0} step={1} value={Math.min(time, duration || 0)} onChange={(e) => seek(Number(e.target.value))} aria-label="Seek" className="h-1 min-w-0 flex-1 cursor-pointer accent-[color:var(--primary)]" />
         <span className="shrink-0 text-xs tabular-nums text-foreground/70 max-[359px]:hidden">{fmt(duration)}</span>
-        <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className="grid size-9 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
+        <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className="grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>
-        <button type="button" onClick={toggleFs} aria-label={fullscreen ? "Exit full screen" : "Full screen"} className="grid size-9 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
+        <button type="button" onClick={toggleFs} aria-label={fullscreen ? "Exit full screen" : "Full screen"} className="grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10">
           {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
         </button>
       </div>

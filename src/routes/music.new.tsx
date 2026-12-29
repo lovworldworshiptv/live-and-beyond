@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/music-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { newestSongs, type MusicCatalog } from "@/lib/music-catalog";
 import { FilterChip, StateMessage } from "@/components/page-parts";
@@ -6,7 +7,7 @@ import { SongList } from "@/components/music/song-list";
 
 export const Route = createFileRoute("/music/new")({
   validateSearch: (s: Record<string, unknown>): { genre?: string; language?: string } => ({ ...(typeof s["genre"] === "string" ? { genre: s["genre"] } : {}), ...(typeof s["language"] === "string" ? { language: s["language"] } : {}) }),
-  head: () => ({ meta: [{ title: "New songs — LETT Music" }, { name: "description", content: "The newest gospel releases on LETT Music, by genre and language." }, { property: "og:title", content: "New songs — LETT Music" }] }),
+  head: () => pageHead("New songs — LETT Music", "The newest gospel releases on LETT Music, by genre and language."),
   component: () => <WithMusic>{(catalog) => <NewPage catalog={catalog} />}</WithMusic>,
 });
 

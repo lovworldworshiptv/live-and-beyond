@@ -130,7 +130,7 @@ function SidePanel() {
   const song = p.queue.current?.song;
   if (!song) return null;
   return (
-    <aside aria-label={p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the song"} className="music-panel flex flex-col">
+    <aside aria-label={p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the artist"} className="music-panel flex flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2"><h2 className="font-semibold">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the artist"}</h2><Button variant="ghost" size="icon" className={round} aria-label="Close panel" onClick={() => p.setPanel(null)}><X /></Button></div>
       {p.panel === "queue" ? <QueueView /> : p.panel === "lyrics" ? <LyricsView /> : <AboutArtist slug={song.artistSlug} />}
     </aside>

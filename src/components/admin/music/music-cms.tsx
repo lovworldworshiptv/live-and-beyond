@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { EyeOff } from "lucide-react";
 import { BrandLoader } from "@/components/brand-loader";
@@ -15,6 +16,7 @@ import { LaunchPanel } from "./launch-panel";
 import { InsightsPanel, RoyaltiesPanel } from "./insights-panel";
 
 export function MusicCms() {
+  const [tab, setTab] = useState<string | null>(null);
   const artists = useQuery(artistsQuery);
   const albums = useQuery(albumsQuery);
   const waiting = approvalsCount(useQuery(approvalsQuery).data);
@@ -26,7 +28,7 @@ export function MusicCms() {
     <div className="space-y-5">
       <div><h2 className="text-lg font-semibold">LETT Music</h2><p className="text-sm text-muted-foreground">Artists, releases, songs and Lettflix playlists.</p></div>
       {!live && <p className="flex items-start gap-2 rounded-lg border border-border bg-elevated/40 px-4 py-3 text-sm"><EyeOff className="mt-0.5 size-4 shrink-0" />LETT Music is hidden. Publishing here prepares music for launch, but only admins can see or play it.</p>}
-      <Tabs defaultValue={waiting ? "approvals" : "artists"}>
+      <Tabs value={tab ?? (waiting ? "approvals" : "artists")} onValueChange={setTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start">
           {["Approvals", "Artists", "Albums", "Songs", "Playlists", "Home", "Insights", "Royalties", "Launch"].map((name) => <TabsTrigger key={name} value={name.toLowerCase()} className="min-h-11 px-3">{name}{name === "Approvals" && waiting > 0 && ` (${waiting})`}</TabsTrigger>)}
         </TabsList>

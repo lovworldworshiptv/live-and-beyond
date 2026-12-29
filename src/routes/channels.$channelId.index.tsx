@@ -511,7 +511,7 @@ function ChannelPage() {
         </div>
         {!isRadio && (
           <div className="theatre-bar mt-2 hidden sm:flex justify-end">
-            <Button variant="ghost" size="sm" onClick={toggleTheatre} aria-pressed={theatre} title="Theatre mode (T)" className="h-9 gap-2 text-muted-foreground hover:text-foreground">
+            <Button variant="ghost" size="sm" onClick={toggleTheatre} aria-pressed={theatre} title="Theatre mode (T)" className="h-11 gap-2 text-muted-foreground hover:text-foreground">
               {theatre ? <Minimize2 className="size-4" /> : <RectangleHorizontal className="size-4" />}
               {theatre ? "Default view" : "Theatre mode"}
             </Button>

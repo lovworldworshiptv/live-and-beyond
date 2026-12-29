@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MediaPicker } from "@/components/media-picker";
 import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, ToggleRight, Music } from "lucide-react";
 import { FeaturesCms } from "@/components/admin/features-cms";
+import { WaitingCount } from "@/components/admin/music/approvals-panel";
 import { MusicCms } from "@/components/admin/music/music-cms";
 import { PpvCms } from "@/components/admin/ppv-cms";
 import { NotificationsCms } from "@/components/admin/notifications-cms";
@@ -28,6 +29,8 @@ import { Button } from "@/components/ui/button";
 import { BrandLoader } from "@/components/brand-loader";
 
 export const Route = createFileRoute("/admin")({
+  // Alerts open the screen they are about.
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
   head: () => ({
     meta: [
       { property: "og:title", content: "CMS Admin \u2014 Lettflix" },
@@ -42,7 +45,10 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
+const ADMIN_TABS = new Set(["overview", "homepage", "channels", "titles", "music", "schedule", "events", "collections", "sponsors", "leads", "users", "applications", "audience", "notifications", "features", "ppv", "security"]);
+
 function AdminPage() {
+  const { tab } = Route.useSearch();
   const { user, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
 
@@ -95,13 +101,13 @@ function AdminPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={tab && ADMIN_TABS.has(tab) ? tab : "overview"} onValueChange={(next) => void navigate({ to: "/admin", search: { tab: next }, replace: true })} className="w-full">
           <TabsList className="mb-6 flex flex-wrap h-auto">
             <TabsTrigger value="overview"><LayoutDashboard className="size-4" /> Overview</TabsTrigger>
             <TabsTrigger value="homepage"><Home className="size-4" /> Homepage</TabsTrigger>
             <TabsTrigger value="channels"><Radio className="size-4" /> Channels</TabsTrigger>
             <TabsTrigger value="titles"><Video className="size-4" /> Titles</TabsTrigger>
-            <TabsTrigger value="music"><Music className="size-4" /> Music</TabsTrigger>
+            <TabsTrigger value="music"><Music className="size-4" /> Music<WaitingCount /></TabsTrigger>
             <TabsTrigger value="schedule"><CalendarClock className="size-4" /> Schedule</TabsTrigger>
             <TabsTrigger value="events"><Sparkles className="size-4" /> Events</TabsTrigger>
             <TabsTrigger value="collections"><Layers className="size-4" /> Collections</TabsTrigger>

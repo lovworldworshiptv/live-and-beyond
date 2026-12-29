@@ -185,17 +185,13 @@ export function StreamPlayer({
         </>
       )}
       {playing && kind === "audio" && source.type === "media" && (
-        <audio ref={(el) => { mediaRef.current = el; }} autoPlay controls onVolumeChange={() => setMuted(mediaRef.current?.muted ?? false)} onPlaying={didPlay} onLoadedMetadata={resumeMedia} onTimeUpdate={() => { if (mediaRef.current) meter.current.tick(mediaRef.current.currentTime); saveProgress(); }} onPause={() => { meter.current.pause(); saveProgress(); }} onEnded={finish} onError={() => failPlayback("Audio unavailable. Tap play to retry.")} className="absolute bottom-3 inset-x-3 z-10 w-[calc(100%-1.5rem)]" />
+        <audio ref={(el) => { mediaRef.current = el; }} autoPlay controls onVolumeChange={() => setMuted(mediaRef.current?.muted ?? false)} onPlaying={() => { if (mediaRef.current) pauseOtherMedia(mediaRef.current); didPlay(); }} onLoadedMetadata={resumeMedia} onTimeUpdate={() => { if (mediaRef.current) meter.current.tick(mediaRef.current.currentTime); saveProgress(); }} onPause={() => { meter.current.pause(); saveProgress(); }} onEnded={finish} onError={() => failPlayback("Audio unavailable. Tap play to retry.")} className="absolute bottom-3 inset-x-3 z-10 w-[calc(100%-1.5rem)]" />
       )}
 
       {!playing && (
         <Button variant="ghost" onClick={start} className="absolute inset-0 size-full grid place-items-center group hover:bg-transparent" aria-label={ariaPlayLabel}>
           <div
-            className="size-[46px] lg:size-[92px] rounded-full bg-foreground/95 grid place-items-center transition group-hover:scale-110"
-            style={{
-              boxShadow:
-                "0 0 0 4px oklch(0.55 0.22 25 / 0.35), 0 0 30px oklch(0.55 0.22 25 / 0.55), 0 0 70px oklch(0.55 0.22 25 / 0.25)",
-            }}
+            className="size-[46px] lg:size-[92px] rounded-full bg-foreground/95 grid place-items-center transition group-hover:scale-105"
           >
             {kind === "audio" ? (
               <Mic className="size-4 lg:size-8 text-background" />
@@ -220,7 +216,7 @@ export function StreamPlayer({
 
       {!playing && !error && posterOverlayLabel && (
         <div className="absolute bottom-0 inset-x-0 p-4 lg:p-6 pointer-events-none">
-          <div className="text-xs text-foreground/70 uppercase tracking-wider">Preview</div>
+          <div className="text-xs text-foreground/70">Preview</div>
           <div className="font-semibold text-foreground truncate">{posterOverlayLabel}</div>
         </div>
       )}

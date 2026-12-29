@@ -73,7 +73,7 @@ function ProfilePage() {
             <h1 className="type-display break-words">{greeting}{name !== "there" ? `, ${name}` : ""}</h1>
             <p className="text-sm text-muted-foreground truncate mt-1.5">{user?.email || "Your saved activity on this device"}{memberSince ? ` · Member since ${memberSince}` : ""}</p>
             <div className="mt-4 flex flex-wrap justify-center md:justify-start gap-2">
-              {sections.map(s => <button key={s.key} type="button" onClick={() => { setActive(s.key); document.getElementById("profile-activity-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="inline-flex items-center gap-1.5 rounded-md bg-elevated px-3 h-11 text-sm text-secondary-foreground transition-colors duration-200 hover:text-foreground"><s.icon className="size-3.5" /><span className="font-semibold text-foreground">{s.count}</span>{s.label}</button>)}
+              {sections.map(s => <button key={s.key} type="button" aria-label={`${s.label}, ${s.count}`} onClick={() => { setActive(s.key); document.getElementById("profile-activity-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="inline-flex items-center gap-1.5 rounded-md bg-elevated px-3 h-11 text-sm text-secondary-foreground transition-colors duration-200 hover:text-foreground"><s.icon className="size-3.5" /><span className="font-semibold text-foreground">{s.count}</span>{s.label}</button>)}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row md:flex-col gap-2 justify-center">

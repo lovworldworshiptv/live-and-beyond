@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { songsByIds, totalTime, type MusicCatalog } from "@/lib/music-catalog";
-import { StateMessage } from "@/components/page-parts";
+import { LoadFailed, StateMessage } from "@/components/page-parts";
 import { BrandLoader } from "@/components/brand-loader";
 import { Button } from "@/components/ui/button";
 import { PlayButtons, WithMusic } from "@/components/music/music-shell";
@@ -12,8 +12,9 @@ export const Route = createFileRoute("/music/liked")({
   component: () => <WithMusic>{(catalog) => <Liked catalog={catalog} />}</WithMusic>,
 });
 function Liked({ catalog }: { catalog: MusicCatalog }) {
-  const { saved, loading, signedIn } = useMusicLibrary();
+  const { saved, loading, failed, signedIn } = useMusicLibrary();
   if (loading) return <BrandLoader variant="section" label="Loading your songs" />;
+  if (failed) return <LoadFailed what="Your liked songs" />;
   const songs = songsByIds(catalog, saved.tracks);
   return (
     <>

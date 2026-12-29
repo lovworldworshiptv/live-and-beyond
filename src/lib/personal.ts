@@ -1,6 +1,7 @@
 // Client-side personalization store — localStorage-backed hooks for progress,
 // my list, reminders and following. Simple, synchronous, SSR-safe.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { useViewerProfiles } from "./viewer-profiles";
 
 const KEYS = {
@@ -108,8 +109,10 @@ function useStore<T>(key: string, fallback: T, scoped = true) {
   const storageKey = personalStorageKey(key, scoped ? active?.id ?? null : null);
   const [snapshot, setSnapshot] = useState(() => ({ key: storageKey, value: read(storageKey, fallback) }));
   const current = useRef(snapshot.value);
-  const value = snapshot.key === storageKey ? snapshot.value : read(storageKey, fallback);
-  if (snapshot.key !== storageKey) current.current = value;
+  // The server cannot see this device, so the first paint must match its empty version.
+  const hydrated = useHydrated();
+  const value = !hydrated ? fallback : snapshot.key === storageKey ? snapshot.value : read(storageKey, fallback);
+  if (snapshot.key !== storageKey) current.current = read(storageKey, fallback);
 
   useEffect(() => {
     const handler = () => {

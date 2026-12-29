@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useState } from "react";
+import { pageHead } from "@/lib/music-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { searchMusic, type MusicCatalog } from "@/lib/music-catalog";
 import { FilterChip, SearchField, StateMessage } from "@/components/page-parts";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/music/search")({
   validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
-  head: () => ({ meta: [{ title: "Discover — LETT Music" }, { name: "description", content: "Find gospel songs, artists, albums and playlists on LETT Music." }, { property: "og:title", content: "Discover — LETT Music" }] }),
+  head: () => pageHead("Discover — LETT Music", "Find gospel songs, artists, albums and playlists on LETT Music."),
   component: () => <WithMusic>{(catalog) => <SearchPage catalog={catalog} />}</WithMusic>,
 });
 const KEY = "lettflix.music-searches";

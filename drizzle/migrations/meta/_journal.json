@@ -267,6 +267,13 @@
       "when": 1798561976023,
       "tag": "0037_lett_music_artists_and_plays",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798564305092,
+      "tag": "0038_lett_music_team_viewer",
+      "breakpoints": true
     }
   ]
 }
