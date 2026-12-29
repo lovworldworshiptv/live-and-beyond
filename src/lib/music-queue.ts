@@ -61,13 +61,25 @@ export function keepAvailable(s: QueueState, songs: Map<string, MusicSong>): Que
   return { ...s, history: fresh(s.history), current: s.current ? fresh([s.current])[0] ?? null : null, next: fresh(s.next) };
 }
 
+export const MAX_FAILURES = 3;
+/** Leaves out a song that can't be played here and moves on. A third failure in a row, or nothing left, stops the music. */
+export function skipFailed(s: QueueState, failures: number): { queue: QueueState; failures: number; stop: boolean } {
+  const failed = s.current?.song.id;
+  const playable = (items: QueueItem[]) => items.filter((i) => i.song.id !== failed);
+  const next = playable(s.next), history = playable(s.history);
+  const again = !next.length && s.repeat === "all" ? history : null;
+  const [first, ...rest] = again ?? next;
+  if (failures + 1 >= MAX_FAILURES || !first) return { queue: s, failures: failures + 1, stop: true };
+  return { queue: { ...s, current: first, next: rest, history: again ? [] : history }, failures: failures + 1, stop: false };
+}
+
 /** Same artist first, then the closest genre and language. Recent songs only when nothing else is left. */
-export function pickAutoplay(last: MusicSong, songs: MusicSong[], recent: string[], fullAccess: boolean): MusicSong | null {
-  const open = songs.filter((s) => s.id !== last.id && (fullAccess || s.free));
+export function pickAutoplay(last: MusicSong, songs: MusicSong[], recent: string[], fullAccess: boolean, unplayable: (s: MusicSong) => boolean = () => false): MusicSong | null {
+  const open = songs.filter((s) => s.id !== last.id && (fullAccess || s.free) && !unplayable(s));
   const fresh = open.filter((s) => !recent.includes(s.id));
   const score = (s: MusicSong) => (s.artistId === last.artistId ? 100 : 0) + (s.people.some((p) => p.id === last.artistId) ? 40 : 0) + (s.genre && s.genre === last.genre ? 20 : 0) + (s.language && s.language === last.language ? 10 : 0);
   if (fresh.length) return [...fresh].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0]!;
   // Oldest listen first, so a small catalogue rotates.
-  return [...open].sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id))[0] ?? (fullAccess || last.free ? last : null);
+  return [...open].sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id))[0] ?? ((fullAccess || last.free) && !unplayable(last) ? last : null);
 }
 export function enqueueAutoplay(s: QueueState, song: MusicSong): QueueState { return { ...s, next: [...s.next, item(song, "autoplay", 1e6)] }; }

@@ -48,19 +48,19 @@ const FEATURES = [
 const FAQS = [
   {
     q: "What is Lettflix?",
-    a: "Lettflix is a digital television ecosystem that unifies live TV, radio, podcasts and on-demand entertainment into one premium subscription.",
+    a: "Lettflix is a digital television ecosystem that unifies live TV, radio, podcasts and on-demand entertainment in one place.",
   },
   {
     q: "How much does Lettflix cost?",
-    a: "One subscription covers every channel and every title. Browse our plans on the pricing page and pick the tier that fits your household.",
+    a: "Creating an account and watching free channels, radio and on-demand titles costs nothing. Paid plans are not open yet. Some live events are sold separately, with the price shown before you pay.",
   },
   {
     q: "Where can I watch?",
-    a: "Watch in your browser on desktop, tablet and mobile. Content availability depends on the channel and your plan.",
+    a: "Watch in your browser on desktop, tablet and mobile. Content availability depends on the channel.",
   },
   {
-    q: "Can I cancel anytime?",
-    a: "Review the pricing page and terms for your plan’s billing and cancellation details.",
+    q: "Is there a subscription to cancel?",
+    a: "No. Lettflix does not charge a subscription today. The price and cancellation terms will be on the pricing page before paid plans open.",
   },
   {
     q: "Is there content for kids?",

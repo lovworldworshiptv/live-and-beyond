@@ -17,12 +17,13 @@ const LINKS = [["website", "Website"], ["instagram", "Instagram"], ["youtube", "
 export function useArtistMembership() {
   const { user } = useAuth();
   return useQuery({ queryKey: ["music", "membership", user?.id ?? null], meta: { persist: false }, enabled: !!user, queryFn: async () => {
-    const [member, application] = await Promise.all([
+    const [member, application, invites] = await Promise.all([
       supabase.from("music_artist_members").select("role, artist_id, music_artists(*)").eq("user_id", user!.id).maybeSingle(),
       supabase.from("music_artist_applications").select("status, rejection_reason, artist_name").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.rpc("music_my_invites"),
     ]);
-    if (member.error || application.error) throw new Error("membership");
-    return { member: member.data, application: application.data };
+    if (member.error || application.error || invites.error) throw new Error("membership");
+    return { member: member.data, application: application.data, invites: invites.data };
   } });
 }
 
@@ -41,9 +42,10 @@ export function ArtistApplication() {
   if (loading || (user && membership.isPending)) return <BrandLoader variant="section" label="Loading" />;
   if (!user) return <>{heading}<div className="mt-6"><Button asChild className="h-11"><Link to="/auth" search={{ redirect: "/music/join" }}>Sign in or create an account</Link></Button></div></>;
   if (membership.isError) return <LoadFailed what="Your application" />;
-  const { member, application } = membership.data!;
+  const { member, application, invites } = membership.data!;
   if (member) return <StateMessage title={`You manage ${member.music_artists?.name ?? "an artist page"}`} action={<Button asChild className="h-11"><Link to="/music/artist-admin">Open artist dashboard</Link></Button>} />;
-  if (application?.status === "submitted") return <StateMessage role="status" title="Your application is being reviewed" description={`We'll notify you when a decision is made about ${application.artist_name}.`} />;
+  const invited = <Invitations invites={invites} />;
+  if (application?.status === "submitted") return <>{invited}<StateMessage role="status" title="Your application is being reviewed" description={`We'll notify you when a decision is made about ${application.artist_name}.`} /></>;
   async function submit() {
     if (!file) { toast.error("Add your proof of identity."); return; }
     const type = file.type;
@@ -59,7 +61,7 @@ export function ArtistApplication() {
     setBusy(false);
   }
   return (
-    <>{heading}
+    <>{invited}{heading}
       {application?.status === "rejected" && <p role="status" className="mt-5 max-w-2xl rounded-md bg-surface p-4 text-sm">Your last application was not approved. Reason: {application.rejection_reason}</p>}
       <form className="mt-7 grid max-w-2xl gap-5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <label className="text-sm font-medium">Artist name<input required maxLength={120} className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -70,4 +72,19 @@ export function ArtistApplication() {
       </form>
     </>
   );
+}
+
+function Invitations({ invites }: { invites: { id: string; artist_name: string; role: string }[] }) {
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  if (!invites.length) return null;
+  const can: Record<string, string> = { admin: "manage everything, including the team", editor: "edit the profile and music", viewer: "see the numbers" };
+  async function answer(id: string, accept: boolean) {
+    setBusy(true);
+    const { error } = await supabase.rpc("music_answer_invite", { _id: id, _accept: accept });
+    if (error) toast.error(error.message); else toast.success(accept ? "You joined the team" : "Invitation declined");
+    await client.invalidateQueries({ queryKey: ["music", "membership"] });
+    setBusy(false);
+  }
+  return <section aria-label="Team invitations" className="mb-10 max-w-2xl space-y-3">{invites.map((i) => <div key={i.id} className="rounded-lg bg-surface p-5"><h2 className="type-section">Join the team for {i.artist_name}?</h2><p className="mt-1 text-sm text-secondary-foreground">You'll be able to {can[i.role]}.</p><div className="mt-4 flex flex-wrap gap-2"><Button className="h-11" disabled={busy} onClick={() => void answer(i.id, true)}>Accept</Button><Button variant="secondary" className="h-11" disabled={busy} onClick={() => void answer(i.id, false)}>Decline</Button></div></div>)}</section>;
 }

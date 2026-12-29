@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-import { addToQueue, advance, EMPTY_QUEUE, goBack, keepAvailable, moveInQueue, pickAutoplay, playNext, startQueue, toggleShuffle, type QueueState } from "./music-queue";
+import { addToQueue, advance, EMPTY_QUEUE, goBack, keepAvailable, moveInQueue, pickAutoplay, playNext, skipFailed, startQueue, toggleShuffle, type QueueState } from "./music-queue";
 import { buildCatalog, lyricLine, lyricsPattern, searchMusic, type MusicSong, type RawMusic } from "./music-catalog";
+import { blockedIn } from "./music-access";
 import { lineAt, parseLrc } from "./music-lyrics";
 
 const song = (id: string, over: Partial<MusicSong> = {}) => ({ id, title: id, artistId: "x", people: [], genre: null, language: null, free: true, kidsSafe: false, ...over }) as MusicSong;
@@ -51,6 +52,30 @@ describe("autoplay", () => {
   it("never lands on a locked song without a plan", () => {
     expect(pickAutoplay({ ...last, free: false }, [song("locked", { free: false })], [], false)).toBeNull();
     expect(pickAutoplay(last, [song("locked", { free: false }), song("open", { artistId: "y" })], [], false)?.id).toBe("open");
+  });
+});
+
+describe("songs that can't be played here", () => {
+  it("skips to the next song and leaves the failed one out", () => {
+    const r = skipFailed(startQueue(EMPTY_QUEUE, abc, 0, "album"), 0);
+    expect([r.stop, r.failures, ids(r.queue), r.queue.history.length]).toEqual([false, 1, ["b", "c"], 0]);
+  });
+  it("stops at the third failure in a row", () => {
+    let r = { queue: startQueue(EMPTY_QUEUE, ["a", "b", "c", "d", "e"].map((id) => song(id)), 0, "album"), failures: 0, stop: false };
+    let tries = 0;
+    while (!r.stop) { r = skipFailed(r.queue, r.failures); tries++; }
+    expect([tries, r.queue.current?.song.id]).toEqual([3, "c"]);
+  });
+  it("stops when nothing else is left, even on repeat all", () => {
+    expect(skipFailed(startQueue(EMPTY_QUEUE, [song("a")], 0, "album"), 0).stop).toBe(true);
+    expect(skipFailed({ ...startQueue(EMPTY_QUEUE, [song("a")], 0, "album"), repeat: "all" }, 0).stop).toBe(true);
+    expect(ids(skipFailed({ ...startQueue(EMPTY_QUEUE, abc, 2, "album"), repeat: "all" }, 0).queue)).toEqual(["a", "b"]);
+  });
+  it("never autoplays a blocked song, not even as the last resort", () => {
+    const blocked = (s: MusicSong) => blockedIn(s.blocked, "NG");
+    const here = song("here", { blocked: ["GB"], artistId: "z" }), gone = song("gone", { blocked: ["NG"] }), last = song("last", { blocked: ["NG"] });
+    expect(pickAutoplay(last, [gone, here], [], true, blocked)?.id).toBe("here");
+    expect(pickAutoplay(last, [gone], [], true, blocked)).toBeNull();
   });
 });
 

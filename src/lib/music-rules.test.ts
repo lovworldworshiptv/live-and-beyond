@@ -25,7 +25,7 @@ beforeAll(async () => {
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO anon, authenticated;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
-    CREATE TABLE auth.users (id uuid PRIMARY KEY, email text);
+    CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz DEFAULT now());
     CREATE TABLE notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, kind text, title text, body text, link text, image_url text);
     CREATE TYPE app_role AS ENUM ('viewer','creator','admin');
     CREATE TABLE user_roles (user_id uuid, role app_role);
@@ -118,7 +118,7 @@ describe("audio", () => {
 });
 
 describe("approval", () => {
-  it.each(["status = 'approved'", "status = 'rejected', rejection_reason = 'x'", "access = 'free'", "is_featured = true", "rights_confirmed_at = now()", "audio_ready = true", `primary_artist_id = '${A2}'`])("refuses an artist setting %s", async (change) => {
+  it.each(["status = 'approved'", "status = 'rejected', rejection_reason = 'x'", "access = 'free'", "is_featured = true", "rights_confirmed_at = now()", "access_confirmed_at = now()", "audio_ready = true", `primary_artist_id = '${A2}'`])("refuses an artist setting %s", async (change) => {
     await expect(as(ARTIST, `UPDATE music_tracks SET ${change} WHERE id = '${DRAFT}'`)).rejects.toThrow();
   });
   it("refuses an artist adding an already approved or free song", async () => {
@@ -135,7 +135,7 @@ describe("approval", () => {
       expect(await as(user, `UPDATE music_tracks SET title = 'Hacked' WHERE id = '${DRAFT}' RETURNING id`)).toEqual([]);
       await expect(as(user, `INSERT INTO music_tracks (primary_artist_id, title, slug) VALUES ('${A1}', 'x', 'x3')`)).rejects.toThrow("row-level security");
       await expect(as(user, `INSERT INTO music_revisions (artist_id, entity_type, entity_id, submitted_by) VALUES ('${A1}', 'track', '${SONG}', '${user}')`)).rejects.toThrow("row-level security");
-      await expect(as(user, `INSERT INTO music_artist_members (artist_id, user_id, role) VALUES ('${A1}', '${OTHER}', 'admin')`)).rejects.toThrow("row-level security");
+      await expect(as(user, `INSERT INTO music_artist_members (artist_id, user_id, role) VALUES ('${A1}', '${OTHER}', 'admin')`)).rejects.toThrow("permission denied");
     }
     await expect(as(RIVAL, `INSERT INTO music_tracks (primary_artist_id, album_id, title, slug) VALUES ('${A2}', '${ALBUM}', 'x', 'x4')`)).rejects.toThrow("another artist");
   });
@@ -202,10 +202,56 @@ describe("review decisions", () => {
   it("lets only the artist's own admins change the team, and never leaves it without one", async () => {
     await expect(as(ARTIST, `SELECT music_set_team_member('${A1}', 'listener@x.co', 'viewer')`)).rejects.toThrow("artist admin");
     await expect(as(RIVAL, `SELECT music_set_team_member('${A2}', 'rival@x.co', 'viewer')`)).rejects.toThrow("at least one admin");
-    await expect(as(RIVAL, `SELECT music_set_team_member('${A2}', 'artist@x.co', 'viewer')`)).rejects.toThrow("another artist");
-    await as(RIVAL, `SELECT music_set_team_member('${A2}', 'listener@x.co', 'viewer')`);
+  });
+});
+
+describe("team invitations", () => {
+  const invite = (email: string, role = "viewer", by = RIVAL) => as(by, `SELECT music_invite_team('${A2}', '${email}', '${role}')`);
+  const mine = (user: string) => as<{ id: string; artist_name: string; role: string }>(user, "SELECT * FROM music_my_invites()");
+  const team = async () => (await as<{ email: string }>(RIVAL, `SELECT email FROM music_team('${A2}')`)).map((m) => m.email);
+
+  it("adds nobody until they accept, then gives exactly the invited role", async () => {
+    await expect(invite("listener@x.co", "viewer", ARTIST)).rejects.toThrow("artist admin");
+    await invite("Listener@x.co");
+    expect(await team()).toEqual(["rival@x.co"]);
+    const [open] = await mine(LISTENER);
+    expect(open).toMatchObject({ artist_name: "Two", role: "viewer" });
+    await expect(as(ARTIST, `SELECT music_answer_invite('${open!.id}', true)`)).rejects.toThrow("no longer open");
+    await as(LISTENER, `SELECT music_answer_invite('${open!.id}', true)`);
+    expect(await team()).toEqual(["rival@x.co", "listener@x.co"]);
     await expect(as(LISTENER, `INSERT INTO music_tracks (primary_artist_id, title, slug) VALUES ('${A2}', 'x', 'x9')`)).rejects.toThrow("row-level security");
     await as(RIVAL, `SELECT music_set_team_member('${A2}', 'listener@x.co', 'remove')`);
+    expect(await team()).toEqual(["rival@x.co"]);
+  });
+  it("answers the same for no account, an account, another artist's member and someone who declined", async () => {
+    const emails = ["nobody@x.co", "listener@x.co", "artist@x.co"];
+    for (const email of emails) expect(await invite(email)).toEqual([{ music_invite_team: "" }]);
+    const [open] = await mine(LISTENER);
+    await as(LISTENER, `SELECT music_answer_invite('${open!.id}', false)`);
+    expect(await mine(LISTENER)).toEqual([]);
+    const waiting = await as<{ email: string }>(RIVAL, `SELECT * FROM music_pending_invites('${A2}') ORDER BY email`);
+    expect(waiting.map((w) => w.email)).toEqual([...emails].sort());
+    expect(new Set(waiting.map((w) => Object.keys(w).join()))).toEqual(new Set(["id,email,role,expires_at"]));
+    for (const email of emails) await expect(as(RIVAL, `SELECT music_set_team_member('${A2}', '${email}', 'editor')`)).rejects.toThrow("not on this team");
+    const [second] = await mine(ARTIST);
+    await expect(as(ARTIST, `SELECT music_answer_invite('${second!.id}', true)`)).rejects.toThrow("already manage");
+  });
+  it("ignores unconfirmed emails, expired invitations and cancelled ones", async () => {
+    await db.exec(`DELETE FROM music_team_invites; UPDATE auth.users SET email_confirmed_at = NULL WHERE id = '${LISTENER}'`);
+    await invite("listener@x.co");
+    expect(await mine(LISTENER)).toEqual([]);
+    await db.exec(`UPDATE auth.users SET email_confirmed_at = now() WHERE id = '${LISTENER}'`);
+    const [open] = await mine(LISTENER);
+    await db.exec("UPDATE music_team_invites SET created_at = now() - interval '15 days'");
+    await expect(as(LISTENER, `SELECT music_answer_invite('${open!.id}', true)`)).rejects.toThrow("no longer open");
+    await db.exec("UPDATE music_team_invites SET created_at = now()");
+    await expect(as(ARTIST, `SELECT music_cancel_invite('${open!.id}')`)).rejects.toThrow();
+    await as(RIVAL, `SELECT music_cancel_invite('${open!.id}')`);
+    expect(await mine(LISTENER)).toEqual([]);
+  });
+  it("lets nobody skip the invitation, Lettflix admins included", async () => {
+    await expect(as(ADMIN, `INSERT INTO music_artist_members (artist_id, user_id, role) VALUES ('${A2}', '${LISTENER}', 'viewer')`)).rejects.toThrow("permission denied");
+    await expect(as(LISTENER, "SELECT * FROM music_team_invites")).rejects.toThrow("permission denied");
   });
 });
 
@@ -215,9 +261,20 @@ describe("a team viewer", () => {
     await db.exec(`INSERT INTO music_artist_members (artist_id, user_id, role) VALUES ('${A1}', '${LISTENER}', 'viewer')`);
     expect(await as(LISTENER, `SELECT music_numbers('${A1}', 7) AS n`)).toHaveLength(1);
     expect(await songs(LISTENER)).toEqual([]);
-    for (const table of ["music_albums", "music_lyrics", "music_revisions"]) expect(await as(LISTENER, `SELECT * FROM ${table}`)).toEqual([]);
+    await db.exec(`INSERT INTO music_lyrics (track_id, plain_text, status) VALUES ('${DRAFT}', 'unfinished', 'draft') ON CONFLICT DO NOTHING; INSERT INTO music_feature_requests (artist_id, track_id) VALUES ('${A1}', '${SONG}'); INSERT INTO music_track_artists (track_id, artist_id, role) VALUES ('${DRAFT}', '${A1}', 'writer')`);
+    for (const table of ["music_albums", "music_tracks", "music_lyrics", "music_revisions", "music_feature_requests", "music_track_artists"]) expect(await as(LISTENER, `SELECT * FROM ${table}`)).toEqual([]);
     expect(await as(LISTENER, "SELECT user_id FROM music_artist_members")).toEqual([{ user_id: LISTENER }]);
     expect((await db.query(`SELECT is_own, can_upload FROM music_playback_facts('${SONG}', '${LISTENER}')`)).rows).toEqual([{ is_own: false, can_upload: false }]);
+    expect((await db.query(`SELECT is_public, is_own, can_upload FROM music_playback_facts('${DRAFT}', '${LISTENER}')`)).rows).toEqual([{ is_public: false, is_own: false, can_upload: false }]);
+    await expect(as(LISTENER, `INSERT INTO music_revisions (artist_id, entity_type, entity_id, submitted_by) VALUES ('${A1}', 'track', '${SONG}', '${LISTENER}')`)).rejects.toThrow("row-level security");
+  });
+  it("still sees no draft after launch, and gets no alert about one", async () => {
+    await setMusic('{"music": true}');
+    expect(await songs(LISTENER)).toEqual([SONG]);
+    expect(await as(LISTENER, "SELECT plain_text FROM music_lyrics")).toEqual([{ plain_text: "words" }]);
+    const alerts = async (user: string) => (await db.query(`SELECT 1 FROM notifications WHERE user_id = '${user}' AND title = 'Sent back: Secret'`)).rows.length;
+    await db.exec(`SELECT music_tell_artist('${A1}', 'Sent back: Secret', 'Reason')`);
+    expect([await alerts(ARTIST), await alerts(LISTENER)]).toEqual([1, 0]);
     await db.exec(`DELETE FROM music_artist_members WHERE user_id = '${LISTENER}'`);
   });
 });
@@ -233,8 +290,8 @@ describe("music settings", () => {
 });
 
 describe("counting plays", () => {
-  const begin = async () => (await db.query<{ id: string }>(`SELECT music_begin_play('${LISTENER}', '${SONG}', 'album', 'ng') AS id`)).rows[0]!.id;
-  const finish = async (session: string) => (await db.query<{ ok: boolean }>(`SELECT music_finish_play('${LISTENER}', '${session}') AS ok`)).rows[0]!.ok;
+  const begin = async (user = LISTENER, paid = false) => (await db.query<{ id: string }>(`SELECT music_begin_play('${user}', '${SONG}', 'album', 'ng', ${paid}) AS id`)).rows[0]!.id;
+  const finish = async (session: string, user = LISTENER) => (await db.query<{ ok: boolean }>(`SELECT music_finish_play('${user}', '${session}') AS ok`)).rows[0]!.ok;
   const wait = (session: string) => db.exec(`UPDATE music_play_sessions SET started_at = now() - interval '31 seconds' WHERE id = '${session}'`);
   it("counts once, only after 30 seconds, and never from a browser", async () => {
     const session = await begin();
@@ -244,17 +301,32 @@ describe("counting plays", () => {
     expect(await finish(session)).toBe(false);
     await expect(as(LISTENER, `SELECT music_finish_play('${LISTENER}', '${session}')`)).rejects.toThrow("permission denied");
   });
-  it("cannot count two songs at once and limits repeats in a day", async () => {
+  it("cannot count two songs at once and counts a song at most 5 times a day", async () => {
     const first = await begin(); await wait(first); const second = await begin();
     expect(await finish(first)).toBe(false);
     await wait(second); await finish(second);
     for (let i = 0; i < 25; i++) { const s = await begin(); await wait(s); await finish(s); }
-    expect((await db.query("SELECT count(*)::int AS n FROM music_plays")).rows).toEqual([{ n: 20 }]);
+    expect((await db.query("SELECT count(*)::int AS n FROM music_plays")).rows).toEqual([{ n: 5 }]);
   });
   it("shows an artist their totals, hides small countries, and refuses rivals", async () => {
     const [own] = await as<{ n: { plays: number; listeners: number; countries: unknown[] } }>(ARTIST, `SELECT music_numbers('${A1}', 7) AS n`);
-    expect(own!.n).toMatchObject({ plays: 20, listeners: 1, countries: [] });
+    expect(own!.n).toMatchObject({ plays: 5, listeners: 1, countries: [] });
     await expect(as(RIVAL, `SELECT music_numbers('${A1}', 7)`)).rejects.toThrow("Not allowed");
     await expect(as(ARTIST, "SELECT music_numbers(NULL, 7)")).rejects.toThrow("Not allowed");
+  });
+  it("marks a play as paid from the plan at its start, and never for admins or artist teams", async () => {
+    await db.exec("DELETE FROM music_plays");
+    const paid = async (user: string, plan: boolean) => {
+      const session = await begin(user, plan); await wait(session);
+      const [open] = (await db.query<{ paid_plan: boolean }>(`SELECT paid_plan FROM music_play_sessions WHERE id = '${session}'`)).rows;
+      expect(await finish(session, user)).toBe(true);
+      const [play] = (await db.query<{ paid_plan: boolean }>(`SELECT paid_plan FROM music_plays WHERE user_id = '${user}' ORDER BY created_at DESC LIMIT 1`)).rows;
+      expect(play!.paid_plan).toBe(open!.paid_plan);
+      return play!.paid_plan;
+    };
+    expect(await paid(LISTENER, true)).toBe(true);
+    expect(await paid(LISTENER, false)).toBe(false);
+    for (const user of [ADMIN, ARTIST, RIVAL]) expect(await paid(user, true)).toBe(false);
+    await expect(as(LISTENER, `SELECT music_begin_play('${LISTENER}', '${SONG}', 'album', 'ng', true)`)).rejects.toThrow("permission denied");
   });
 });

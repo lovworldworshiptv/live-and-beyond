@@ -39,7 +39,7 @@ export const getMusicAccess = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     const { musicAccessFor } = await import("./music.server");
-    return musicAccessFor(context.userId);
+    return musicAccessFor(context.userId, country());
   });
 
 export const recordMusicPlay = createServerFn({ method: "POST" })

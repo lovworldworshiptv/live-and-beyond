@@ -9,6 +9,7 @@ import { pauseOtherMedia, registerMediaElement } from "@/lib/media-playback";
 import { claimMediaSession, ownsMediaSession, releaseMediaSession } from "@/lib/media-session-owner";
 import { getMusicAccess, getMusicPlayback, recordMusicPlay } from "@/lib/music.functions";
 import { songArtists, useMusicCatalog, type MusicSong } from "@/lib/music-catalog";
+import { blockedIn } from "@/lib/music-access";
 import * as Q from "@/lib/music-queue";
 
 export type PlayerStatus = "paused" | "loading" | "playing" | "blocked" | "error";
@@ -44,6 +45,8 @@ export function useMusicTime() {
 }
 
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+/** The server said no: this listener can't hear the song, so the next one plays instead. */
+class CannotHear extends Error { constructor(readonly songId: string, message: string) { super(message); } }
 const INTENT = "lettflix.music-intent";
 const storageKey = (userId: string) => `lettflix.music-player.${userId}`;
 type Saved = { queue: Q.QueueState; at: number; autoplay: boolean; recent: string[] };
@@ -76,18 +79,24 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const links = useRef(new Map<string, { url: string; preview: boolean; until: number }>());
   const listen = useRef<{ session: string | null; seconds: number; last: number }>({ session: null, seconds: 0, last: 0 });
   const offered = useRef(false);
+  const failures = useRef(0);
+  const refused = useRef(new Set<string>());
 
   const setQueue = useCallback((next: Q.QueueState) => { queueRef.current = next; setQueueState(next); }, []);
   const inMusic = pathname === "/music" || pathname.startsWith("/music/");
   const { catalog } = useMusicCatalog(inMusic || !!queue.current);
   const access = useQuery({ queryKey: ["music", "access", userId], meta: { persist: false }, enabled: !!userId && (inMusic || !!queue.current), staleTime: 60_000, queryFn: () => readAccess() });
   const fullAccess = access.data?.fullAccess === true;
+  const heard = access.data;
+  const unplayable = useCallback((song: MusicSong) => refused.current.has(song.id) || !heard || (!heard.everywhere && blockedIn(song.blocked, heard.country)), [heard]);
 
   const linkFor = useCallback(async (song: MusicSong) => {
     const known = links.current.get(song.id);
     if (known && known.until > Date.now() + song.duration * 1000) return known;
     const result = await openPlayback({ data: { trackId: song.id } });
-    if (result.mode === "none") throw new Error(result.reason === "country" ? "This song isn't available in your country." : result.reason === "sign_in" ? "Sign in to play music." : "This song isn't available right now.");
+    if (result.mode === "none" && result.reason === "sign_in") throw new Error("Sign in to play music.");
+    if (result.mode === "none") { refused.current.add(song.id); throw new CannotHear(song.id, `“${song.title}” isn't available ${result.reason === "country" ? "in your country" : "right now"}.`); }
+    refused.current.delete(song.id);
     // Server links last the song plus an hour; refresh ours well before that.
     const link = { url: result.url, preview: result.mode === "preview", until: Date.now() + (song.duration + 3000) * 1000 };
     links.current.set(song.id, link);
@@ -106,7 +115,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Loads the current song. With a link already fetched this is synchronous, so it also works on a locked phone. */
-  const start = useCallback((at = 0) => {
+  const start = useCallback(function load(at = 0) {
     const el = audio.current, current = queueRef.current.current;
     if (!el || !current) return;
     const token = ++request.current;
@@ -129,9 +138,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     el.pause();
     linkFor(current.song).then(go, (error: unknown) => {
       if (token !== request.current) return;
+      if (error instanceof CannotHear) {
+        const after = Q.skipFailed(queueRef.current, failures.current);
+        failures.current = after.failures;
+        if (!after.stop) { toast(error.message, { id: "music-skip", description: "Playing the next song." }); setQueue(after.queue); load(); return; }
+        setStatus("error"); setProblem(failures.current >= Q.MAX_FAILURES ? "Three songs in a row aren't available. Choose another song." : error.message);
+        failures.current = 0;
+        return;
+      }
       setStatus("error"); setProblem(!navigator.onLine ? "You're offline. Reconnect, then try again." : error instanceof Error && /song|Sign in/.test(error.message) ? error.message : "This song couldn't load.");
     });
-  }, [begin, linkFor, radio, recordPlay]);
+  }, [begin, linkFor, radio, recordPlay, setQueue]);
 
   const unlock = () => {
     const el = audio.current;
@@ -148,6 +165,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
     unlock();
+    failures.current = 0;
     setQueue(Q.startQueue(queueRef.current, songs, index, source, shuffle));
     start();
   }, [navigate, setQueue, start, userId]);
@@ -207,7 +225,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (authLoading || restoredFor.current === userId) return;
     if (restoredFor.current) close();
-    restoredFor.current = userId; links.current.clear(); recent.current = [];
+    restoredFor.current = userId; links.current.clear(); refused.current.clear(); failures.current = 0; recent.current = [];
     if (!userId) return;
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(userId)) ?? "null") as Saved | null;
@@ -233,9 +251,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // When the queue runs dry, line up a similar song early so it can start without the screen on.
   useEffect(() => {
     if (!catalog || !queue.current || queue.next.length || !autoplay || queue.repeat !== "off" || access.isLoading) return;
-    const pick = Q.pickAutoplay(queue.current.song, catalog.songs, [...recent.current, ...queue.history.map((h) => h.song.id)], fullAccess);
+    const pick = Q.pickAutoplay(queue.current.song, catalog.songs, [...recent.current, ...queue.history.map((h) => h.song.id)], fullAccess, unplayable);
     if (pick) setQueue(Q.enqueueAutoplay(queueRef.current, pick));
-  }, [access.isLoading, autoplay, catalog, fullAccess, queue, setQueue]);
+  }, [access.isLoading, autoplay, catalog, fullAccess, queue, setQueue, unplayable]);
   const upcoming = queue.next[0]?.song;
   useEffect(() => { if (status === "playing" && upcoming) void linkFor(upcoming).catch(() => undefined); }, [linkFor, status, upcoming]);
 
@@ -282,7 +300,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <audio ref={audio} data-music-audio muted={muted} preload="auto" className="hidden"
-        onPlaying={(e) => { if (e.currentTarget.src === SILENCE) return; pauseOtherMedia(e.currentTarget); setStatus("playing"); setProblem(null); }}
+        onPlaying={(e) => { if (e.currentTarget.src === SILENCE) return; pauseOtherMedia(e.currentTarget); failures.current = 0; setStatus("playing"); setProblem(null); }}
         onWaiting={() => setStatus((s) => (s === "playing" ? "loading" : s))}
         onPause={(e) => { if (e.currentTarget.src !== SILENCE) setStatus((s) => (s === "playing" || (s === "loading" && loadedKey.current === queueRef.current.current?.key) ? "paused" : s)); save(); }}
         onTimeUpdate={(e) => {

@@ -21,6 +21,9 @@ export function SiteFooter() {
   const columns = (footer.columns ?? [])
     .map((col) => ({ ...col, items: (col.items ?? []).filter((i) => isRealHref(i.href) && isPathEnabled(flags, resolveFooterHref(i.href, i.label))) }))
     .filter((col) => col.items.length > 0);
+  // Opens before LETT Music does, so it doesn't follow the music switch.
+  const creators = columns.find((c) => c.title === "Creators") ?? columns[0];
+  if (creators && !columns.some((c) => c.items.some((i) => i.href === "/music/join"))) creators.items.push({ label: "Become a LETT Music artist", href: "/music/join" });
 
   return (
     <footer data-site-footer className="site-footer section-gap border-t border-border">

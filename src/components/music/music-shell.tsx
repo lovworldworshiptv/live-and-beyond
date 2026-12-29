@@ -15,37 +15,38 @@ import { useMusicLibrary } from "./use-library";
 import { Art } from "./song-list";
 
 /** Steps back through music, then to the music home, then to Lettflix. */
-function BackButton({ pathname }: { pathname: string }) {
+function BackButton({ pathname, open }: { pathname: string; open: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const home = pathname === "/music";
-  return <Button variant="ghost" className="-ml-2 h-11 shrink-0 gap-2 px-2" aria-label={home ? "Back to Lettflix" : "Back"} onClick={() => { if (home) void router.navigate({ to: "/" }); else if (canGoBack) router.history.back(); else void router.navigate({ to: "/music" }); }}><ArrowLeft className="size-5" /><span className="hidden sm:inline">{home ? "Lettflix" : "Back"}</span></Button>;
+  return <Button variant="ghost" className="-ml-2 h-11 shrink-0 gap-2 px-2" aria-label={home ? "Back to Lettflix" : "Back"} onClick={() => { if (home) void router.navigate({ to: "/" }); else if (canGoBack) router.history.back(); else void router.navigate({ to: open ? "/music" : "/" }); }}><ArrowLeft className="size-5" /><span className="hidden sm:inline">{home ? "Lettflix" : "Back"}</span></Button>;
 }
 
 export function MusicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, "") });
   const live = useFeature("music");
   const { isAdmin } = useAuth();
-  const { catalog } = useMusicCatalog();
+  const open = live || isAdmin;
+  const { catalog } = useMusicCatalog(open);
   const { saved, userId } = useMusicLibrary();
   const lists = catalog?.playlists.filter((p) => (p.owner_user_id && p.owner_user_id === userId) || saved.playlists.includes(p.id)) ?? [];
   const side = "flex h-11 items-center gap-3 rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:bg-surface [&.active]:font-semibold [&.active]:text-foreground";
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto px-4 pb-28 pt-4 lg:flex">
+      <div className={open ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)]" : "page-shell"}>
+        {open && <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto px-4 pb-28 pt-4 lg:flex">
           <p className="px-3 pb-3 font-display text-lg font-semibold">LETT Music</p>
           <nav aria-label="Your music"><ul>
             <li><Link to="/music/liked" className={side}><Heart className="size-5" />Liked Songs</Link></li>
             {([["songs", "Songs", Music2], ["albums", "Albums", Disc3], ["artists", "Artists", UserRound], ["playlists", "Playlists", ListMusic]] as const).map(([show, label, Icon]) => <li key={show}><Link to="/music/library" search={{ show }} className={side}><Icon className="size-5" />{label}</Link></li>)}
           </ul></nav>
           {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul>{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className="flex min-h-11 items-center rounded-md px-3 text-sm text-secondary-foreground hover:bg-surface [&.active]:font-semibold [&.active]:text-foreground"><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
-        </aside>
+        </aside>}
         <main className="music-main min-w-0">
           <div className="sticky top-16 z-30 flex items-center gap-1 bg-background px-[var(--page-pad)] py-1.5 lg:static">
-            <BackButton pathname={pathname} />
-            <span className="font-display font-semibold lg:hidden">LETT Music</span>
+            <BackButton pathname={pathname} open={open} />
+            <span className={`font-display font-semibold ${open ? "lg:hidden" : ""}`}>LETT Music</span>
             {!live && isAdmin && <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><EyeOff className="size-4" />Hidden from visitors</span>}
           </div>
           <div className="px-[var(--page-pad)] pb-16 pt-3">{children}</div>

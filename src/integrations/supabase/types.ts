@@ -1667,6 +1667,7 @@ export type Database = {
         Row: {
           country: string | null
           id: string
+          paid_plan: boolean
           source: string
           started_at: string
           track_id: string
@@ -1676,6 +1677,7 @@ export type Database = {
         Insert: {
           country?: string | null
           id?: string
+          paid_plan?: boolean
           source: string
           started_at?: string
           track_id: string
@@ -1684,6 +1686,7 @@ export type Database = {
         Update: {
           country?: string | null
           id?: string
+          paid_plan?: boolean
           source?: string
           started_at?: string
           track_id?: string
@@ -1781,6 +1784,7 @@ export type Database = {
           country: string | null
           created_at: string
           id: string
+          paid_plan: boolean
           seconds: number
           source: string
           track_id: string
@@ -1791,6 +1795,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           id?: string
+          paid_plan?: boolean
           seconds: number
           source: string
           track_id: string
@@ -1800,6 +1805,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           id?: string
+          paid_plan?: boolean
           seconds?: number
           source?: string
           track_id?: string
@@ -1914,6 +1920,45 @@ export type Database = {
           },
         ]
       }
+      music_team_invites: {
+        Row: {
+          artist_id: string
+          created_at: string
+          declined_at: string | null
+          email: string
+          id: string
+          invited_by: string | null
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          declined_at?: string | null
+          email: string
+          id?: string
+          invited_by?: string | null
+          role: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          declined_at?: string | null
+          email?: string
+          id?: string
+          invited_by?: string | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_team_invites_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "music_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       music_track_artists: {
         Row: {
           artist_id: string
@@ -1987,6 +2032,7 @@ export type Database = {
       music_tracks: {
         Row: {
           access: string
+          access_confirmed_at: string | null
           album_id: string | null
           audio_ready: boolean
           blocked_countries: string[]
@@ -2017,6 +2063,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           access?: string
+          access_confirmed_at?: string | null
           album_id?: string | null
           audio_ready?: boolean
           blocked_countries?: string[]
@@ -2046,6 +2093,7 @@ export type Database = {
         }
         Update: {
           access?: string
+          access_confirmed_at?: string | null
           album_id?: string | null
           audio_ready?: boolean
           blocked_countries?: string[]
@@ -3008,9 +3056,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      music_answer_invite: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
       music_begin_play: {
         Args: {
           _country: string
+          _paid_plan: boolean
           _source: string
           _track_id: string
           _user_id: string
@@ -3018,6 +3071,7 @@ export type Database = {
         Returns: string
       }
       music_can_run_team: { Args: { _artist_id: string }; Returns: boolean }
+      music_cancel_invite: { Args: { _id: string }; Returns: undefined }
       music_editable_album_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -3030,12 +3084,37 @@ export type Database = {
         Args: { _session_id: string; _user_id: string }
         Returns: boolean
       }
+      music_invite_team: {
+        Args: { _artist_id: string; _email: string; _role: string }
+        Returns: undefined
+      }
       music_is_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       music_my_artist_ids: { Args: { _can_edit?: boolean }; Returns: string[] }
+      music_my_invites: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          artist_name: string
+          id: string
+          role: string
+        }[]
+      }
       music_notify_followers: { Args: { _album_id: string }; Returns: number }
       music_numbers: {
         Args: { _artist_id: string; _days: number }
         Returns: Json
+      }
+      music_payment_passed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      music_pending_invites: {
+        Args: { _artist_id: string }
+        Returns: {
+          email: string
+          expires_at: string
+          id: string
+          role: string
+        }[]
       }
       music_playback_facts: {
         Args: { _track_id: string; _user_id: string }

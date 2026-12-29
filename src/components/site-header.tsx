@@ -24,16 +24,17 @@ import { useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { GetAppButton } from "@/components/get-app-button";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
-import { activeBottomNavIndex, isMusicPath, MUSIC_NAV } from "@/lib/bottom-navigation";
+import { activeBottomNavIndex, showsMusicMenu, MUSIC_NAV } from "@/lib/bottom-navigation";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const { value: nav } = useCmsSetting<NavConfig>("nav", defaultNav);
-  const { flags } = useFeatureFlags();
+  const { flags, loaded: flagsLoaded } = useFeatureFlags();
+  const { user, isAdmin, isCreator, signOut } = useAuth();
   const { active: viewer } = useViewerProfiles();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const inMusic = isMusicPath(pathname);
+  const inMusic = showsMusicMenu(pathname, isAdmin || isPathEnabled(flags, "/music"), flagsLoaded);
   const navItems: NavConfig["items"] = inMusic ? MUSIC_NAV.map(({ label, to }) => ({ label, to })) : nav.items
     .filter((i) => isPathEnabled(flags, i.to) && (!viewer?.kids || isKidsViewerPath(i.to)))
     .map((i) => ({ ...i, children: i.children?.filter((c) => isPathEnabled(flags, c.to) && (!viewer?.kids || isKidsViewerPath(c.to))) }));
@@ -48,7 +49,6 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   }, [overlay]);
 
   const { profile } = useProfile();
-  const { user, isAdmin, isCreator, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   // Lettflix and LETT Music each search only their own catalogue.

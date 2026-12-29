@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems } from "./bottom-navigation";
+import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems, showsMusicMenu } from "./bottom-navigation";
 
 const items = [
   { label: "Home", to: "/", icon: "home" },
@@ -42,5 +42,14 @@ describe("bottom navigation", () => {
   it("keeps at most five valid internal destinations", () => {
     const configured = [...items, { label: "Bad", to: "https://example.com", icon: "home" }, { label: "Profile", to: "/profile", icon: "user" }, { label: "Games", to: "/games", icon: "gamepad" }, { label: "Extra", to: "/guide", icon: "home" }];
     expect(usableBottomNavItems(configured).map((item) => item.label)).toEqual(["Home", "Channels", "Movies", "Profile", "Games"]);
+  });
+});
+
+describe("the music menu before launch", () => {
+  it("never shows on the artist sign-up pages until music is open", () => {
+    for (const path of ["/music/join", "/music/artist-admin", "/music/join/"]) {
+      expect([showsMusicMenu(path, false, false), showsMusicMenu(path, false, true), showsMusicMenu(path, true, true)]).toEqual([false, false, true]);
+    }
+    expect([showsMusicMenu("/music", false, true), showsMusicMenu("/movies", true, true)]).toEqual([false, false]);
   });
 });

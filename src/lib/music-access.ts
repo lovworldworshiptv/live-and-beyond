@@ -7,14 +7,16 @@ export type MusicTrackFacts = {
 };
 export type MusicPlayback = { mode: "full" | "preview" } | { mode: "none"; reason: "sign_in" | "unavailable" | "country" };
 
+/** An unknown location cannot be shown to be outside a blocked country. */
+export const blockedIn = (blocked: string[], country: string) => blocked.length > 0 && (!country || blocked.includes(country.toUpperCase()));
+
 /** The single rule for who hears what. Every music playback path must use it. */
 export function canPlayMusic(userId: string | null, track: MusicTrackFacts | null, listener: { hasPlan: boolean; country: string }): MusicPlayback {
   if (!userId) return { mode: "none", reason: "sign_in" };
   if (!track) return { mode: "none", reason: "unavailable" };
   if (track.is_admin || track.is_own) return { mode: "full" };
   if (!track.is_public) return { mode: "none", reason: "unavailable" };
-  // An unknown location cannot be shown to be outside a blocked country.
-  if (track.blocked_countries.length && (!listener.country || track.blocked_countries.includes(listener.country.toUpperCase()))) return { mode: "none", reason: "country" };
+  if (blockedIn(track.blocked_countries, listener.country)) return { mode: "none", reason: "country" };
   return { mode: track.access === "free" || listener.hasPlan ? "full" : "preview" };
 }
 

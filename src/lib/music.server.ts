@@ -10,14 +10,15 @@ async function trackFacts(trackId: string, userId: string) {
   return data?.[0] ?? null;
 }
 
-/** Plans arrive with billing. Until then nobody is treated as subscribed. */
-async function hasMusicPlan(_userId: string): Promise<boolean> { return false; }
+/** What this person pays for now. Billing fills this in; until then nobody has a plan. A trial opens every song but never earns an artist money. */
+async function musicPlan(_userId: string): Promise<"none" | "trial" | "paid"> { return "none"; }
+const hasMusicPlan = async (userId: string) => (await musicPlan(userId)) !== "none";
 
-/** Whether full Premium songs are open to this person, for lock labels and autoplay. */
-export async function musicAccessFor(userId: string) {
+/** What is open to this person and where they are, for lock labels and autoplay. */
+export async function musicAccessFor(userId: string, country: string) {
   const { data, error } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error) throw new Error("LETT Music is unavailable. Try again.");
-  return { fullAccess: data === true || (await hasMusicPlan(userId)) };
+  return { fullAccess: data === true || (await hasMusicPlan(userId)), country, everywhere: data === true };
 }
 
 /** Starts, then later confirms, one real listen. The database checks the 30 seconds and the repeat limits. */
@@ -27,10 +28,10 @@ export async function countMusicPlay(input: { trackId: string; source: string; s
     if (error) console.error("music play finish", error);
     return { sessionId: null, counted: data === true };
   }
-  const facts = await trackFacts(input.trackId, userId);
+  const [facts, plan] = await Promise.all([trackFacts(input.trackId, userId), musicPlan(userId)]);
   // Only public songs heard in full count; admin and artist checks of unreleased work do not.
-  if (!facts?.is_public || canPlayMusic(userId, facts, { hasPlan: await hasMusicPlan(userId), country }).mode !== "full") return { sessionId: null, counted: false };
-  const { data, error } = await supabaseAdmin.rpc("music_begin_play", { _user_id: userId, _track_id: input.trackId, _source: input.source, _country: country });
+  if (!facts?.is_public || canPlayMusic(userId, facts, { hasPlan: plan !== "none", country }).mode !== "full") return { sessionId: null, counted: false };
+  const { data, error } = await supabaseAdmin.rpc("music_begin_play", { _user_id: userId, _track_id: input.trackId, _source: input.source, _country: country, _paid_plan: plan === "paid" });
   if (error) console.error("music play start", error);
   return { sessionId: data ?? null, counted: false };
 }
@@ -178,7 +179,10 @@ export async function deletePersonalMusic(userId: string): Promise<string | null
     const { error } = await supabaseAdmin.storage.from("music-identity").remove(documents.map((f) => `${userId}/${f.name}`));
     if (error) return `music-identity: ${error.message}`;
   }
+  const { data: account } = await supabaseAdmin.auth.admin.getUserById(userId);
+  const email = account.user?.email?.toLowerCase();
   const results = await Promise.all([
+    ...(email ? [supabaseAdmin.from("music_team_invites").delete().eq("email", email)] : []),
     supabaseAdmin.from("music_play_sessions").delete().eq("user_id", userId),
     supabaseAdmin.from("music_library").delete().eq("user_id", userId),
     supabaseAdmin.from("music_follows").delete().eq("user_id", userId),

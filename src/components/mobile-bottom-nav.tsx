@@ -3,7 +3,8 @@ import { bottomNavIcon } from "@/lib/bottom-nav-icons";
 import { useCmsSetting } from "@/lib/cms-catalog";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { defaultBottomNav, type BottomNavConfig } from "@/lib/homepage-defaults";
-import { activeBottomNavIndex, isMusicPath, MUSIC_NAV, usableBottomNavItems } from "@/lib/bottom-navigation";
+import { activeBottomNavIndex, showsMusicMenu, MUSIC_NAV, usableBottomNavItems } from "@/lib/bottom-navigation";
+import { useAuth } from "@/hooks/use-auth";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
@@ -14,11 +15,12 @@ const INDICATOR_WIDTH = 28; // px
 
 export function MobileBottomNav() {
   const { value: config } = useCmsSetting<BottomNavConfig>("bottomNav", defaultBottomNav);
-  const { flags } = useFeatureFlags();
+  const { flags, loaded } = useFeatureFlags();
+  const { isAdmin } = useAuth();
   const { active } = useViewerProfiles();
   const configured = usableBottomNavItems(config?.items?.length ? config.items : defaultBottomNav.items);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const items = isMusicPath(pathname) ? MUSIC_NAV : configured.filter((item) => isPathEnabled(flags, item.to) && (!active?.kids || isKidsViewerPath(item.to)));
+  const items = showsMusicMenu(pathname, isAdmin || isPathEnabled(flags, "/music"), loaded) ? MUSIC_NAV : configured.filter((item) => isPathEnabled(flags, item.to) && (!active?.kids || isKidsViewerPath(item.to)));
 
   const matchedIndex = activeBottomNavIndex(items, pathname);
   const activeIndex = Math.max(0, matchedIndex);
