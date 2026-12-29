@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import logoHorizontal from "@/assets/lettflix-horizontal.png.asset.json";
+import musicLogo from "@/assets/lett-music-logo.webp.asset.json";
 import { useProfile } from "@/lib/personal";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ import { useAccountProfile } from "@/lib/account-profile";
 import { useFeatureFlags, isPathEnabled } from "@/lib/feature-flags";
 import { GetAppButton } from "@/components/get-app-button";
 import { useViewerProfiles } from "@/lib/viewer-profiles";
-import { activeBottomNavIndex, showsMusicMenu, MUSIC_NAV } from "@/lib/bottom-navigation";
+import { activeBottomNavIndex, isMusicPath, showsMusicMenu, MUSIC_NAV } from "@/lib/bottom-navigation";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 
@@ -100,8 +101,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       >
       <div className="page-shell h-16 grid grid-cols-[minmax(0,1fr)_auto] sm:flex items-center gap-1 sm:gap-4 lg:gap-8">
 
-        <Link to="/" className="flex h-11 min-w-0 shrink-0 items-center">
-          <img src={logoHorizontal.url} alt="Lettflix" className="h-10 lg:h-11 w-auto max-w-full object-contain" />
+        <Link to={inMusic ? "/music" : "/"} aria-label={inMusic ? "LETT Music home" : "Lettflix home"} className="flex h-11 min-w-0 shrink-0 items-center">
+          <img src={isMusicPath(pathname) ? musicLogo.url : logoHorizontal.url} alt={isMusicPath(pathname) ? "LETT Music" : "Lettflix"} className="h-10 lg:h-11 w-auto max-w-full object-contain" />
         </Link>
 
         <nav aria-label={inMusic ? "LETT Music menu" : "Main menu"} className="hidden lg:flex items-center gap-1 text-sm">
