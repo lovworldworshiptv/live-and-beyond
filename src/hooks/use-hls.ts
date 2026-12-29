@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { startMediaPlayback } from "@/lib/media-playback";
 import { isHlsSource } from "@/lib/video-source";
+import { needsSignedStream } from "@/lib/stream-src";
+import { supabase } from "@/integrations/supabase/client";
 
 export type QualityLevel = {
   /** hls.js level index */
@@ -26,6 +28,15 @@ export type HlsController = {
 function labelFor(height: number | null, bitrate: number) {
   if (height) return `${height}p`;
   return `${Math.round(bitrate / 1000)} kbps`;
+}
+
+/** Lettflix's own stream address checks who is watching; outside servers never see the sign-in. */
+async function signStreamRequest(xhr: XMLHttpRequest, url: string) {
+  const target = new URL(url, window.location.href);
+  if (target.origin !== window.location.origin || !target.pathname.startsWith("/api/public/stream/")) return;
+  const { data } = await supabase.auth.getSession();
+  xhr.open("GET", url, true);
+  if (data.session) xhr.setRequestHeader("Authorization", `Bearer ${data.session.access_token}`);
 }
 
 export function useHlsAttach(
@@ -66,7 +77,7 @@ export function useHlsAttach(
     setActive(-1);
     setNative(false);
 
-    if (isHls && !canNative && Hls.isSupported()) {
+    if (isHls && (!canNative || needsSignedStream(src)) && Hls.isSupported()) {
       // Adaptive bitrate: start on Auto and let hls.js switch renditions in-place.
       hls = new Hls({
         enableWorker: true,
@@ -74,6 +85,7 @@ export function useHlsAttach(
         capLevelToPlayerSize: false,
         startLevel: -1,
         backBufferLength: 30,
+        xhrSetup: signStreamRequest,
       });
       hlsRef.current = hls;
       hls.loadSource(src);
@@ -96,7 +108,7 @@ export function useHlsAttach(
       hls.on(Hls.Events.MANIFEST_PARSED, publish);
       hls.on(Hls.Events.MANIFEST_PARSED, start);
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal && !disposed) errorRef.current?.("This stream is unavailable. Tap play to retry.");
+        if (data.fatal && !disposed) errorRef.current?.(data.response?.code === 403 && src.includes("/api/public/stream/") ? "This channel needs a paid plan." : "This stream is unavailable. Tap play to retry.");
       });
       // Viewer preferences: preferred audio language and captions, when the stream offers them.
       const matches = (lang: string | undefined, want: string) => !!lang && lang.toLowerCase().startsWith(want);

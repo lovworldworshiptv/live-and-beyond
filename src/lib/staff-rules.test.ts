@@ -47,7 +47,7 @@ async function can(person: Person, sql: string): Promise<boolean> {
   const uid = people[person];
   await db.exec(`BEGIN; SET LOCAL request.jwt.sub = '${uid ?? ""}'; SET LOCAL ROLE ${uid ? "authenticated" : "anon"};`);
   try { return (await db.query(sql)).rows.length > 0; }
-  catch (e) { if (/row-level security|permission denied/.test((e as Error).message)) return false; throw e; }
+  catch (e) { if (/row-level security|permission denied|Only a Lettflix admin/.test((e as Error).message)) return false; throw e; }
   finally { await db.exec("ROLLBACK"); }
 }
 async function who(sql: string) { const out: Person[] = []; for (const p of everyone) if (await can(p, sql)) out.push(p); return out; }
@@ -58,6 +58,9 @@ const rules: [string, string, Person[]][] = [
   ["see a hidden channel", `SELECT 1 FROM cms_channels WHERE id = '${MINE}'`, ["creator", ...STAFF]],
   ["open a channel in their own name", "INSERT INTO cms_channels (slug, name, creator_id) VALUES ('new', 'N', auth.uid()) RETURNING 1", ["creator", "otherCreator", ...ADMINS]],
   ["edit a channel", `UPDATE cms_channels SET name = 'x' WHERE id = '${MINE}' RETURNING 1`, ["creator", ...ADMINS]],
+  ["make a channel Premium", `UPDATE cms_channels SET access = 'premium' WHERE id = '${MINE}' RETURNING 1`, ADMINS],
+  ["read hidden stream addresses", "SELECT 1 FROM channel_private_streams", []],
+  ["record a view directly", "SELECT 1 WHERE record_audience_event('me', 'visit', 'channel', 'mine')", []],
   ["delete a channel", `DELETE FROM cms_channels WHERE id = '${MINE}' RETURNING 1`, ["creator", ...ADMINS]],
   ["see a hidden title", `SELECT 1 FROM cms_titles WHERE slug = 't-mine'`, ["creator", ...STAFF]],
   ["add a title", `INSERT INTO cms_titles (slug, title, channel_id) VALUES ('new', 'N', '${MINE}') RETURNING 1`, ["creator", ...STAFF]],
@@ -110,4 +113,66 @@ describe("a creator manages only their own channels", () => {
     expect(await can("creator", `UPDATE cms_titles SET channel_id = '${THEIRS}' WHERE slug = 't-mine' RETURNING 1`)).toBe(false);
     expect(await can("creator", `UPDATE cms_channels SET creator_id = '${people.creator}' WHERE id = '${THEIRS}' RETURNING 1`)).toBe(false);
   });
+});
+
+/** Runs as the server does, then undoes everything. */
+async function undone(work: () => Promise<void>) { await db.exec("BEGIN"); try { await work(); } finally { await db.exec("ROLLBACK"); } }
+const one = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows[0];
+
+describe("premium channels", () => {
+  const REAL = "https://cdn.example.com/live.m3u8", PUBLIC = "https://lettflix.com/api/public/stream/mine.m3u8";
+  const mine = () => one(`SELECT access, stream_url FROM cms_channels WHERE id = '${MINE}'`);
+  it("starts every channel as Free with its address untouched", async () => undone(async () => {
+    await db.exec(`UPDATE cms_channels SET stream_url = '${REAL}' WHERE id = '${MINE}'`);
+    expect(await mine()).toEqual({ access: "free", stream_url: REAL });
+  }));
+  it("hides the real address while Premium, keeps it through edits, and restores it when Free", async () => undone(async () => {
+    await db.exec(`UPDATE cms_channels SET stream_url = '${REAL}', access = 'premium' WHERE id = '${MINE}'`);
+    expect(await mine()).toEqual({ access: "premium", stream_url: PUBLIC });
+    await db.exec(`UPDATE cms_channels SET stream_url = '${PUBLIC}', name = 'Again' WHERE id = '${MINE}'`);
+    expect(await one("SELECT stream_url FROM channel_private_streams")).toEqual({ stream_url: REAL });
+    await db.exec(`UPDATE cms_channels SET stream_url = '${REAL}?new' WHERE id = '${MINE}'`);
+    expect(await mine()).toEqual({ access: "premium", stream_url: PUBLIC });
+    await db.exec(`UPDATE cms_channels SET access = 'free' WHERE id = '${MINE}'`);
+    expect(await mine()).toEqual({ access: "free", stream_url: `${REAL}?new` });
+    expect(await one("SELECT 1 FROM channel_private_streams")).toBeUndefined();
+  }));
+  it("can open as Premium, hiding its address from the first moment", async () => undone(async () => {
+    await db.exec(`INSERT INTO cms_channels (slug, name, access, stream_url) VALUES ('p', 'P', 'premium', '${REAL}'); SET CONSTRAINTS ALL IMMEDIATE;`);
+    expect(await one("SELECT stream_url FROM cms_channels WHERE slug = 'p'")).toEqual({ stream_url: "https://lettflix.com/api/public/stream/p.m3u8" });
+  }));
+  it("hides a live broadcast's own address from visitors", async () => undone(async () => {
+    await db.exec(`UPDATE cms_channels SET is_published = true WHERE id = '${MINE}'; INSERT INTO live_sessions (channel_id, title, status, playback_hls_url) VALUES ('${MINE}', 'L', 'live', '${REAL}');`);
+    const seen = async () => { await db.exec("SET LOCAL ROLE anon"); const rows = (await db.query("SELECT 1 FROM live_sessions")).rows.length; await db.exec("RESET ROLE"); return rows; };
+    expect(await seen()).toBe(1);
+    await db.exec(`UPDATE cms_channels SET access = 'premium' WHERE id = '${MINE}'`);
+    expect(await seen()).toBe(0);
+  }));
+  it("refuses an automated channel, whose playlist addresses are public", async () => undone(async () => {
+    await expect(db.exec(`UPDATE cms_channels SET tv_source = 'playout', access = 'premium' WHERE id = '${MINE}'`)).rejects.toThrow("Automated channels");
+  }));
+});
+
+describe("visit and view counts", () => {
+  const count = async (args: string, visitor = "me") => (await one(`SELECT record_audience_event('${visitor}', ${args}) AS ok`))?.["ok"];
+  const publish = `UPDATE cms_channels SET is_published = true WHERE id = '${MINE}'; UPDATE cms_titles SET is_published = true WHERE slug = 't-mine';`;
+  it("counts real channels, titles and creators", async () => undone(async () => {
+    await db.exec(publish);
+    expect(await count(`'stream', 'title', NULL, '${id(21)}'`)).toBe(true);
+    expect(await count("'visit', 'channel', 'mine'")).toBe(true);
+    expect(await count(`'visit', 'channel', '${MINE}'`)).toBe(true);
+    expect(await count(`'visit', 'creator', NULL, NULL, '${people.creator}'`)).toBe(true);
+    expect(await one("SELECT count(*)::int AS n, count(channel_id)::int AS channels FROM audience_events")).toEqual({ n: 4, channels: 2 });
+  }));
+  it("rejects channels, titles and creators that do not exist or are hidden", async () => undone(async () => {
+    await db.exec(publish);
+    for (const args of ["'visit', 'channel', 'nope'", "'visit', 'channel', 'theirs'", "'visit', 'channel'", `'stream', 'title', 'mine', '${id(99)}'`, `'stream', 'title', NULL, '${id(22)}'`, `'visit', 'creator', NULL, NULL, '${people.viewer}'`]) expect(await count(args), args).toBe(false);
+    expect(await one("SELECT count(*)::int AS n FROM audience_events")).toEqual({ n: 0 });
+  }));
+  it("stops counting repeated calls from one network without affecting another", async () => undone(async () => {
+    await db.exec(publish);
+    await db.exec("SELECT record_audience_event('me', 'visit', 'channel', 'mine') FROM generate_series(1, 200)");
+    expect(await one("SELECT count(*)::int AS n FROM audience_events")).toEqual({ n: 60 });
+    expect(await count("'visit', 'channel', 'mine'", "someone else")).toBe(true);
+  }));
 });

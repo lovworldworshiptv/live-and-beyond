@@ -5,7 +5,7 @@
  */
 (function () {
   "use strict";
-  var h = U.h, icon = U.icon, KEY = Nav.KEY, Personal = Api.Personal, Playback = Api.Playback;
+  var h = U.h, icon = U.icon, KEY = Nav.KEY, Personal = Api.Personal, Playback = Api.Playback, Auth = Api.Auth;
 
   var root = null, video = null, hls = null, src = null, hideTimer = null, tick = null;
   var ui = {};
@@ -111,12 +111,19 @@
     video.crossOrigin = /^https:\/\/[^/]*radiolize\.com(?::\d+)?\//i.test(url) ? "anonymous" : null;
     var generation = loadGeneration;
     var native = video.canPlayType("application/vnd.apple.mpegurl");
-    if (isHls(url) && window.Hls && Hls.isSupported() && !(native === "probably")) {
-      hls = new Hls({ startPosition: start > 0 ? start : -1, capLevelToPlayerSize: true, maxBufferLength: 30, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 6, fragLoadingMaxRetry: 6 });
+    if (isHls(url) && window.Hls && Hls.isSupported() && (native !== "probably" || url.indexOf("/api/public/stream/") > 0)) {
+      hls = new Hls({ startPosition: start > 0 ? start : -1, capLevelToPlayerSize: true, maxBufferLength: 30, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 6, fragLoadingMaxRetry: 6,
+        // Lettflix's own stream address checks who is watching; outside servers never see the sign-in.
+        xhrSetup: function (xhr, u) {
+          if (u.indexOf(location.origin + "/api/public/stream/") !== 0) return;
+          xhr.open("GET", u, true);
+          if (Auth.token()) xhr.setRequestHeader("Authorization", "Bearer " + Auth.token());
+        } });
       hls.on(Hls.Events.MANIFEST_PARSED, function () { if (generation === loadGeneration) startPlayback(); });
       hls.on(Hls.Events.ERROR, function (e, d) {
         if (!d.fatal) return;
-        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+        if (d.response && d.response.code === 403 && url.indexOf("/api/public/stream/") > 0) fail("This channel needs a paid plan.");
+        else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
         else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
         else fail("This stream can't play right now.");
       });

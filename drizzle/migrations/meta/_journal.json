@@ -323,6 +323,20 @@
       "when": 1798574546717,
       "tag": "0045_only_creators_open_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798577134705,
+      "tag": "0046_premium_channels_and_honest_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798577631982,
+      "tag": "0047_fix_audience_events_without_channel",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { AUDIO_TYPES, canPlayMusic, looksLikeSong, MAX_SONG_BYTES, musicLinkSeconds, PREVIEW_SECONDS, wavSeconds, type AudioType, type MusicPlayback } from "./music-access";
+import type { ViewerPlan } from "./channel-watch";
 
 const BUCKET = "music-audio";
 const bucket = () => supabaseAdmin.storage.from(BUCKET);
@@ -11,7 +12,7 @@ async function trackFacts(trackId: string, userId: string) {
 }
 
 /** What this person pays for now. Billing fills this in; until then nobody has a plan. A trial opens every song but never earns an artist money. */
-async function musicPlan(_userId: string): Promise<"none" | "trial" | "paid"> { return "none"; }
+export async function musicPlan(_userId: string): Promise<ViewerPlan> { return "none"; }
 const hasMusicPlan = async (userId: string) => (await musicPlan(userId)) !== "none";
 
 /** What is open to this person and where they are, for lock labels and autoplay. */

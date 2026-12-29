@@ -4,3 +4,6 @@
 - LETT Music tables (`music_*`) hold review rules in database triggers and visibility in `music_public_*_ids()`; browsers never read `music_track_files` or the `music-audio` bucket, so hidden or premium audio cannot leak.
 - All music playback goes through `canPlayMusic`; `music-rules.test.ts` runs the real migration in PGlite, so extend it with every music access change.
 - Staff access lives in `user_roles` and is decided by the database's `is_staff(user, area, editors)`; `staffLevel` only mirrors it for menus. Use `has_role('admin')` only for overall-admin work (users, feature switches, payments), so Lettflix and LETT Music staff never reach each other's side.
+- A premium channel's real stream address lives only in `channel_private_streams` (a trigger moves it), because channel rows are public; `canWatchChannel` decides who may open `/api/public/stream`.
+- Audience events go only through the server-only `record_audience_event`, which checks targets and limits each network, so counts cannot be inflated.
+- Every HTML response gets its headers from `security-headers.ts`; inline scripts need the per-request nonce, and `public/_headers` repeats the policy for the static TV page.

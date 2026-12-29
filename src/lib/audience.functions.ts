@@ -28,31 +28,23 @@ export const recordAudienceEvent = createServerFn({ method: "POST" })
       const cf = (request as unknown as { cf?: { country?: string; city?: string } }).cf;
       const country = cf?.country ?? request.headers.get("cf-ipcountry");
       const city = cf?.city ?? decodeHeader(request.headers.get("cf-ipcity"));
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      let creatorId = data.creatorId ?? null;
-      let channelId: string | null = null;
-      if (data.channelId) {
-        const isUuid = UUID.safeParse(data.channelId).success;
-        const { data: ch } = await supabaseAdmin
-          .from("cms_channels").select("id, creator_id, created_by")
-          .eq(isUuid ? "id" : "slug", data.channelId).is("deleted_at", null).maybeSingle();
-        if (!ch) return { ok: false };
-        channelId = ch.id;
-        creatorId = ch.creator_id ?? ch.created_by ?? creatorId;
-      }
-      await supabaseAdmin.from("audience_events").insert({
-        kind: data.kind,
-        target_type: data.targetType,
-        channel_id: channelId,
-        creator_id: creatorId,
-        title_id: data.titleId ?? null,
-        service: data.service ?? null,
-        session_id: data.sessionId ?? null,
-        platform: data.platform ?? null,
-        country: country && country !== "XX" ? country.slice(0, 2) : null,
-        city: city || null,
+      const [{ supabaseAdmin }, { networkKey }] = await Promise.all([import("@/integrations/supabase/client.server"), import("./audience.server")]);
+      // The database rejects unknown or unpublished targets and limits how often one network counts.
+      const { data: counted, error } = await supabaseAdmin.rpc("record_audience_event", {
+        _visitor: await networkKey(request.headers.get("cf-connecting-ip")),
+        _kind: data.kind,
+        _target_type: data.targetType,
+        ...(data.channelId ? { _channel: data.channelId } : {}),
+        ...(data.titleId ? { _title: data.titleId } : {}),
+        ...(data.creatorId ? { _creator: data.creatorId } : {}),
+        ...(data.service ? { _service: data.service } : {}),
+        ...(data.sessionId ? { _session: data.sessionId } : {}),
+        ...(data.platform ? { _platform: data.platform } : {}),
+        ...(country && country !== "XX" ? { _country: country.slice(0, 2) } : {}),
+        ...(city ? { _city: city } : {}),
       });
-      return { ok: true };
+      if (error) console.error("audience event", error);
+      return { ok: counted === true };
     } catch {
       return { ok: false };
     }

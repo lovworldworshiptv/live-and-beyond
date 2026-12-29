@@ -1,6 +1,7 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { withSecurityHeaders } from "./lib/security-headers";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
@@ -18,7 +19,14 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+/** One-time code per page, so only scripts this server wrote may run. The router reads it from the context. */
+const securityMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const nonce = btoa(crypto.randomUUID());
+  const result = await next({ context: { nonce } });
+  return { ...result, response: withSecurityHeaders(request, result.response, nonce) };
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware],
+  requestMiddleware: [securityMiddleware, errorMiddleware],
 }));

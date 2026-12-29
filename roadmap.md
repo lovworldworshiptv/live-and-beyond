@@ -252,3 +252,11 @@
 - [x] 3. Launch payment check needs a confirmed subscription payment; "not done" until billing exists.
 - [x] 4. A song file that fails online retries once with a new link, then skips within the 3-failure limit; offline stops with Try again.
 - [x] 5. No free audio downloads; downloads are for paid subscribers in the Android app only.
+
+## Security review before launch (no payment changes, no launch)
+- [x] 1. Premium channels: stream refuses anyone without a paid plan; Free channels unchanged; Access setting in Admin.
+- [x] 2. Security headers on every HTML page, checked in a browser.
+- [ ] 3. No secrets tracked in git (test); ignore rules for .env.*, *.key and keystores wait on the owner, because the platform manages that file.
+- [x] 4. Audience events: real targets only, limited per network.
+- [x] 5. LETT Music storage confirmed private.
+- [x] Uploaded list (10 items): 1-5 are the items above; 6-10 (editor approvals, access tests, subscription-only launch check, failed songs, no free downloads) were already finished and are re-tested with the full suite.

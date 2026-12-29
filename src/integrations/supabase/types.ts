@@ -68,6 +68,28 @@ export type Database = {
           },
         ]
       }
+      audience_limits: {
+        Row: {
+          action: string
+          hits: number
+          period: string
+          visitor: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          hits?: number
+          period: string
+          visitor: string
+        }
+        Update: {
+          action?: string
+          hits?: number
+          period?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -180,6 +202,33 @@ export type Database = {
           },
         ]
       }
+      channel_private_streams: {
+        Row: {
+          channel_id: string
+          stream_url: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          stream_url: string
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          stream_url?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_private_streams_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channel_services: {
         Row: {
           channel_id: string
@@ -224,6 +273,7 @@ export type Database = {
       }
       cms_channels: {
         Row: {
+          access: string
           banner_url: string | null
           category: string | null
           contact_email: string | null
@@ -266,6 +316,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access?: string
           banner_url?: string | null
           category?: string | null
           contact_email?: string | null
@@ -307,6 +358,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          access?: string
           banner_url?: string | null
           category?: string | null
           contact_email?: string | null
@@ -3348,6 +3400,22 @@ export type Database = {
         Returns: {
           id: string
         }[]
+      }
+      record_audience_event: {
+        Args: {
+          _channel?: string
+          _city?: string
+          _country?: string
+          _creator?: string
+          _kind: string
+          _platform?: string
+          _service?: string
+          _session?: string
+          _target_type: string
+          _title?: string
+          _visitor: string
+        }
+        Returns: boolean
       }
       review_ppv_payment: { Args: { _order_id: string }; Returns: undefined }
       review_ppv_spotlight: {

@@ -231,6 +231,7 @@ export type Channel = {
   kind: string;
   is_live: boolean;
   is_published: boolean;
+  access?: string;
   creator_id?: string | null;
   now_playing: { title?: string; startsAt?: string; endsAt?: string; description?: string } | null;
   video_library: string[] | null;
@@ -451,6 +452,13 @@ export function ChannelEditor({ value, onClose, onSave, onSaved }: { value: Part
         <Field label="Popularity (0-100)"><input type="number" min={0} max={100} className={inputClass} value={form.popularity ?? 0} onChange={(e) => set("popularity", Number(e.target.value))} /></Field>
         <Field label="Display order (lower = first)"><input type="number" className={inputClass} value={form.display_order ?? 0} onChange={(e) => set("display_order", Number(e.target.value))} /></Field>
         <Field label="Live TV stream URL (HLS / MP4)"><input className={inputClass} value={form.stream_url ?? ""} onChange={(e) => set("stream_url", e.target.value)} placeholder="https://…/index.m3u8" /></Field>
+        <Field label="Who can watch live TV">
+          <select className={inputClass} value={form.access ?? "free"} onChange={(e) => set("access", e.target.value)}>
+            <option value="free">Free — everyone</option>
+            <option value="premium">Premium — paid plans only</option>
+          </select>
+          {form.access === "premium" && <p className="mt-1 text-xs text-muted-foreground">Paid plans aren't open yet, so nobody can watch this channel's live TV until they are. It needs an .m3u8 stream address, which is hidden from visitors.</p>}
+        </Field>
       </div>
 
       <div className="grid gap-4 mt-4 md:grid-cols-2">

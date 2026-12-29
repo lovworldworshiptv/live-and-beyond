@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canWatchChannel } from "@/lib/channel-watch";
 
 /**
  * Manifest proxy for live channels.
@@ -7,17 +8,29 @@ import { createFileRoute } from "@tanstack/react-router";
  * real Cloudflare Stream master playlist server-side, then rewrite every URI in
  * it to an absolute Cloudflare CDN URL so renditions and segments continue to be
  * delivered straight from the edge (no media passes through this worker).
+ *
+ * Free channels are open to everyone. Premium channels need a signed-in viewer with a paid plan; their
+ * real address lives in `channel_private_streams`, which no browser can read.
  */
-async function resolveUpstream(slug: string): Promise<string | null> {
+async function findChannel(slug: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: ch } = await supabaseAdmin
+  const { data } = await supabaseAdmin
     .from("cms_channels")
-    .select("id, stream_url, tv_source")
+    .select("id, stream_url, tv_source, access")
     .eq("slug", slug)
     .maybeSingle();
-  const row = ch as { id?: string; stream_url?: string | null; tv_source?: string | null } | null;
-  if (!row?.id) return null;
+  return data;
+}
 
+async function hasPaidAccess(request: Request, access: string): Promise<boolean> {
+  if (canWatchChannel(null, access, "none")) return true;
+  const [{ tvListener }, { musicPlan }] = await Promise.all([import("@/lib/tv-music.server"), import("@/lib/music.server")]);
+  const viewer = await tvListener(request);
+  return !!viewer && canWatchChannel(viewer.userId, access, await musicPlan(viewer.userId));
+}
+
+async function resolveUpstream(row: NonNullable<Awaited<ReturnType<typeof findChannel>>>): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   if ((row.tv_source ?? "external") === "ingest") {
     const { data: session } = await supabaseAdmin
       .from("live_sessions")
@@ -29,6 +42,10 @@ async function resolveUpstream(slug: string): Promise<string | null> {
       .maybeSingle();
     const live = (session as { playback_hls_url?: string | null } | null)?.playback_hls_url;
     if (live) return live;
+  }
+  if (row.access !== "free") {
+    const { data: hidden } = await supabaseAdmin.from("channel_private_streams").select("stream_url").eq("channel_id", row.id).maybeSingle();
+    return hidden?.stream_url ?? null;
   }
   return row.stream_url ?? null;
 }
@@ -59,11 +76,17 @@ function rewriteManifest(body: string, upstream: string) {
 export const Route = createFileRoute("/api/public/stream/$slug")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const slug = String((params as { slug?: string }).slug ?? "").replace(/\.m3u8$/i, "");
         if (!slug) return new Response("Not found", { status: 404 });
 
-        const upstream = await resolveUpstream(slug);
+        const channel = await findChannel(slug);
+        if (!channel) return new Response("Not found", { status: 404 });
+        if (!(await hasPaidAccess(request, channel.access))) {
+          return new Response("This channel needs a paid plan", { status: 403, headers: { "cache-control": "no-store" } });
+        }
+
+        const upstream = await resolveUpstream(channel);
         if (!upstream || !/\.m3u8(\?|$)/i.test(upstream)) {
           return new Response("Not found", { status: 404 });
         }
