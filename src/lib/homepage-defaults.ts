@@ -1,5 +1,5 @@
-import studioWide from "@/assets/cinema-studio-wide.webp.asset.json";
-import studioPhone from "@/assets/cinema-studio-phone.webp.asset.json";
+import studioWide from "@/assets/collage-broadcast-wide.webp.asset.json";
+import studioPhone from "@/assets/collage-broadcast-phone.webp.asset.json";
 
 export type NavItem = { label: string; to: string; children?: NavItem[] };
 export type NavConfig = { items: NavItem[] };

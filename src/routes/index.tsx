@@ -235,7 +235,7 @@ function Index() {
                       width={1792} height={1008}
                       fetchPriority={i === 0 ? "high" : "low"}
                       loading={i === 0 ? "eager" : "lazy"}
-                      className="absolute inset-0 size-full object-cover"
+                      className="absolute inset-0 size-full object-cover object-top"
                     />
                     </picture>
                   </div>
