@@ -239,3 +239,4 @@
 - [x] Modern sidebar menu icons, active page highlighted, same menu as a slide-over on phones and tablets.
 - [x] Modern top menu bar: rounded menu with a gliding highlight, round search and actions, fine line once scrolled.
 - [x] Keep the previous side-panel open/close icon on the sidebar control.
+- [x] One arrow controls the music player size (full page, mini, smallest), following Karaoke+.

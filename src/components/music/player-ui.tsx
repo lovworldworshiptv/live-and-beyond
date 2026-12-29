@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Maximize2, Minimize2, ListMusic, MicVocal, Moon, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListMusic, MicVocal, Moon, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { formatDuration } from "@/lib/music-access";
-import { songArtists, useMusicCatalog } from "@/lib/music-catalog";
+import { songArtists } from "@/lib/music-catalog";
 import * as Q from "@/lib/music-queue";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -127,24 +127,13 @@ function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
 
 function SidePanel() {
   const p = useMusicPlayer();
-  const song = p.queue.current?.song;
-  if (!song) return null;
   return (
-    <aside aria-label={p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the artist"} className="music-panel flex flex-col">
-      <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2"><h2 className="font-semibold">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "About the artist"}</h2><Button variant="ghost" size="icon" className={round} aria-label="Close panel" onClick={() => p.setPanel(null)}><X /></Button></div>
-      {p.panel === "queue" ? <QueueView /> : p.panel === "lyrics" ? <LyricsView /> : <AboutArtist slug={song.artistSlug} />}
+    <aside aria-label={p.panel === "queue" ? "Queue" : "Lyrics"} className="music-panel flex flex-col">
+      <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2"><h2 className="font-semibold">{p.panel === "queue" ? "Queue" : "Lyrics"}</h2><Button variant="ghost" size="icon" className={round} aria-label="Close panel" onClick={() => p.setPanel(null)}><X /></Button></div>
+      {p.panel === "queue" ? <QueueView /> : <LyricsView />}
     </aside>
   );
 }
-function AboutArtist({ slug }: { slug: string }) {
-  const { catalog } = useMusicCatalog();
-  const { saved, toggle } = useMusicLibrary();
-  const artist = catalog?.artists.find((a) => a.slug === slug);
-  if (!artist) return null;
-  const following = saved.artists.includes(artist.id);
-  return <div className="min-h-0 flex-1 overflow-y-auto p-4"><Art src={artist.photo_url} className="aspect-square h-auto w-full rounded-lg" /><h3 className="type-section mt-4">{artist.name}</h3><Button variant="outline" className="mt-3 h-11" aria-pressed={following} onClick={() => void toggle("artist", artist.id)}>{following ? "Following" : "Follow"}</Button>{artist.biography && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-secondary-foreground">{artist.biography}</p>}</div>;
-}
-
 function Keyboard() {
   const p = useMusicPlayer();
   const { toggle } = useMusicLibrary();
@@ -170,38 +159,42 @@ function Keyboard() {
   return null;
 }
 
+/**
+ * Three sizes, one arrow: down makes the player smaller (full page, mini, smallest), up brings it back.
+ * Tapping the song in the mini player opens the full page.
+ */
 export function MusicPlayerUi() {
   const p = useMusicPlayer();
   const desktop = useMediaQuery("(min-width: 1024px)");
   const [tuckedSong, setTuckedSong] = useState<string | null>(null);
   const [full, setFull] = useState(false);
+  const swipe = useRef<number | null>(null);
   const song = p.queue.current?.song;
   if (!p.visible || !song) return null;
   const smallest = tuckedSong === song.id;
   const expand = () => { setTuckedSong(null); setFull(true); p.setPanel("now"); };
   const minimize = () => { setFull(false); p.setPanel(null); };
   const tuck = () => { minimize(); setTuckedSong(song.id); };
-  if (smallest && !p.panel) return <><Keyboard /><section data-music-player data-player-mode="smallest" aria-label="Smallest music player" className="music-player-smallest"><button type="button" aria-label={`Show mini player: ${song.title}`} onClick={() => setTuckedSong(null)} className="flex min-h-11 min-w-0 items-center gap-2 pl-1 pr-3"><Art src={song.cover} round className="size-9" /><span className="max-w-40 truncate text-xs font-medium">{song.title}</span><ChevronUp className="size-4 shrink-0" /></button><PlayPause className="size-11" icon="size-5" /></section></>;
+  if (smallest && !p.panel) return <><Keyboard /><section data-music-player data-player-mode="smallest" aria-label="Smallest music player" className="music-player-smallest"><button type="button" aria-label={`Show mini player: ${song.title}`} onClick={() => setTuckedSong(null)} className="flex min-h-11 min-w-0 items-center gap-2 pl-1 pr-3"><Art src={song.cover} round className="size-9" /><span className="max-w-40 truncate text-xs font-medium">{song.title}</span><ChevronUp className="size-6 shrink-0" /></button><PlayPause className="size-11" icon="size-5" /></section></>;
   return (
     <>
       <Keyboard />
       <section data-music-player data-player-mode="mini" aria-label="Music player">
-        <div className="relative grid h-16 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1 pl-3 pr-2 lg:hidden">
+        <div className="relative grid h-16 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center touch-none gap-1 pl-3 pr-2 lg:hidden" onTouchStart={(e) => { swipe.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const from = swipe.current, to = e.changedTouches[0]; swipe.current = null; if (from !== null && to && to.clientY - from > 40) tuck(); }}>
           <ThinProgress />
           <button type="button" className="flex h-full min-w-0 items-center gap-3 text-left" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand}><Art src={song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{song.title}</span>{p.status === "blocked" || p.status === "error" || p.preview ? <Notice className="truncate" /> : <span className="block truncate text-xs text-muted-foreground">{songArtists(song)}</span>}</span></button>
           <PlayPause className="size-11" icon="size-5" />
           {p.status === "playing" || p.status === "loading" ? <Button variant="ghost" size="icon" className={round} aria-label="Next song" disabled={!p.queue.next.length && p.queue.repeat !== "all"} onClick={p.next}><SkipForward className="size-5 fill-current" /></Button> : <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>}
-          <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" onClick={tuck}><Minimize2 className="size-5" /></Button>
+          <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="size-6" /></Button>
         </div>
         <div className="hidden h-[88px] grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-4 px-4 lg:grid">
-          <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label="About the artist" onClick={() => p.setPanel(p.panel === "now" ? null : "now")}><Art src={song.cover} className="size-14" /></button><div className="min-w-0"><div className="truncate text-sm font-medium">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} className="block truncate text-xs text-muted-foreground hover:text-foreground">{songArtists(song)}</Link><Notice className="truncate" /></div><LikeButton song={song} /></div>
+          <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand} className="shrink-0 cursor-pointer rounded-md"><Art src={song.cover} className="size-14" /></button><div className="min-w-0"><button type="button" tabIndex={-1} aria-hidden="true" onClick={expand} className="block max-w-full cursor-pointer truncate text-left text-sm font-medium hover:underline">{song.title}</button><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} className="block truncate text-xs text-muted-foreground hover:text-foreground">{songArtists(song)}</Link><Notice className="truncate" /></div><LikeButton song={song} /></div>
           <div><Controls /><SeekBar /></div>
           <div className="flex items-center justify-end">
-            <Button variant="ghost" size="icon" className={round} aria-label="Open full-page player" onClick={expand}><Maximize2 className="size-5" /></Button>
-            <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" onClick={tuck}><Minimize2 className="size-5" /></Button>
             <LyricsButton /><QueueButton /><SleepMenu />
             <Button variant="ghost" size="icon" className={round} aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button>
             <input type="range" min={0} max={100} value={p.muted ? 0 : Math.round(p.volume * 100)} aria-label="Volume" onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-range max-w-24" style={{ "--at": `${p.muted ? 0 : p.volume * 100}%` } as CSSProperties} />
+            <Button variant="ghost" size="icon" className={round} aria-label="Use smallest player" title="Smallest player" onClick={tuck}><ChevronDown className="size-6" /></Button>
             <Button variant="ghost" size="icon" className={round} aria-label="Close music player" onClick={p.close}><X className="size-5" /></Button>
           </div>
         </div>
