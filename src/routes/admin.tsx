@@ -833,7 +833,7 @@ function UsersCms() {
       <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Users & Roles</h2>
-          <p className="text-xs text-[color:var(--muted-foreground)]">Give someone Lettflix, LETT Music or both, as an admin or an editor. Editors prepare content; admins also publish and decide. An overall admin has everything.</p>
+          <p className="text-xs text-[color:var(--muted-foreground)]">Give someone Lettflix, LETT Music or both, as an admin or an editor. Lettflix editors add and change titles, schedules, events and collections. LETT Music editors prepare music for an admin to approve. An overall admin has everything.</p>
         </div>
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name, handle or email…" className={`${inputClass} sm:max-w-xs`} />
       </div>
