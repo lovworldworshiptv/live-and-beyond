@@ -241,3 +241,4 @@
 - [x] Keep the previous side-panel open/close icon on the sidebar control.
 - [x] One arrow controls the music player size (full page, mini, smallest), following Karaoke+.
 - [x] "Home" is first in the LETT Music side menu.
+- [x] Music player colour follows the song or album artwork in all three sizes.

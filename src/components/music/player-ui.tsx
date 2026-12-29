@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useBrandColor } from "@/hooks/use-brand-color";
+import { playerTint } from "@/lib/player-tint";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { ShareMenu } from "@/components/share-menu";
 import { useMusicPlayer, useMusicTime } from "./music-player";
@@ -96,7 +98,7 @@ function QueueView() {
   );
 }
 
-function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
+function FullPlayer({ onMinimize, tint }: { onMinimize: () => void; tint: CSSProperties }) {
   const p = useMusicPlayer();
   const song = p.queue.current?.song;
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -104,7 +106,7 @@ function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onMinimize(); }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content aria-describedby={undefined} data-full-player className="fixed inset-0 z-[70] flex flex-col bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8"
+        <DialogPrimitive.Content aria-describedby={undefined} data-full-player style={tint} className="music-tint fixed inset-0 z-[70] flex flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8"
           onTouchStart={(e) => { const t = e.touches[0]; const scroller = (e.target as Element).closest("[data-lyrics-scroll], .overflow-y-auto, input"); touch.current = t && !scroller ? { x: t.clientX, y: t.clientY } : null; }}
           onTouchEnd={(e) => { const from = touch.current, t = e.changedTouches[0]; touch.current = null; if (!from || !t) return; const x = t.clientX - from.x, y = t.clientY - from.y; if (y > 90 && y > Math.abs(x)) onMinimize(); else if (p.panel === "now" && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y)) { if (x < 0) { if (p.queue.next.length) p.next(); } else p.previous(); } }}>
           <div className="flex h-14 shrink-0 items-center justify-between px-3">
@@ -125,10 +127,10 @@ function FullPlayer({ onMinimize }: { onMinimize: () => void }) {
   );
 }
 
-function SidePanel() {
+function SidePanel({ tint }: { tint: CSSProperties }) {
   const p = useMusicPlayer();
   return (
-    <aside aria-label={p.panel === "queue" ? "Queue" : "Lyrics"} className="music-panel flex flex-col">
+    <aside aria-label={p.panel === "queue" ? "Queue" : "Lyrics"} style={tint} className="music-tint music-panel flex flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2"><h2 className="font-semibold">{p.panel === "queue" ? "Queue" : "Lyrics"}</h2><Button variant="ghost" size="icon" className={round} aria-label="Close panel" onClick={() => p.setPanel(null)}><X /></Button></div>
       {p.panel === "queue" ? <QueueView /> : <LyricsView />}
     </aside>
@@ -170,16 +172,17 @@ export function MusicPlayerUi() {
   const [full, setFull] = useState(false);
   const swipe = useRef<number | null>(null);
   const song = p.queue.current?.song;
+  const tint = playerTint(useBrandColor(song?.cover ?? undefined)) as CSSProperties;
   if (!p.visible || !song) return null;
   const smallest = tuckedSong === song.id;
   const expand = () => { setTuckedSong(null); setFull(true); p.setPanel("now"); };
   const minimize = () => { setFull(false); p.setPanel(null); };
   const tuck = () => { minimize(); setTuckedSong(song.id); };
-  if (smallest && !p.panel) return <><Keyboard /><section data-music-player data-player-mode="smallest" aria-label="Smallest music player" className="music-player-smallest"><button type="button" aria-label={`Show mini player: ${song.title}`} onClick={() => setTuckedSong(null)} className="flex min-h-11 min-w-0 items-center gap-2 pl-1 pr-3"><Art src={song.cover} round className="size-9" /><span className="max-w-40 truncate text-xs font-medium">{song.title}</span><ChevronUp className="size-6 shrink-0" /></button><PlayPause className="size-11" icon="size-5" /></section></>;
+  if (smallest && !p.panel) return <><Keyboard /><section data-music-player data-player-mode="smallest" style={tint} aria-label="Smallest music player" className="music-tint music-player-smallest"><button type="button" aria-label={`Show mini player: ${song.title}`} onClick={() => setTuckedSong(null)} className="flex min-h-11 min-w-0 items-center gap-2 pl-1 pr-3"><Art src={song.cover} round className="size-9" /><span className="max-w-40 truncate text-xs font-medium">{song.title}</span><ChevronUp className="size-6 shrink-0" /></button><PlayPause className="size-11" icon="size-5" /></section></>;
   return (
     <>
       <Keyboard />
-      <section data-music-player data-player-mode="mini" aria-label="Music player">
+      <section data-music-player data-player-mode="mini" style={tint} className="music-tint" aria-label="Music player">
         <div className="relative grid h-16 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center touch-none gap-1 pl-3 pr-2 lg:hidden" onTouchStart={(e) => { swipe.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const from = swipe.current, to = e.changedTouches[0]; swipe.current = null; if (from !== null && to && to.clientY - from > 40) tuck(); }}>
           <ThinProgress />
           <button type="button" className="flex h-full min-w-0 items-center gap-3 text-left" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand}><Art src={song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{song.title}</span>{p.status === "blocked" || p.status === "error" || p.preview ? <Notice className="truncate" /> : <span className="block truncate text-xs text-muted-foreground">{songArtists(song)}</span>}</span></button>
@@ -199,7 +202,7 @@ export function MusicPlayerUi() {
           </div>
         </div>
       </section>
-      {p.panel && (full || !desktop ? <FullPlayer onMinimize={minimize} /> : <SidePanel />)}
+      {p.panel && (full || !desktop ? <FullPlayer onMinimize={minimize} tint={tint} /> : <SidePanel tint={tint} />)}
     </>
   );
 }

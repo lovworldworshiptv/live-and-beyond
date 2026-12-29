@@ -71,6 +71,8 @@ export function useBrandColor(...sources: (string | undefined)[]) {
           return;
         }
       }
+      // Never leave the previous picture's colour behind.
+      if (alive) setRgb(null);
     })();
     return () => {
       alive = false;
