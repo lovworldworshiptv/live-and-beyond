@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, LogOut, ShieldCheck, ChevronDown, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,12 +51,21 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const { user, isAdmin, isCreator, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
+  // Lettflix and LETT Music each search only their own catalogue.
+  const openSearch = useRef(() => {});
+  openSearch.current = () => {
+    if (!inMusic) { setSearchOpen((v) => !v); return; }
+    const field = document.getElementById("music-search");
+    if (field) field.focus();
+    else void navigate({ to: "/music/search", hash: "find" });
+  };
+  const searchLabel = inMusic ? "Search LETT Music" : "Search";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setSearchOpen((v) => !v);
+        openSearch.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -142,20 +151,20 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         <div className="ml-auto flex min-w-0 items-center sm:gap-2">
           <GetAppButton compact />
           <button
-            onClick={() => setSearchOpen(true)}
+            onClick={() => openSearch.current()}
             className="hidden md:flex min-w-0 flex-1 items-center gap-2 px-3 h-11 rounded-md bg-surface text-sm text-[color:var(--secondary-foreground)] hover:text-foreground hover:bg-elevated transition md:w-44 lg:w-56 xl:w-64 overflow-hidden"
-            aria-label="Search"
+            aria-label={searchLabel}
           >
             <Search className="size-4 shrink-0" />
-            <span className="truncate whitespace-nowrap">Search titles, channels, podcasts…</span>
+            <span className="truncate whitespace-nowrap">{inMusic ? "Search songs, artists, playlists…" : "Search titles, channels, podcasts…"}</span>
             <kbd className="ml-auto hidden xl:inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 text-[10px] text-[color:var(--muted-foreground)]">
               ⌘K
             </kbd>
           </button>
           <button
-            onClick={() => setSearchOpen(true)}
+            onClick={() => openSearch.current()}
             className="md:hidden size-11 shrink-0 grid place-items-center rounded-md hover:bg-elevated transition"
-            aria-label="Search"
+            aria-label={searchLabel}
           >
             <Search className="size-5" />
           </button>

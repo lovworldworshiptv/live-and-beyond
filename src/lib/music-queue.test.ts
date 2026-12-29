@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import { addToQueue, advance, EMPTY_QUEUE, goBack, keepAvailable, moveInQueue, pickAutoplay, playNext, startQueue, toggleShuffle, type QueueState } from "./music-queue";
-import { buildCatalog, searchMusic, type MusicSong, type RawMusic } from "./music-catalog";
+import { buildCatalog, lyricLine, lyricsPattern, searchMusic, type MusicSong, type RawMusic } from "./music-catalog";
 import { lineAt, parseLrc } from "./music-lyrics";
 
 const song = (id: string, over: Partial<MusicSong> = {}) => ({ id, title: id, artistId: "x", people: [], genre: null, language: null, free: true, kidsSafe: false, ...over }) as MusicSong;
@@ -67,6 +67,22 @@ describe("catalogue", () => {
   });
   it("finds songs by title and artist together", () => {
     expect(searchMusic(buildCatalog(raw, "2026-12-29", false), "ONE liv").songs.map((s) => s.id)).toEqual(["live"]);
+  });
+  it("searches everything: biographies, credits, album artists and the songs inside playlists", () => {
+    const full = { ...raw, artists: [artist("one", { biography: "Raised in Lagos" }), artist("two")],
+      tracks: [track("live", { credits: "Mixed by Ada" })], albums: [{ id: "al", title: "Harvest", slug: "al", primary_artist_id: "one", status: "approved", deleted_at: null, release_date: null }],
+      albumPeople: [{ album_id: "al", artist_id: "two", role: "main" }], trackPeople: [{ track_id: "live", artist_id: "two", role: "producer" }],
+      playlists: [{ id: "p", title: "Morning", description: null, is_published: true, deleted_at: null, owner_user_id: null }], playlistTracks: [{ playlist_id: "p", track_id: "live" }] } as unknown as RawMusic;
+    const find = (q: string) => { const r = searchMusic(buildCatalog(full, "2026-12-29", false), q); return [r.artists, r.songs, r.albums, r.playlists].map((list) => list.map((x) => x.id)); };
+    expect(find("lagos")).toEqual([["one"], [], [], []]);
+    expect(find("ada")).toEqual([[], ["live"], [], []]);
+    expect(find("two")).toEqual([["two"], ["live"], ["al"], []]);
+    expect(find("live")).toEqual([[], ["live"], [], ["p"]]);
+    expect(find("morning")).toEqual([[], [], [], ["p"]]);
+  });
+  it("matches lyrics by words in order and treats typed symbols literally", () => {
+    expect(lyricsPattern(" you’re 100% good ")).toBe("%you_re%100\\%%good%");
+    expect(lyricLine("First line\nYou’re so Good\nLast", "you're good")).toBe("You’re so Good");
   });
 });
 

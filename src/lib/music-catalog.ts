@@ -58,21 +58,50 @@ export const songsByIds = (c: MusicCatalog, ids: string[]) => { const map = new 
 export const songArtists = (s: MusicSong) => { const guests = s.people.filter((p) => p.role === "featured").map((p) => p.name); return [s.artist, ...s.people.filter((p) => p.role === "main").map((p) => p.name)].join(", ") + (guests.length ? ` ft. ${guests.join(", ")}` : ""); };
 export const totalTime = (songs: MusicSong[]) => { const m = Math.round(songs.reduce((n, s) => n + s.duration, 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(m, songs.length ? 1 : 0)} min`; };
 
-const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-/** Every typed word must appear; names starting with the search come first. */
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[‘’]/g, "'").toLowerCase();
+const searchWords = (query: string) => plain(query).split(/\s+/).filter(Boolean);
+/** Looks through everything stored for LETT Music. Every typed word must appear; names come before details such as credits and biographies. */
 export function searchMusic(c: MusicCatalog, query: string) {
-  const words = plain(query).split(/\s+/).filter(Boolean);
+  const words = searchWords(query);
   if (!words.length) return { songs: [], artists: [], albums: [], playlists: [], top: null };
-  const rank = <T,>(items: T[], name: (t: T) => string, extra: (t: T) => string) => items
-    .flatMap((item) => { const n = plain(name(item)), all = `${n} ${plain(extra(item))}`; return words.every((w) => all.includes(w)) ? [{ item, score: n === words.join(" ") ? 0 : n.startsWith(words.join(" ")) ? 1 : n.includes(words.join(" ")) ? 2 : 3 }] : []; })
+  const phrase = words.join(" ");
+  const rank = <T,>(items: T[], name: (t: T) => string, near: (t: T) => string, details: (t: T) => (string | null | undefined)[]) => items
+    .flatMap((item) => {
+      const n = plain(name(item)), close = `${n} ${plain(near(item))}`;
+      const score = n === phrase ? 0 : n.startsWith(phrase) ? 1 : n.includes(phrase) ? 2 : words.every((w) => close.includes(w)) ? 3
+        : words.every((w) => `${close} ${plain(details(item).filter(Boolean).join(" "))}`.includes(w)) ? 4 : null;
+      return score === null ? [] : [{ item, score }];
+    })
     .sort((a, b) => a.score - b.score);
-  const artists = rank(c.artists, (a) => a.name, () => "");
-  const songs = rank(c.songs, (s) => s.title, (s) => `${songArtists(s)} ${s.album ?? ""} ${s.genre ?? ""}`);
-  const albums = rank(c.albums, (a) => a.title, (a) => c.artists.find((x) => x.id === a.artistIds[0])?.name ?? "");
-  const playlists = rank(c.playlists, (p) => p.title, (p) => p.description ?? "");
-  const best = [artists[0] && { score: artists[0].score, order: 0, artist: artists[0].item }, songs[0] && { score: songs[0].score, order: 1, song: songs[0].item }, albums[0] && { score: albums[0].score, order: 2, album: albums[0].item }]
-    .filter((x): x is Exclude<typeof x, undefined> => !!x).sort((a, b) => a.score - b.score || a.order - b.order)[0];
+  const names = new Map(c.artists.map((a) => [a.id, a.name]));
+  const songById = new Map(c.songs.map((s) => [s.id, s]));
+  const artists = rank(c.artists, (a) => a.name, () => "", (a) => [a.biography]);
+  const songs = rank(c.songs, (s) => s.title, (s) => `${songArtists(s)} ${s.album ?? ""} ${s.genre ?? ""}`, (s) => [...s.people.map((p) => p.name), s.language, s.credits, s.copyright, s.released.slice(0, 4)]);
+  const albums = rank(c.albums, (a) => a.title, (a) => a.artistIds.map((id) => names.get(id) ?? "").join(" "), (a) => [a.description, a.album_type, a.copyright_line, a.release_date?.slice(0, 4)]);
+  const playlists = rank(c.playlists, (p) => p.title, (p) => p.description ?? "", (p) => p.trackIds.flatMap((id) => { const s = songById.get(id); return s ? [s.title, songArtists(s)] : []; }));
+  const best = [artists[0] && { score: artists[0].score, order: 0, artist: artists[0].item }, songs[0] && { score: songs[0].score, order: 1, song: songs[0].item }, albums[0] && { score: albums[0].score, order: 2, album: albums[0].item }, playlists[0] && { score: playlists[0].score, order: 3, playlist: playlists[0].item }]
+    .filter((x): x is Exclude<typeof x, undefined> => !!x && x.score < 4).sort((a, b) => a.score - b.score || a.order - b.order)[0];
   return { artists: artists.map((x) => x.item), songs: songs.map((x) => x.item), albums: albums.map((x) => x.item), playlists: playlists.map((x) => x.item), top: best ?? null };
+}
+
+/** The words in order, on one line or across a line break. Typed % and _ are ordinary characters. */
+export const lyricsPattern = (query: string) => `%${query.trim().replace(/[\\%_]/g, "\\$&").replace(/['‘’]/g, "_").split(/\s+/).join("%")}%`;
+/** The lyric line to show under a song found by its words. */
+export function lyricLine(text: string, query: string) {
+  const words = searchWords(query), lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  return lines.find((l) => words.every((w) => plain(l).includes(w))) ?? lines.find((l) => plain(l).includes(words[0] ?? "")) ?? "";
+}
+/** Lyrics are only for signed-in listeners, so they are searched in the database, never downloaded with the catalogue. */
+export function useLyricsSearch(term: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["music", "lyrics-search", user?.id ?? null, term.toLowerCase()], meta: { persist: false }, enabled: !!user && term.length > 2, staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("music_lyrics").select("track_id, plain_text").eq("status", "approved").ilike("plain_text", lyricsPattern(term)).order("track_id").limit(50);
+      if (error) throw new Error(error.message);
+      return data.map((d) => ({ id: d.track_id, line: lyricLine(d.plain_text ?? "", term) }));
+    },
+  });
 }
 
 async function all<T>(page: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {

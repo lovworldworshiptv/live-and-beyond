@@ -72,11 +72,12 @@ export function CardSkeletons({ shape, count = 6 }: { shape: keyof typeof FRAME;
   );
 }
 
-export function SearchField({ value, onChange, label, className }: { value: string; onChange: (value: string) => void; label: string; className?: string }) {
+export function SearchField({ id, value, onChange, label, className }: { id?: string; value: string; onChange: (value: string) => void; label: string; className?: string }) {
   return (
     <div className={cn("relative min-w-0", className)}>
       <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
+        id={id}
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
