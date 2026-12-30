@@ -32,6 +32,15 @@ export const completeMusicUpload = createServerFn({ method: "POST" })
     return finishMusicUpload(data, context.userId);
   });
 
+export const getSongDownload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ trackId }).parse(d))
+  .handler(async ({ data, context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { songDownload } = await import("./music.server");
+    return songDownload(data.trackId, context.userId, country());
+  });
+
 const country = () => getRequest().headers.get("cf-ipcountry") ?? "";
 
 export const getMusicAccess = createServerFn({ method: "GET" })

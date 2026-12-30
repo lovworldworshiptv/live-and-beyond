@@ -89,7 +89,7 @@ const verticals = [
 const plans = [
   {
     name: "Studio",
-    price: "$499",
+    price: "Coming soon",
     tag: "Creators & small networks",
     features: [
       "Up to 5 channels",
@@ -278,7 +278,7 @@ function EnterprisePage() {
               <div className="mt-1 text-2xl font-bold">{p.name}</div>
               <div className="mt-3 text-4xl font-extrabold tracking-tight">
                 {p.price}
-                {p.price !== "Custom" && (
+                {p.price.startsWith("$") && (
                   <span className="text-base font-normal text-[color:var(--muted-foreground)]">
                     /mo
                   </span>

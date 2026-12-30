@@ -11,7 +11,6 @@
 - [x] Add the ten requested shelves below the featured banner with modern artwork-led cards and honest empty states.
 - [x] Remove Back from the LETT Music homepage only; retain it on other pages.
 - [x] Verify responsive shelves at eight widths and catalogue selection tests; three player sizes kept real playback and its source/position at 390/1024/1280px.
-- [ ] Free audio-file downloads await owner confirmation of download rights; streaming permission alone is not download permission.
 
 
 ## UI upgrade, new hero and LETT Music (9 phases, one at a time; wait for the owner's "next phase")
@@ -263,11 +262,16 @@
 - [x] Watch hours, Featured and trending: repeated calls no longer inflate plays or watch time (limits per viewer and per signed-out network, published items only).
 
 ## Phase 7: one Lettflix subscription (closed to visitors until the owner opens it)
-- [ ] Espees first, following Loveworld Music Karaoke+: 5 monthly, 25 for 6 months, 50 yearly.
-- [ ] One subscription opens Lettflix and LETT Music; the 3-day trial opens Premium songs and channels.
-- [ ] Pricing, Account > Subscription, payment return page, Admin > Subscriptions, hourly rechecks and reminders.
-- [ ] Say "coming soon" for creators' billing.
-- [ ] Artist statements from confirmed income.
+- [x] Espees first, following Loveworld Music Karaoke+: 5 monthly, 25 for 6 months, 50 yearly.
+- [x] One subscription opens Lettflix and LETT Music; the 3-day trial opens Premium songs and channels.
+- [x] Pricing, Account > Subscription, payment return page, Admin > Subscriptions, hourly rechecks and reminders.
+- [x] Say "coming soon" for creators' billing.
+- [x] Artist statements from confirmed income.
 - [ ] Dollar cards: hidden until Squad approves USD; build renewals when it does.
 - [ ] Google Play verification and app downloads: needs the owner's Google Play access.
-- [ ] Free or Premium for movies, series, podcasts and radio: show the owner the design first.
+- [x] Free or Premium for on-demand titles and radio: Premium by default, Admin picks what is Free; locks start only when plans open.
+- [x] LETT Music lyrics are Premium.
+- [x] Admin marks songs as a free download.
+- [ ] Owner: Espees wallet, then approve the Pricing wording and open paid plans.
+- [ ] Updated Android app that opens Premium films and radio, before plans open.
+- [ ] Films also in the free Lettflix Movies playlist can still be watched there; the playlist needs its own protection to lock them fully.

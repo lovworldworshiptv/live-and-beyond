@@ -9,7 +9,7 @@ import { canWatchChannel } from "@/lib/channel-watch";
  * it to an absolute Cloudflare CDN URL so renditions and segments continue to be
  * delivered straight from the edge (no media passes through this worker).
  *
- * Free channels are open to everyone. Premium channels need a signed-in viewer with a paid plan; their
+ * Free channels are open to everyone. Premium channels need a signed-in viewer with a plan or trial; their
  * real address lives in `channel_private_streams`, which no browser can read.
  */
 async function findChannel(slug: string) {
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/api/public/stream/$slug")({
         const channel = await findChannel(slug);
         if (!channel) return new Response("Not found", { status: 404 });
         if (!(await hasPaidAccess(request, channel.access))) {
-          return new Response("This channel needs a paid plan", { status: 403, headers: { "cache-control": "no-store" } });
+          return new Response("This channel needs a Lettflix plan", { status: 403, headers: { "cache-control": "no-store" } });
         }
 
         const upstream = await resolveUpstream(channel);

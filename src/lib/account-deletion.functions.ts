@@ -33,6 +33,9 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       const { deletePersonalMusic } = await import("./music.server");
       const musicError = await deletePersonalMusic(userId);
       if (musicError) throw new Error(musicError);
+      const { forgetBilling } = await import("./billing.server");
+      const billingError = await forgetBilling(userId);
+      if (billingError) throw new Error(billingError);
       await supabaseAdmin.from("playback_events").update({ user_id: null }).eq("user_id", userId);
       const { error: profileError } = await supabaseAdmin.from("profiles").delete().eq("id", userId);
       if (profileError) throw new Error(`profiles: ${profileError.message}`);

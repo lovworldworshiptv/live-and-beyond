@@ -12,7 +12,7 @@ type Credit = { artist_id: string; role: string };
 export type MusicSong = {
   id: string; title: string; slug: string; albumId: string | null; album: string | null; albumSlug: string | null; artistId: string; artist: string; artistSlug: string;
   people: { id: string; name: string; slug: string; role: string }[]; cover: string | null; duration: number; genre: string | null; language: string | null; credits: string | null; copyright: string | null;
-  released: string; kidsSafe: boolean; free: boolean; blocked: string[]; featured: boolean; disc: number; number: number;
+  released: string; kidsSafe: boolean; free: boolean; download: boolean; blocked: string[]; featured: boolean; disc: number; number: number;
 };
 export type MusicPlaylist = Rows["music_playlists"]["Row"] & { trackIds: string[] };
 export type MusicCatalog = { artists: MusicArtist[]; albums: (MusicAlbum & { artistIds: string[] })[]; songs: MusicSong[]; playlists: MusicPlaylist[]; popular: Record<string, number> };
@@ -37,7 +37,7 @@ export function buildCatalog(raw: RawMusic, today: string, kids: boolean): Music
       id: t.id, title: t.title, slug: t.slug, albumId: t.album_id, album: album?.title ?? null, albumSlug: album?.slug ?? null, artistId: artist.id, artist: artist.name, artistSlug: artist.slug,
       people: (people.get(t.id) ?? []).flatMap((p) => { const a = byId.get(p.artist_id); return a ? [{ id: a.id, name: a.name, slug: a.slug, role: p.role }] : []; }),
       cover: t.cover_url || album?.cover_url || null, duration: t.duration_seconds, genre: t.genre, language: t.language, credits: t.credits, copyright: t.copyright_line || album?.copyright_line || null,
-      released: t.release_date || album?.release_date || t.created_at.slice(0, 10), kidsSafe: t.kids_safe, free: t.access === "free", blocked: t.blocked_countries, featured: t.is_featured, disc: t.disc_number, number: t.track_number ?? 9999,
+      released: t.release_date || album?.release_date || t.created_at.slice(0, 10), kidsSafe: t.kids_safe, free: t.access === "free", download: t.free_download === true, blocked: t.blocked_countries, featured: t.is_featured, disc: t.disc_number, number: t.track_number ?? 9999,
     }];
   });
   const songIds = new Set(songs.map((s) => s.id));

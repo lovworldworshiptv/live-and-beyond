@@ -13,9 +13,12 @@ import { Button } from "@/components/ui/button";
 import { AvatarChooser } from "@/components/avatar-picker";
 import { changeAccountPassword } from "@/lib/account-actions";
 import { BrandLoader } from "@/components/brand-loader";
+import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 
 
 export const Route = createFileRoute("/account")({
+  // Alerts and links open the section they are about.
+  validateSearch: (s: Record<string, unknown>): { section?: string } => (typeof s["section"] === "string" ? { section: s["section"] } : {}),
   head: () => ({
     meta: [
       { property: "og:title", content: "Account Settings \u2014 Lettflix" },
@@ -42,10 +45,12 @@ const sections = [
 function AccountPage() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
-  useEffect(() => { if (!loading && !user) void navigate({ to: "/auth", search: { redirect: "/account" }, replace: true }); }, [user, loading, navigate]);
+  const { section } = Route.useSearch();
+  const active = sections.find((s) => s.id === section)?.id ?? "profile";
+  const setActive = (id: (typeof sections)[number]["id"]) => void navigate({ to: "/account", search: { section: id }, replace: true });
+  useEffect(() => { if (!loading && !user) void navigate({ to: "/auth", search: { redirect: section ? `/account?section=${section}` : "/account" }, replace: true }); }, [user, loading, navigate, section]);
   const { profile, setProfile } = useProfile();
   const { settings, setSettings } = useSettings();
-  const [active, setActive] = useState<(typeof sections)[number]["id"]>("profile");
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
 
@@ -268,8 +273,8 @@ function AccountPage() {
           )}
 
           {active === "billing" && (
-            <Card title="Subscription" subtitle="No verified subscription or billing record is available.">
-              <Button asChild><Link to="/pricing">Explore plans</Link></Button>
+            <Card title="Subscription" subtitle="Your plan and payments.">
+              <SubscriptionPanel />
             </Card>
           )}
 

@@ -513,6 +513,19 @@
       return Promise.reject(new Error("This radio station is not available right now."));
     },
     /** Fire-and-forget analytics for creator Studio (playback_events). */
+    /** A Premium title or station carries our own address; the server swaps it for the real one after checking the plan. */
+    unlock: function (src, retried) {
+      var locked = /^https:\/\/[^/]+(\/api\/public\/watch\/(?:title|radio)\/[0-9a-f-]{36})$/.exec(src.url || "");
+      if (!locked) return Promise.resolve(src);
+      var token = Auth.token();
+      return fetch(LETT_CONFIG.API_ORIGIN + locked[1], token ? { headers: { Authorization: "Bearer " + token } } : {}).then(function (r) {
+        if (r.status === 401 && token && retried !== true) return Auth.refresh().then(function () { return Playback.unlock(src, true); });
+        if (r.status === 401) throw new Error("This is Premium. Sign in to your Lettflix account to play it.");
+        if (r.status === 403) throw new Error("This is Premium. Choose a plan or start your free trial at lettflix.com/pricing.");
+        if (!r.ok) throw new Error("This isn't available to play right now.");
+        return r.json().then(function (body) { return Object.assign({}, src, { url: body.url }); });
+      });
+    },
     record: function (src, event, seconds) {
       var service = src.kind === "title" ? (src.isAudio ? "podcast" : "vod") : src.kind === "radio" || src.isAudio ? "radio" : "tv";
       rest("playback_events", "", {

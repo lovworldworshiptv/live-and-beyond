@@ -108,7 +108,7 @@ export function useHlsAttach(
       hls.on(Hls.Events.MANIFEST_PARSED, publish);
       hls.on(Hls.Events.MANIFEST_PARSED, start);
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal && !disposed) errorRef.current?.(data.response?.code === 403 && src.includes("/api/public/stream/") ? "This channel needs a paid plan." : "This stream is unavailable. Tap play to retry.");
+        if (data.fatal && !disposed) errorRef.current?.(data.response?.code === 403 && src.includes("/api/public/stream/") ? "This channel needs a Lettflix plan." : "This stream is unavailable. Tap play to retry.");
       });
       // Viewer preferences: preferred audio language and captions, when the stream offers them.
       const matches = (lang: string | undefined, want: string) => !!lang && lang.toLowerCase().startsWith(want);

@@ -1,4 +1,5 @@
 import type { NowPlaying } from "./radio.functions";
+import { isPremiumSource } from "./premium-source";
 
 export async function resolveRadioNowPlaying(channelId: string): Promise<NowPlaying> {
     const { createClient } = await import("@supabase/supabase-js");
@@ -41,14 +42,19 @@ export async function resolveRadioNowPlaying(channelId: string): Promise<NowPlay
     };
 
     if (row.metadata_provider === "manual") return manual;
-    const metadataUrl = row.metadata_url || automaticMetadataUrl(row.stream_url);
+    let stream: string | null = row.stream_url;
+    if (isPremiumSource(stream)) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      stream = (await supabaseAdmin.from("private_addresses").select("stream_url").eq("kind", "radio").eq("item_id", channelId).maybeSingle()).data?.stream_url ?? null;
+    }
+    const metadataUrl = row.metadata_url || automaticMetadataUrl(stream);
     if (!metadataUrl) return manual;
 
     try {
       const res = await fetch(metadataUrl, { headers: { accept: "application/json, text/plain" }, signal: AbortSignal.timeout(5000), redirect: "error" });
       if (!res.ok) return manual;
       const text = await res.text();
-      const parsed = parseNowPlaying(row.metadata_provider === "shoutcast" ? "shoutcast" : "icecast", text, row.stream_url ?? undefined);
+      const parsed = parseNowPlaying(row.metadata_provider === "shoutcast" ? "shoutcast" : "icecast", text, stream ?? undefined);
       return {
         title: parsed.title ?? manual.title,
         artist: parsed.artist ?? manual.artist,

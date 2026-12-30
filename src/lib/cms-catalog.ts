@@ -5,6 +5,7 @@ import { channelArtwork } from "./channel-artwork";
 import { resolveScheduledNowPlaying } from "./reminder-schedule";
 import { useViewerProfiles } from "./viewer-profiles";
 import { filterForViewer } from "./viewer-content";
+import { isPremiumSource } from "./premium-source";
 
 const staticChannelMap = new Map(staticChannels.map((c) => [c.id, c]));
 const staticTitleMap = new Map(staticTitles.map((t) => [t.id, t]));
@@ -130,6 +131,7 @@ export function mapTitleRow(r: TitleRow): Title {
     featured: r.is_featured ?? fallback?.featured,
     cast: (r.cast_list && r.cast_list.length ? r.cast_list : fallback?.cast) ?? undefined,
     streamUrl: r.stream_url ?? fallback?.streamUrl ?? undefined,
+    premium: isPremiumSource(r.stream_url),
     publishedAt: (r as { created_at?: string }).created_at,
     freshOverride: ((r as { fresh_override?: string }).fresh_override ?? "auto") as "auto" | "on" | "off",
   };

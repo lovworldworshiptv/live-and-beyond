@@ -220,14 +220,21 @@ export type Database = {
           checkout_url: string | null
           created_at: string
           currency: string
+          decided_at: string | null
+          decided_by: string | null
+          decline_reason: string | null
           fee_minor: number | null
           id: string
           kind: string
           months: number
           paid_at: string | null
+          payer_kingschat: string | null
+          payer_name: string | null
           period_end: string | null
           period_start: string | null
           plan_id: string
+          proof_hash: string | null
+          proof_path: string | null
           provider: string
           provider_ref: string | null
           reference: string
@@ -249,14 +256,21 @@ export type Database = {
           checkout_url?: string | null
           created_at?: string
           currency: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decline_reason?: string | null
           fee_minor?: number | null
           id?: string
           kind?: string
           months: number
           paid_at?: string | null
+          payer_kingschat?: string | null
+          payer_name?: string | null
           period_end?: string | null
           period_start?: string | null
           plan_id: string
+          proof_hash?: string | null
+          proof_path?: string | null
           provider: string
           provider_ref?: string | null
           reference: string
@@ -277,14 +291,21 @@ export type Database = {
           checkout_url?: string | null
           created_at?: string
           currency?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decline_reason?: string | null
           fee_minor?: number | null
           id?: string
           kind?: string
           months?: number
           paid_at?: string | null
+          payer_kingschat?: string | null
+          payer_name?: string | null
           period_end?: string | null
           period_start?: string | null
           plan_id?: string
+          proof_hash?: string | null
+          proof_path?: string | null
           provider?: string
           provider_ref?: string | null
           reference?: string
@@ -318,6 +339,7 @@ export type Database = {
           price_usd_minor: number
           updated_at: string
           usd_changed_at: string | null
+          usd_confirmed: boolean
         }
         ComputedFields: never
         Insert: {
@@ -328,6 +350,7 @@ export type Database = {
           price_usd_minor: number
           updated_at?: string
           usd_changed_at?: string | null
+          usd_confirmed?: boolean
         }
         Update: {
           id?: string
@@ -337,6 +360,7 @@ export type Database = {
           price_usd_minor?: number
           updated_at?: string
           usd_changed_at?: string | null
+          usd_confirmed?: boolean
         }
         Relationships: []
       }
@@ -344,6 +368,8 @@ export type Database = {
         Row: {
           card_enabled: boolean
           espees_enabled: boolean
+          espees_username: string | null
+          espees_wallet: string | null
           id: boolean
           is_open: boolean
           trial_days: number
@@ -353,6 +379,8 @@ export type Database = {
         Insert: {
           card_enabled?: boolean
           espees_enabled?: boolean
+          espees_username?: string | null
+          espees_wallet?: string | null
           id?: boolean
           is_open?: boolean
           trial_days?: number
@@ -361,6 +389,8 @@ export type Database = {
         Update: {
           card_enabled?: boolean
           espees_enabled?: boolean
+          espees_username?: string | null
+          espees_wallet?: string | null
           id?: boolean
           is_open?: boolean
           trial_days?: number
@@ -992,6 +1022,7 @@ export type Database = {
       }
       cms_titles: {
         Row: {
+          access: string
           backdrop_url: string | null
           cast_list: string[]
           channel_id: string | null
@@ -1023,6 +1054,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access?: string
           backdrop_url?: string | null
           cast_list?: string[]
           channel_id?: string | null
@@ -1053,6 +1085,7 @@ export type Database = {
           year?: number | null
         }
         Update: {
+          access?: string
           backdrop_url?: string | null
           cast_list?: string[]
           channel_id?: string | null
@@ -2448,6 +2481,7 @@ export type Database = {
           deleted_at: string | null
           disc_number: number
           duration_seconds: number
+          free_download: boolean
           genre: string | null
           id: string
           is_featured: boolean
@@ -2479,6 +2513,7 @@ export type Database = {
           deleted_at?: string | null
           disc_number?: number
           duration_seconds?: number
+          free_download?: boolean
           genre?: string | null
           id?: string
           is_featured?: boolean
@@ -2509,6 +2544,7 @@ export type Database = {
           deleted_at?: string | null
           disc_number?: number
           duration_seconds?: number
+          free_download?: boolean
           genre?: string | null
           id?: string
           is_featured?: boolean
@@ -3262,6 +3298,28 @@ export type Database = {
         }
         Relationships: []
       }
+      private_addresses: {
+        Row: {
+          item_id: string
+          kind: string
+          stream_url: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          kind: string
+          stream_url: string
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          kind?: string
+          stream_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -3298,6 +3356,7 @@ export type Database = {
       }
       radio_settings: {
         Row: {
+          access: string
           artwork_url: string | null
           bitrate_kbps: number
           channel_id: string
@@ -3317,6 +3376,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access?: string
           artwork_url?: string | null
           bitrate_kbps?: number
           channel_id: string
@@ -3335,6 +3395,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access?: string
           artwork_url?: string | null
           bitrate_kbps?: number
           channel_id?: string
@@ -3429,6 +3490,10 @@ export type Database = {
         }
         Returns: number
       }
+      billing_admin_decide: {
+        Args: { _approve: boolean; _order_id: string; _reason?: string }
+        Returns: undefined
+      }
       billing_admin_orders: {
         Args: { _before?: string; _search?: string; _status?: string }
         Returns: {
@@ -3451,6 +3516,25 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      billing_admin_payments: {
+        Args: { _before?: string; _search?: string; _status?: string }
+        Returns: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          email: string
+          has_proof: boolean
+          id: string
+          note: string
+          payer_kingschat: string
+          payer_name: string
+          period_end: string
+          plan_id: string
+          provider: string
+          reference: string
+          status: string
+        }[]
+      }
       billing_admin_price: {
         Args: { _esp: number; _plan_id: string; _usd: number }
         Returns: number
@@ -3461,6 +3545,19 @@ export type Database = {
       }
       billing_admin_save: {
         Args: { _card: boolean; _espees: boolean; _open: boolean }
+        Returns: undefined
+      }
+      billing_admin_set_price: {
+        Args: { _esp: number; _plan_id: string }
+        Returns: number
+      }
+      billing_admin_settings: {
+        Args: {
+          _espees: boolean
+          _open: boolean
+          _username: string
+          _wallet: string
+        }
         Returns: undefined
       }
       billing_apply_google: {
@@ -3486,6 +3583,7 @@ export type Database = {
       billing_email_hash: { Args: { _user_id: string }; Returns: string }
       billing_forget_user: { Args: { _user_id: string }; Returns: undefined }
       billing_housekeeping: { Args: Record<PropertyKey, never>; Returns: Json }
+      billing_is_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       billing_lock: { Args: { _user_id: string }; Returns: undefined }
       billing_mine: { Args: Record<PropertyKey, never>; Returns: Json }
       billing_money: {
@@ -3505,6 +3603,7 @@ export type Database = {
       }
       billing_offer: { Args: Record<PropertyKey, never>; Returns: Json }
       billing_paid_until: { Args: { _user_id: string }; Returns: string }
+      billing_plan_name: { Args: { _plan_id: string }; Returns: string }
       billing_prepare_order: {
         Args: {
           _plan_id: string
@@ -3520,14 +3619,21 @@ export type Database = {
           checkout_url: string | null
           created_at: string
           currency: string
+          decided_at: string | null
+          decided_by: string | null
+          decline_reason: string | null
           fee_minor: number | null
           id: string
           kind: string
           months: number
           paid_at: string | null
+          payer_kingschat: string | null
+          payer_name: string | null
           period_end: string | null
           period_start: string | null
           plan_id: string
+          proof_hash: string | null
+          proof_path: string | null
           provider: string
           provider_ref: string | null
           reference: string
@@ -3584,6 +3690,17 @@ export type Database = {
         Returns: string
       }
       billing_start_trial: { Args: Record<PropertyKey, never>; Returns: string }
+      billing_submit_espees: {
+        Args: {
+          _kingschat: string
+          _name: string
+          _plan_id: string
+          _proof_hash: string
+          _proof_path: string
+          _user_id: string
+        }
+        Returns: string
+      }
       billing_tell: {
         Args: { _body: string; _title: string; _user_id: string }
         Returns: undefined
@@ -3596,6 +3713,7 @@ export type Database = {
         Args: { _channel_id: string; _user_id: string }
         Returns: boolean
       }
+      can_read_lyrics: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_read_ppv_finance: { Args: { _order_id: string }; Returns: boolean }
       channel_follower_count: { Args: { _channel_id: string }; Returns: number }
       channel_view_stats: {
@@ -3800,6 +3918,13 @@ export type Database = {
           stream_uid: string
         }[]
       }
+      premium_address: {
+        Args: { _item_id: string; _kind: string; _user_id: string }
+        Returns: {
+          allowed: boolean
+          stream_url: string
+        }[]
+      }
       prepare_ppv_order: {
         Args: { _event_id: string; _reference: string; _user_id: string }
         Returns: {
@@ -3901,6 +4026,10 @@ export type Database = {
       review_ppv_spotlight: {
         Args: { _approve: boolean; _note: string; _request_id: string }
         Returns: undefined
+      }
+      set_content_access: {
+        Args: { _access: string; _ids: string[]; _kind: string }
+        Returns: number
       }
       trending_on_demand_rankings: {
         Args: Record<PropertyKey, never>

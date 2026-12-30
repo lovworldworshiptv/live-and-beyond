@@ -1,10 +1,12 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ShareMenu } from "./share-menu";
 import { Mic, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import Hls from "hls.js";
+import { toast } from "sonner";
+import { isPremiumSource, openPremiumSource } from "@/lib/premium-source";
 import { Button } from "@/components/ui/button";
 import type { RadioStation } from "@/lib/radio";
 import { getRadioNowPlaying } from "@/lib/radio.functions";
@@ -43,6 +45,7 @@ export function useRadio() {
 
 export function RadioPlayerProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const trackedStation = useRef<RadioStation | null>(null);
   const playbackStarted = useRef(false);
@@ -74,12 +77,13 @@ export function RadioPlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     if (!audio || !station?.streamUrl) return;
     setError(null);
-    const src = station.streamUrl;
+    let disposed = false;
+    let close = () => {};
+    const open = (src: string) => {
     // This provider advertises CORS; other providers remain unrestricted for playback.
     audio.crossOrigin = /^https:\/\/[^/]*radiolize\.com(?::\d+)?\//i.test(src) ? "anonymous" : null;
     hlsRef.current?.destroy();
     hlsRef.current = null;
-    let disposed = false;
     const start = () => {
       void startMediaPlayback(audio).catch(() => {
         if (!disposed) { setPlaying(false); setError("Playback could not start. Tap play to retry."); }
@@ -99,15 +103,24 @@ export function RadioPlayerProvider({ children }: { children: ReactNode }) {
       audio.src = src;
       audio.load();
     } else start();
+    close = () => audio.removeEventListener("loadedmetadata", start);
+    };
+    if (!isPremiumSource(station.streamUrl)) open(station.streamUrl);
+    else void openPremiumSource(station.streamUrl).then((premium) => {
+      if (disposed) return;
+      if (premium.ok) { open(premium.url); return; }
+      setError("This station is Premium.");
+      toast("This station is Premium", { description: "Choose a Lettflix plan or start your free trial to listen.", action: { label: "See plans", onClick: () => void navigate({ to: "/pricing" }) }, duration: 10_000 });
+    }).catch(() => { if (!disposed) setError("Station unavailable. Try again shortly."); });
 
     return () => {
       disposed = true;
-      audio.removeEventListener("loadedmetadata", start);
+      close();
       audio.pause();
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-  }, [station]);
+  }, [station, navigate]);
 
   useEffect(() => {
     trackedStation.current = station;

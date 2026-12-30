@@ -37,12 +37,12 @@ describe("channel stream address", () => {
     expect(await response.text()).not.toContain("cdn.example.com");
     expect(upstream).not.toHaveBeenCalled();
   });
-  it.each(["none", "trial"])("refuses a signed-in viewer whose plan is %s", async (plan) => {
-    Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan });
+  it("refuses a signed-in viewer without a plan", async () => {
+    Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan: "none" });
     expect((await open()).status).toBe(403);
   });
-  it("opens a premium channel for a signed-in viewer with a paid plan", async () => {
-    Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan: "paid" });
+  it.each(["trial", "paid"])("opens a premium channel for a signed-in viewer whose plan is %s", async (plan) => {
+    Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan });
     const response = await open();
     expect(response.status).toBe(200);
     expect(upstream.mock.calls[0]?.[0]).toBe(HIDDEN);

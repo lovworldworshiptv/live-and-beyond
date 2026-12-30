@@ -17,7 +17,8 @@ import { mapChannelRow } from "@/lib/cms-catalog";
 import { useHlsAttach } from "@/hooks/use-hls";
 import { QualityMenu } from "@/components/quality-menu";
 import { usePlayerFullscreen } from "@/components/player-fullscreen";
-import { protectedChannelSrc } from "@/lib/stream-src";
+import { needsSignedStream, protectedChannelSrc } from "@/lib/stream-src";
+import { PremiumGate, usePlanOffer, usePremiumSource } from "@/components/billing/premium-gate";
 import { resolveVideoSource } from "@/lib/video-source";
 import { YoutubePlayer } from "@/components/youtube-player";
 import { useFollowing, useReminders, useSettings } from "@/lib/personal";
@@ -250,11 +251,16 @@ function ChannelPage() {
   const useAccountFollow = signedIn && !active;
   const isFollowing = useAccountFollow ? followingDb : isFollowingLocal(channel?.id ?? "");
 
-  const streamSrc =
+  const chosenSrc =
     liveUrl ||
     playout?.asset.source_url ||
     channel?.streamUrl ||
     (channel?.streamKind === "radio" && radio?.is_enabled ? radio.stream_url ?? "" : "");
+  const premiumRadio = usePremiumSource(chosenSrc);
+  const streamSrc = premiumRadio.src ?? "";
+  const { mine } = usePlanOffer();
+  // The stream address checks the plan again; this only explains it before anyone presses play.
+  const needsPlan = premiumRadio.state === "locked" || (needsSignedStream(protectedChannelSrc(channelId, streamSrc) ?? "") && !!mine && mine.plan === "none") || (needsSignedStream(protectedChannelSrc(channelId, streamSrc) ?? "") && !signedIn);
   // Live/HLS sources are played through the same-origin manifest proxy so the
   // Cloudflare playback URL is never exposed in the DOM.
   const ytSource = resolveVideoSource(streamSrc);
@@ -462,7 +468,7 @@ function ChannelPage() {
             )}
           </div>
 
-          {!playing && (
+          {!playing && !needsPlan && (
             <Button variant="ghost" onClick={startPlayback} className="absolute inset-0 size-full grid place-items-center group hover:bg-transparent" aria-label={isRadio ? "Listen live" : "Watch live"}>
               <div
                 className="size-[46px] sm:size-[92px] rounded-full bg-white/95 grid place-items-center transition group-hover:scale-110"
@@ -507,6 +513,7 @@ function ChannelPage() {
               <span>{formatSlotTime(currentNowPlaying.endsAt)}</span>
             </div>
           </div>
+          {needsPlan && !playing && <PremiumGate what={isRadio ? "station" : "channel"} />}
           {playbackError && <div role="alert" className="pointer-events-none absolute bottom-2 inset-x-2 rounded bg-background/90 px-3 py-2 text-center text-xs text-foreground">{playbackError}</div>}
         </div>
         {!isRadio && (

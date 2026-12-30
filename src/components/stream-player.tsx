@@ -12,6 +12,7 @@ import { createOnDemandStartTracker } from "@/lib/on-demand-start";
 import { resolveVideoSource } from "@/lib/video-source";
 import { pauseAllMedia, pauseOtherMedia, registerMediaElement } from "@/lib/media-playback";
 import { YoutubePlayer } from "./youtube-player";
+import { PremiumGate, usePremiumSource } from "./billing/premium-gate";
 import { NextOnDemand, type NextOnDemandTitle } from "./next-on-demand";
 
 type Props = {
@@ -31,7 +32,21 @@ type Props = {
   startFromBeginning?: boolean;
 };
 
-export function StreamPlayer({
+/** Free videos play as before. A Premium one opens only once our server has checked the viewer's plan. */
+export function StreamPlayer(props: Props) {
+  const premium = usePremiumSource(props.src);
+  if (premium.state === "open") return <OpenStreamPlayer {...props} src={premium.src} />;
+  const { kind = "video", poster, posterFallback, className } = props;
+  return (
+    <div data-video-player={kind === "video" || undefined} className={`relative overflow-hidden rounded-lg border border-border bg-background ${className ?? "aspect-video"}`}>
+      {poster && <MovieArtwork src={poster} fallbackSrc={posterFallback} alt="" className="absolute inset-0 size-full object-cover opacity-60" />}
+      {premium.state === "locked" ? <PremiumGate what={kind === "audio" ? "podcast" : "video"} />
+        : <div role="status" className="absolute inset-0 grid place-items-center bg-background/70 text-center">{premium.state === "loading" ? "Checking your plan…" : <div><p>This didn't open. Check your connection.</p><Button className="mt-3 h-11" onClick={premium.retry}>Try again</Button></div>}</div>}
+    </div>
+  );
+}
+
+function OpenStreamPlayer({
   src,
   titleId,
   analyticsTitleId,

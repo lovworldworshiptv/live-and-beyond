@@ -52,7 +52,7 @@ const FAQS = [
   },
   {
     q: "How much does Lettflix cost?",
-    a: "Creating an account and watching free channels, radio and on-demand titles costs nothing. Paid plans are not open yet. Some live events are sold separately, with the price shown before you pay.",
+    a: "Creating an account and watching free channels, radio and on-demand titles costs nothing. The Pricing page shows whether paid plans are open and what they cost. Some live events are sold separately, with the price shown before you pay.",
   },
   {
     q: "Where can I watch?",
@@ -60,7 +60,7 @@ const FAQS = [
   },
   {
     q: "Is there a subscription to cancel?",
-    a: "No. Lettflix does not charge a subscription today. The price and cancellation terms will be on the pricing page before paid plans open.",
+    a: "No. A Lettflix plan never renews by itself, so there is nothing to cancel. You choose when to pay again.",
   },
   {
     q: "Is there content for kids?",

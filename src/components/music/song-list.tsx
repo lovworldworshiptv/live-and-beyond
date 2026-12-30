@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, ListEnd, ListPlus, ListStart, Lock, MicVocal, MoreHorizontal, Music2, Pause, Play, Share2, UserRound, Disc3, Info, Trash2, Loader2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { getSongDownload } from "@/lib/music.functions";
+import { Download, Heart, ListEnd, ListPlus, ListStart, Lock, MicVocal, MoreHorizontal, Music2, Pause, Play, Share2, UserRound, Disc3, Info, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDuration } from "@/lib/music-access";
@@ -42,6 +44,17 @@ export function SongMenu({ song, open, onOpenChange, onRemove, className }: { so
   const mine = catalog?.playlists.filter((p) => p.owner_user_id && p.owner_user_id === userId) ?? [];
   const liked = saved.tracks.includes(song.id);
 
+  const openDownload = useServerFn(getSongDownload);
+  async function download() {
+    if (!userId) { toast("Sign in to download this song"); return; }
+    try {
+      const { url } = await openDownload({ data: { trackId: song.id } });
+      if (!url) { toast.error("This song isn't available to download right now."); return; }
+      const link = document.createElement("a");
+      link.href = url; link.click();
+    } catch { toast.error("The download didn't start. Try again."); }
+  }
+
   async function addTo(playlistId: string | null) {
     if (!userId) { void toggle("track", song.id); return; }
     let id = playlistId, position = mine.find((p) => p.id === playlistId)?.trackIds.length ?? 0;
@@ -77,6 +90,7 @@ export function SongMenu({ song, open, onOpenChange, onRemove, className }: { so
           <DropdownMenuItem asChild><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={() => player.setPanel(null)}><UserRound />Go to artist</Link></DropdownMenuItem>
           {song.albumSlug && <DropdownMenuItem asChild><Link to="/music/album/$slug" params={{ slug: song.albumSlug }} onClick={() => player.setPanel(null)}><Disc3 />Go to album</Link></DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => { if (player.queue.current?.song.id !== song.id) player.play([song], 0, "other"); if (userId) player.setPanel("lyrics"); }}><MicVocal />View lyrics</DropdownMenuItem>
+          {song.download && <DropdownMenuItem onSelect={() => void download()}><Download />Download free</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => setCredits(true)}><Info />View credits</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void shareSong(song)}><Share2 />Share</DropdownMenuItem>
         </DropdownMenuContent>

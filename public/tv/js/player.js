@@ -22,7 +22,7 @@
     if (!nextTitle) return;
     var title = nextTitle, generation = loadGeneration;
     cancelNext();
-    Playback.resolveTitle(title.slug, false).then(function (s) {
+    Playback.resolveTitle(title.slug, false).then(Playback.unlock).then(function (s) {
       if (generation !== loadGeneration) return;
       if (src && started) Playback.record(src, "stop", seconds % 30);
       load(s); Nav.focus(ui.play);
@@ -122,7 +122,7 @@
       hls.on(Hls.Events.MANIFEST_PARSED, function () { if (generation === loadGeneration) startPlayback(); });
       hls.on(Hls.Events.ERROR, function (e, d) {
         if (!d.fatal) return;
-        if (d.response && d.response.code === 403 && url.indexOf("/api/public/stream/") > 0) fail("This channel needs a paid plan.");
+        if (d.response && d.response.code === 403 && url.indexOf("/api/public/stream/") > 0) fail("This channel needs a Lettflix plan. Choose one at lettflix.com/pricing.");
         else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
         else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
         else fail("This stream can't play right now.");
@@ -425,7 +425,7 @@
     root.className = "player buffering controls";
     ui.error.innerHTML = ""; Nav.focus(ui.play);
     var generation = ++loadGeneration;
-    retryResolver().then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message || "This isn't available to play yet."); });
+    retryResolver().then(Playback.unlock).then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message || "This isn't available to play yet."); });
   }
   function open(resolver, closed) {
     if (window.Music) window.Music.pause(); // last action wins

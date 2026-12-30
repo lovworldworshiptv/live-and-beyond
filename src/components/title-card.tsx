@@ -7,6 +7,7 @@ import { useHlsAttach } from "@/hooks/use-hls";
 import { ShareMenu } from "./share-menu";
 import type { Title } from "@/lib/catalog";
 import { MovieArtwork } from "./movie-artwork";
+import { PremiumLabel } from "./billing/premium-gate";
 import { isFresh } from "@/lib/fresh";
 import { titleCase } from "@/lib/title-case";
 
@@ -88,7 +89,7 @@ export function TitleCard({
     };
   }, [open]);
 
-  const previewSrc = settings.autoplayPreviews ? t.streamUrl : undefined;
+  const previewSrc = settings.autoplayPreviews && !t.premium ? t.streamUrl : undefined;
   useHlsAttach(videoRef as React.MutableRefObject<HTMLVideoElement | HTMLAudioElement | null>, previewSrc, open);
 
   useEffect(() => {
@@ -139,6 +140,7 @@ export function TitleCard({
             />
           )}
           {isFresh(t) && <span className="absolute left-2 top-2 rounded-sm bg-foreground px-2 py-1 text-xs font-semibold text-background">Fresh</span>}
+          {t.premium && <span className="absolute right-2 top-2"><PremiumLabel /></span>}
           {watched !== null && (
             <div role="progressbar" aria-label={`${name} viewing progress`} aria-valuenow={Math.round(watched)} aria-valuemin={0} aria-valuemax={100} className="absolute inset-x-0 bottom-0 h-1 bg-background/70">
               <div className="h-full bg-live-bright" style={{ width: `${watched}%` }} />

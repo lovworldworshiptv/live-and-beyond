@@ -47,7 +47,7 @@ async function can(person: Person, sql: string): Promise<boolean> {
   const uid = people[person];
   await db.exec(`BEGIN; SET LOCAL request.jwt.sub = '${uid ?? ""}'; SET LOCAL ROLE ${uid ? "authenticated" : "anon"};`);
   try { return (await db.query(sql)).rows.length > 0; }
-  catch (e) { if (/row-level security|permission denied|Only a Lettflix admin/.test((e as Error).message)) return false; throw e; }
+  catch (e) { if (/row-level security|permission denied|Only a Lettflix admin|Only the overall admin/.test((e as Error).message)) return false; throw e; }
   finally { await db.exec("ROLLBACK"); }
 }
 async function who(sql: string) { const out: Person[] = []; for (const p of everyone) if (await can(p, sql)) out.push(p); return out; }
@@ -63,6 +63,13 @@ const rules: [string, string, Person[]][] = [
   ["read or change play limits", "SELECT 1 FROM audience_secret", []],
   ["raise a play limit counter", "SELECT audience_hit('me', 'x', now())", []],
   ["record a view directly", "SELECT 1 WHERE record_audience_event('me', 'visit', 'channel', 'mine')", []],
+  ["make a title Free", `UPDATE cms_titles SET access = 'free' WHERE slug = 't-mine' RETURNING 1`, ADMINS],
+  ["read hidden video and radio addresses", "SELECT 1 FROM private_addresses", []],
+  ["change several items' access at once", "SELECT 1 WHERE set_content_access('title', ARRAY[]::uuid[], 'free') = 0", ADMINS],
+  ["open subscription settings", "SELECT billing_admin_overview()", OVERALL],
+  ["read payments", "SELECT 1 FROM billing_orders", []],
+  ["change someone's plan directly", `INSERT INTO billing_subscriptions (user_id) VALUES ('${id(1)}') RETURNING 1`, []],
+  ["ask the server's payment functions", `SELECT billing_settle_order('${id(1)}', '${id(1)}', 'x', 1, 'ESP')`, []],
   ["delete a channel", `DELETE FROM cms_channels WHERE id = '${MINE}' RETURNING 1`, ["creator", ...ADMINS]],
   ["see a hidden title", `SELECT 1 FROM cms_titles WHERE slug = 't-mine'`, ["creator", ...STAFF]],
   ["add a title", `INSERT INTO cms_titles (slug, title, channel_id) VALUES ('new', 'N', '${MINE}') RETURNING 1`, ["creator", ...STAFF]],
@@ -225,5 +232,180 @@ describe("plays and watch time", () => {
     expect(await total()).toEqual({ n: 0, secs: 0 });
     await send({ title: "", channel: MINE });
     expect(await one("SELECT created_at = now() AS ok FROM playback_events")).toEqual({ ok: true });
+  }));
+});
+
+/** Runs SQL as this person inside an undone transaction. */
+async function as(person: Person, sql: string) {
+  const uid = people[person];
+  await db.exec(`SET LOCAL request.jwt.sub = '${uid ?? ""}'; SET LOCAL ROLE ${uid ? "authenticated" : "anon"};`);
+  const rows = (await db.query<Record<string, unknown>>(sql)).rows;
+  await db.exec("RESET ROLE; SET LOCAL request.jwt.sub = '';");
+  return rows;
+}
+const WALLET = `0x${"a".repeat(40)}`;
+const settings = (open: boolean) => as("overallAdmin", `SELECT billing_admin_settings(${open}, true, '@lett', '${WALLET}')`);
+const pay = async (person: "viewer" | "creator" = "viewer", plan = "monthly", proof = "hash") => (await one(`SELECT billing_submit_espees('${people[person]}', '${plan}', 'Ada Obi', 'ada', '${people[person]}/proof.png', '${proof}') AS id`))?.["id"] as string;
+const decide = (order: string, approve: boolean, reason = "") => as("overallAdmin", `SELECT billing_admin_decide('${order}', ${approve}, '${reason}')`);
+const planOf = async (person: "viewer" | "creator" = "viewer") => (await one(`SELECT viewer_plan('${people[person]}') AS plan`))?.["plan"];
+
+describe("Espees subscription", () => {
+  it("charges 5, 25 and 50 Espees for 1, 6 and 12 months", async () => {
+    expect((await db.query("SELECT id, months, price_esp_minor::int AS price FROM billing_plans ORDER BY months")).rows).toEqual([{ id: "monthly", months: 1, price: 500 }, { id: "half_yearly", months: 6, price: 2500 }, { id: "yearly", months: 12, price: 5000 }]);
+  });
+  it("sells nothing until the overall admin opens it, with a wallet set", async () => undone(async () => {
+    await db.exec("SAVEPOINT a");
+    await expect(pay()).rejects.toThrow("not open yet");
+    await db.exec("ROLLBACK TO a");
+    await expect(as("overallAdmin", "SELECT billing_admin_settings(true, true, '@lett', '')")).rejects.toThrow("wallet address first");
+  }));
+  it("gives no access for a proof alone, and opens it when an admin approves", async () => undone(async () => {
+    await settings(true);
+    const order = await pay();
+    expect(await planOf()).toBe("none");
+    await decide(order, true);
+    expect(await planOf()).toBe("paid");
+    expect(await one(`SELECT paid_until = now() + interval '1 month' AS ok FROM billing_subscriptions WHERE user_id = '${people.viewer}'`)).toEqual({ ok: true });
+  }));
+  it("gives no access when declined, and tells the person why", async () => undone(async () => {
+    await settings(true);
+    await decide(await pay(), false, "Wrong amount");
+    expect(await planOf()).toBe("none");
+    expect(await one(`SELECT body FROM notifications WHERE user_id = '${people.viewer}'`)).toEqual({ body: "Wrong amount" });
+  }));
+  it("counts one approval once, and one proof once", async () => undone(async () => {
+    await settings(true);
+    const order = await pay();
+    await decide(order, true);
+    await db.exec("SAVEPOINT a");
+    await expect(decide(order, true)).rejects.toThrow("already decided");
+    await db.exec("ROLLBACK TO a");
+    await expect(pay("creator")).rejects.toThrow("already used");
+  }));
+  it("adds an early renewal to the end, so no days are lost", async () => undone(async () => {
+    await settings(true);
+    await decide(await pay(), true);
+    await decide(await pay("viewer", "half_yearly", "second"), true);
+    expect(await one(`SELECT paid_until = now() + interval '1 month' + interval '6 months' AS ok FROM billing_subscriptions WHERE user_id = '${people.viewer}'`)).toEqual({ ok: true });
+  }));
+  it("ends at the exact moment, with no grace period", async () => undone(async () => {
+    await db.exec(`INSERT INTO billing_subscriptions (user_id, paid_until) VALUES ('${people.viewer}', now() + interval '1 second')`);
+    expect(await planOf()).toBe("paid");
+    await db.exec("UPDATE billing_subscriptions SET paid_until = now()");
+    expect(await planOf()).toBe("none");
+  }));
+  it("removes the unused time when a payment is refunded", async () => undone(async () => {
+    await settings(true);
+    const order = await pay();
+    await decide(order, true);
+    await as("overallAdmin", `SELECT billing_admin_refund('${order}', 'Asked for it')`);
+    expect(await planOf()).toBe("none");
+  }));
+  it("puts a payment with the wrong amount aside instead of opening access", async () => undone(async () => {
+    await settings(true);
+    const order = await pay();
+    expect(await one(`SELECT billing_settle_order(id, user_id, reference, 1, 'ESP') AS s FROM billing_orders WHERE id = '${order}'`)).toEqual({ s: "review" });
+    expect(await planOf()).toBe("none");
+  }));
+  it("gives one three-day trial per email, even after the account is deleted", async () => undone(async () => {
+    await settings(true);
+    await as("viewer", "SELECT billing_start_trial()");
+    expect(await planOf()).toBe("trial");
+    expect(await one("SELECT trial_ends_at = now() + interval '3 days' AS ok FROM billing_subscriptions")).toEqual({ ok: true });
+    await db.exec(`SELECT billing_forget_user('${people.viewer}'); UPDATE auth.users SET email = 'old@x.co' WHERE id = '${people.viewer}'; UPDATE auth.users SET email = 'Viewer+again@x.co' WHERE id = '${people.creator}';`);
+    await expect(as("creator", "SELECT billing_start_trial()")).rejects.toThrow("already used your free trial");
+  }));
+  it("reminds 7 days and 1 day before the end, once each", async () => undone(async () => {
+    await db.exec(`INSERT INTO billing_subscriptions (user_id, paid_until) VALUES ('${people.viewer}', now() + interval '6 days')`);
+    const tidy = async () => (await one("SELECT (billing_housekeeping()->>'told')::int AS told"))?.["told"];
+    expect([await tidy(), await tidy()]).toEqual([1, 0]);
+    await db.exec("UPDATE billing_subscriptions SET paid_until = now() + interval '20 hours'");
+    expect([await tidy(), await tidy()]).toEqual([1, 0]);
+  }));
+  it("hides prices and the wallet from visitors until plans open", async () => undone(async () => {
+    const seen = async () => (await as("visitor", "SELECT billing_offer() AS o"))[0]?.["o"] as { plans: unknown[]; wallet: unknown };
+    expect(await seen()).toMatchObject({ plans: [], wallet: null });
+    await settings(true);
+    expect((await seen()).plans).toHaveLength(3);
+  }));
+});
+
+describe("Free and Premium videos and radio", () => {
+  const REAL = "https://cdn.example.com/film.mp4", LOCKED = `https://lettflix.com/api/public/watch/title/${id(21)}`;
+  const film = () => one("SELECT access, stream_url FROM cms_titles WHERE slug = 't-mine'");
+  const opens = async (person: "viewer" | "creator" | "otherCreator") => await one(`SELECT allowed, stream_url FROM premium_address('title', '${id(21)}', '${people[person]}')`);
+  const ready = () => db.exec(`UPDATE cms_titles SET stream_url = '${REAL}', is_published = true WHERE slug = 't-mine'; INSERT INTO radio_settings (channel_id, stream_url) VALUES ('${MINE}', 'https://radio.example.com/live.mp3');`);
+  it("starts Premium but keeps playing for everyone until plans open", async () => undone(async () => {
+    await ready();
+    expect(await film()).toEqual({ access: "premium", stream_url: REAL });
+  }));
+  it("hides Premium addresses when plans open and restores them when they close", async () => undone(async () => {
+    await ready();
+    await settings(true);
+    expect(await film()).toEqual({ access: "premium", stream_url: LOCKED });
+    expect(await one("SELECT stream_url FROM radio_settings")).toEqual({ stream_url: `https://lettflix.com/api/public/watch/radio/${MINE}` });
+    await settings(false);
+    expect(await film()).toEqual({ access: "premium", stream_url: REAL });
+    expect(await one("SELECT 1 FROM private_addresses")).toBeUndefined();
+  }));
+  it("opens for a plan, a trial and the people who run it, and for nobody else", async () => undone(async () => {
+    await ready();
+    await settings(true);
+    expect((await opens("viewer"))?.["allowed"]).toBe(false);
+    expect(await opens("creator")).toEqual({ allowed: true, stream_url: REAL });
+    await as("viewer", "SELECT billing_start_trial()");
+    expect(await opens("viewer")).toEqual({ allowed: true, stream_url: REAL });
+  }));
+  it("gives everyone the real address as soon as an admin makes it Free", async () => undone(async () => {
+    await ready();
+    await settings(true);
+    await as("lettflixAdmin", `SELECT set_content_access('title', ARRAY['${id(21)}']::uuid[], 'free')`);
+    expect(await film()).toEqual({ access: "free", stream_url: REAL });
+  }));
+  it("keeps the hidden address through an ordinary edit, and refuses to lend it to a new item", async () => undone(async () => {
+    await ready();
+    await settings(true);
+    await db.exec(`UPDATE cms_titles SET stream_url = '${LOCKED}', title = 'Again' WHERE slug = 't-mine'; INSERT INTO cms_titles (slug, title, access, stream_url) VALUES ('copy', 'C', 'free', '${LOCKED}');`);
+    expect(await one("SELECT stream_url FROM private_addresses WHERE kind = 'title'")).toEqual({ stream_url: REAL });
+    expect(await one("SELECT stream_url FROM cms_titles WHERE slug = 'copy'")).toEqual({ stream_url: LOCKED });
+  }));
+  it("starts a creator's new title Premium whatever they ask for", async () => undone(async () => {
+    expect(await as("creator", `INSERT INTO cms_titles (slug, title, channel_id, access) VALUES ('n', 'N', '${MINE}', 'free') RETURNING access`)).toEqual([{ access: "premium" }]);
+  }));
+});
+
+describe("artist statements", () => {
+  it("shares net income by paid plays, only once a share is set and the month is over", async () => undone(async () => {
+    const [A, B] = [id(61), id(62)];
+    await db.exec(`INSERT INTO music_artists (id, name, slug) VALUES ('${A}', 'A', 'a'), ('${B}', 'B', 'b'); INSERT INTO music_tracks (id, primary_artist_id, title, slug) VALUES ('${id(71)}', '${A}', 'S', 's'), ('${id(72)}', '${B}', 'T', 't');
+      INSERT INTO music_plays (track_id, source, seconds, paid_plan, created_at) SELECT x.t::uuid, 'other', 30, x.paid, '2026-01-10' FROM (VALUES ('${id(71)}', true), ('${id(71)}', true), ('${id(71)}', true), ('${id(72)}', true), ('${id(72)}', false)) x(t, paid);
+      INSERT INTO billing_orders (user_id, plan_id, months, provider, reference, amount_minor, currency, status, sandbox, paid_at, refunded_at) VALUES
+        ('${people.viewer}', 'monthly', 1, 'espees', 'r1', 1000, 'ESP', 'paid', false, '2026-01-05', NULL), ('${people.creator}', 'monthly', 1, 'espees', 'r2', 200, 'ESP', 'refunded', false, '2026-01-06', '2026-01-07'), ('${people.creator}', 'monthly', 1, 'espees', 'r3', 9000, 'ESP', 'paid', true, '2026-01-06', NULL);`);
+    const draft = () => as("overallAdmin", "SELECT billing_draft_statements('2026-01-01', 'ESP', 100) AS n");
+    await db.exec("SAVEPOINT a");
+    await expect(draft()).rejects.toThrow("Set the artist share first");
+    await db.exec(`ROLLBACK TO a; UPDATE cms_settings SET value = '{"percent": 50}' WHERE key = 'musicRoyalties'`);
+    expect(await draft()).toEqual([{ n: 2 }]);
+    // (1,200 - 200 refunded - 100 fees) x 50% = 450, shared 3 to 1.
+    expect((await db.query("SELECT plays::int, amount_minor::int AS amount, status FROM music_royalty_statements ORDER BY plays DESC")).rows).toEqual([{ plays: 3, amount: 337, status: "draft" }, { plays: 1, amount: 112, status: "draft" }]);
+  }));
+});
+
+describe("LETT Music lyrics and downloads", () => {
+  it("needs a plan for lyrics once plans are open", async () => undone(async () => {
+    await db.exec(`UPDATE cms_settings SET value = '{"music": true}' WHERE key = 'features'; INSERT INTO music_artists (id, name, slug, is_published) VALUES ('${id(61)}', 'A', 'a', true);
+      INSERT INTO music_tracks (id, primary_artist_id, title, slug, cover_url, rights_confirmed_at) VALUES ('${id(71)}', '${id(61)}', 'S', 's', 'c', now()); INSERT INTO music_track_files (track_id, audio_path, preview_path) VALUES ('${id(71)}', 'a', 'p') ON CONFLICT (track_id) DO UPDATE SET audio_path = 'a', preview_path = 'p';
+      UPDATE music_tracks SET status = 'approved' WHERE id = '${id(71)}'; INSERT INTO music_lyrics (track_id, plain_text, status) VALUES ('${id(71)}', 'words', 'approved');`);
+    const lines = async () => (await as("viewer", "SELECT 1 FROM music_lyrics")).length;
+    expect(await lines()).toBe(1);
+    await settings(true);
+    expect(await lines()).toBe(0);
+    await as("viewer", "SELECT billing_start_trial()");
+    expect(await lines()).toBe(1);
+  }));
+  it("lets only a LETT Music admin offer a free download", async () => undone(async () => {
+    await db.exec(`INSERT INTO music_artists (id, name, slug) VALUES ('${id(61)}', 'A', 'a'); INSERT INTO music_tracks (id, primary_artist_id, title, slug) VALUES ('${id(71)}', '${id(61)}', 'S', 's');`);
+    expect(await as("musicAdmin", `UPDATE music_tracks SET free_download = true WHERE id = '${id(71)}' RETURNING free_download`)).toEqual([{ free_download: true }]);
+    await expect(as("musicEditor", `UPDATE music_tracks SET free_download = false WHERE id = '${id(71)}'`)).rejects.toThrow("Only a LETT Music admin");
   }));
 });

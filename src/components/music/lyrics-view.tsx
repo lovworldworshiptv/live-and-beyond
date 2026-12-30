@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/use-auth";
+import { usePlanOffer } from "@/components/billing/premium-gate";
 import { supabase } from "@/integrations/supabase/client";
 import { lineAt, plainLines, readTimed, type TimedLine } from "@/lib/music-lyrics";
 import { Button } from "@/components/ui/button";
 import { useMusicPlayer, useMusicTime } from "./music-player";
 
 export function useLyrics(songId: string | undefined) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["music", "lyrics", songId], meta: { persist: false }, enabled: !!songId, staleTime: 300_000,
+    queryKey: ["music", "lyrics", songId, user?.id ?? null], meta: { persist: false }, enabled: !!songId, staleTime: 300_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("music_lyrics").select("plain_text, synced_lines, status").eq("track_id", songId!).eq("status", "approved").maybeSingle();
       if (error) throw new Error(error.message);
@@ -44,9 +48,14 @@ export function LyricsView() {
   const { time } = useMusicTime();
   const song = queue.current?.song;
   const lyrics = useLyrics(song?.id);
+  const { offer, mine } = usePlanOffer();
   const [mode, setMode] = useState<"synced" | "still">("synced");
   const synced = !!lyrics.data?.timed?.length && !preview;
   if (!song) return null;
+  // The database refuses lyrics without a plan; an empty answer then means "locked", not "none written".
+  if (offer?.open && mine?.plan !== "paid" && mine?.plan !== "trial" && lyrics.isSuccess && !lyrics.data) return (
+    <div role="region" aria-label={`Lyrics for ${song.title}`} className="flex min-h-0 flex-1 flex-col items-start gap-4 p-8"><p className="text-lg font-semibold">Lyrics are Premium</p><p className="text-secondary-foreground">Follow the words with a Lettflix plan or your free trial.</p><Button asChild className="h-11"><Link to="/pricing">See plans</Link></Button></div>
+  );
   return (
     <div className="lyrics-room flex min-h-0 flex-1 flex-col" aria-label={`Lyrics for ${song.title}`} role="region">
       {song.cover && <img src={song.cover} alt="" aria-hidden="true" className="lyrics-light" />}

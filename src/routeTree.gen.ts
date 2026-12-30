@@ -69,6 +69,7 @@ import { Route as ApiPublicSquadReconcileRouteImport } from './routes/api/public
 import { Route as ApiPublicSquadWebhookRouteImport } from './routes/api/public/squad/webhook'
 import { Route as ApiPublicStreamSlugRouteImport } from './routes/api/public/stream.$slug'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
+import { Route as ApiPublicWatchKindIdRouteImport } from './routes/api/public/watch/$kind.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -374,6 +375,11 @@ const ApiWorkflowsWorkflowIdStepsRoute =
     path: '/api/workflows/$workflowId/steps',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWatchKindIdRoute = ApiPublicWatchKindIdRouteImport.update({
+  id: '/api/public/watch/$kind/$id',
+  path: '/api/public/watch/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
+  '/api/public/watch/$kind/$id': typeof ApiPublicWatchKindIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -494,6 +501,7 @@ export interface FileRoutesByTo {
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
+  '/api/public/watch/$kind/$id': typeof ApiPublicWatchKindIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -557,6 +565,7 @@ export interface FileRoutesById {
   '/api/public/squad/webhook': typeof ApiPublicSquadWebhookRoute
   '/api/public/stream/$slug': typeof ApiPublicStreamSlugRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
+  '/api/public/watch/$kind/$id': typeof ApiPublicWatchKindIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -621,6 +630,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
     | '/api/workflows/$workflowId/steps'
+    | '/api/public/watch/$kind/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -679,6 +689,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
     | '/api/workflows/$workflowId/steps'
+    | '/api/public/watch/$kind/$id'
   id:
     | '__root__'
     | '/'
@@ -741,6 +752,7 @@ export interface FileRouteTypes {
     | '/api/public/squad/webhook'
     | '/api/public/stream/$slug'
     | '/api/workflows/$workflowId/steps'
+    | '/api/public/watch/$kind/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -785,6 +797,7 @@ export interface RootRouteChildren {
   ApiPublicSquadWebhookRoute: typeof ApiPublicSquadWebhookRoute
   ApiPublicStreamSlugRoute: typeof ApiPublicStreamSlugRoute
   ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
+  ApiPublicWatchKindIdRoute: typeof ApiPublicWatchKindIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1209,6 +1222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/watch/$kind/$id': {
+      id: '/api/public/watch/$kind/$id'
+      path: '/api/public/watch/$kind/$id'
+      fullPath: '/api/public/watch/$kind/$id'
+      preLoaderRoute: typeof ApiPublicWatchKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1337,6 +1357,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSquadWebhookRoute: ApiPublicSquadWebhookRoute,
   ApiPublicStreamSlugRoute: ApiPublicStreamSlugRoute,
   ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
+  ApiPublicWatchKindIdRoute: ApiPublicWatchKindIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

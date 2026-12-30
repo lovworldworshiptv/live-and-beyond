@@ -406,6 +406,8 @@ export type Title = {
   cast?: string[];
   streamUrl?: string;
   publishedAt?: string;
+  /** Needs a plan to play right now. */
+  premium?: boolean;
   freshOverride?: "auto" | "on" | "off";
 };
 

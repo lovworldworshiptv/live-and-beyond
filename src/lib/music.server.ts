@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { AUDIO_TYPES, canPlayMusic, looksLikeSong, MAX_SONG_BYTES, musicLinkSeconds, PREVIEW_SECONDS, wavSeconds, type AudioType, type MusicPlayback } from "./music-access";
+import { AUDIO_TYPES, blockedIn, canPlayMusic, looksLikeSong, MAX_SONG_BYTES, musicLinkSeconds, PREVIEW_SECONDS, wavSeconds, type AudioType, type MusicPlayback } from "./music-access";
 import type { ViewerPlan } from "./channel-watch";
 
 const BUCKET = "music-audio";
@@ -11,8 +11,18 @@ async function trackFacts(trackId: string, userId: string) {
   return data?.[0] ?? null;
 }
 
-/** What this person pays for now. Billing fills this in; until then nobody has a plan. A trial opens every song but never earns an artist money. */
-export async function musicPlan(_userId: string): Promise<ViewerPlan> { return "none"; }
+/** What this person has now. A trial opens every song but never earns an artist money. */
+export async function musicPlan(userId: string): Promise<ViewerPlan> { const { viewerPlan } = await import("./billing.server"); return viewerPlan(userId); }
+
+/** A signed address that saves the song, only for songs a LETT Music admin offers as a free download. */
+export async function songDownload(trackId: string, userId: string, country: string) {
+  const [facts, { data: song }] = await Promise.all([trackFacts(trackId, userId), supabaseAdmin.from("music_tracks").select("title, free_download").eq("id", trackId).maybeSingle()]);
+  const open = facts && (facts.is_public || facts.is_admin) && (facts.is_admin || !blockedIn(facts.blocked_countries, country));
+  if (!open || !song?.free_download || !facts.audio_path) return { url: null };
+  const extension = facts.audio_path.split(".").pop() ?? "mp3";
+  const { data } = await bucket().createSignedUrl(facts.audio_path, 300, { download: `${song.title.replace(/[^\p{L}\p{N} ()'-]+/gu, " ").trim() || "song"}.${extension}` });
+  return { url: data?.signedUrl ?? null };
+}
 const hasMusicPlan = async (userId: string) => (await musicPlan(userId)) !== "none";
 
 /** What is open to this person and where they are, for lock labels and autoplay. */

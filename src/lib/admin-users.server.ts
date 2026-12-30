@@ -46,6 +46,9 @@ export async function deleteUserCompletely(userId: string, actorId: string) {
   const { deletePersonalMusic } = await import("./music.server");
   const musicError = await deletePersonalMusic(userId);
   if (musicError) { console.error("admin delete music", musicError); return { ok: false as const, message: "Couldn't finish deleting this user. Try again." }; }
+  const { forgetBilling } = await import("./billing.server");
+  const billingError = await forgetBilling(userId);
+  if (billingError) { console.error("admin delete billing", billingError); return { ok: false as const, message: "Couldn't finish deleting this user. Try again." }; }
   await supabaseAdmin.from("playback_events").update({ user_id: null }).eq("user_id", userId);
   await supabaseAdmin.from("profiles").delete().eq("id", userId);
   const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(userId);

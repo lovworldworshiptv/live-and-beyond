@@ -10,8 +10,10 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MediaPicker } from "@/components/media-picker";
-import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, ToggleRight, Music } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, ShieldCheck, ShieldOff, Video, Radio, Layers, Users as UsersIcon, LayoutDashboard, CalendarClock, Sparkles, Megaphone, Building2, KeyRound, UserPlus, Check, X, Home, Bell, Lock, CreditCard, ToggleRight, Music } from "lucide-react";
 import { FeaturesCms } from "@/components/admin/features-cms";
+import { AccessCms } from "@/components/admin/access-cms";
+import { SubscriptionsCms } from "@/components/admin/subscriptions-cms";
 import { PpvCms } from "@/components/admin/ppv-cms";
 import { NotificationsCms } from "@/components/admin/notifications-cms";
 import { HeroRequestsCms } from "@/components/admin/hero-requests-cms";
@@ -52,6 +54,7 @@ const ADMIN_SECTIONS: { key: string; label: string; icon: ComponentType<{ classN
   { key: "homepage", label: "Homepage", icon: Home, needs: "admin", view: () => <HomepageCms /> },
   { key: "channels", label: "Channels", icon: Radio, needs: "admin", view: () => <ChannelsCms /> },
   { key: "titles", label: "Titles", icon: Video, needs: "editor", view: () => <TitlesCms /> },
+  { key: "access", label: "Free & Premium", icon: Lock, needs: "admin", view: () => <AccessCms /> },
   { key: "schedule", label: "Schedule", icon: CalendarClock, needs: "editor", view: () => <ScheduleCms /> },
   { key: "events", label: "Events", icon: Sparkles, needs: "editor", view: () => <EventsCms /> },
   { key: "collections", label: "Collections", icon: Layers, needs: "editor", view: () => <CollectionsCms /> },
@@ -62,6 +65,7 @@ const ADMIN_SECTIONS: { key: string; label: string; icon: ComponentType<{ classN
   { key: "audience", label: "Audience", icon: AudienceIcon, needs: "admin", view: () => <AudienceCms /> },
   { key: "notifications", label: "Notifications", icon: Bell, needs: "admin", view: () => <LettflixNotifications /> },
   { key: "features", label: "Features", icon: ToggleRight, needs: "overall", view: () => <FeaturesCms /> },
+  { key: "subscriptions", label: "Subscriptions", icon: CreditCard, needs: "overall", view: () => <SubscriptionsCms /> },
   { key: "ppv", label: "Pay-Per-View", icon: Sparkles, needs: "overall", view: () => <PpvCms /> },
   { key: "security", label: "Security", icon: KeyRound, needs: "overall", view: () => <SecurityCms /> },
 ];
@@ -455,9 +459,9 @@ export function ChannelEditor({ value, onClose, onSave, onSaved }: { value: Part
         <Field label="Who can watch live TV">
           <select className={inputClass} value={form.access ?? "free"} onChange={(e) => set("access", e.target.value)}>
             <option value="free">Free — everyone</option>
-            <option value="premium">Premium — paid plans only</option>
+            <option value="premium">Premium: plan or free trial</option>
           </select>
-          {form.access === "premium" && <p className="mt-1 text-xs text-muted-foreground">Paid plans aren't open yet, so nobody can watch this channel's live TV until they are. It needs an .m3u8 stream address, which is hidden from visitors.</p>}
+          {form.access === "premium" && <p className="mt-1 text-xs text-muted-foreground">Only people with a plan or free trial can watch this channel's live TV, starting as soon as you save. It needs an .m3u8 stream address, which is hidden from visitors.</p>}
         </Field>
       </div>
 
@@ -524,6 +528,7 @@ type Title = {
   cast_list: string[] | null;
   is_featured: boolean | null;
   fresh_override?: "auto" | "on" | "off";
+  access: string;
   stream_url: string | null;
   trailer_url: string | null;
   poster_url: string | null;
@@ -610,6 +615,7 @@ function TitlesCms() {
 
 function TitleEditor({ value, onClose, onSave }: { value: Partial<Title>; onClose: () => void; onSave: (v: Partial<Title>) => void | Promise<void> }) {
   const [form, setForm] = useState<Partial<Title>>(value);
+  const { isLettflixAdmin } = useAuth();
   const set = <K extends keyof Title>(k: K, v: Title[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
@@ -627,6 +633,7 @@ function TitleEditor({ value, onClose, onSave }: { value: Partial<Title>; onClos
             <option value="music">Music</option>
           </select>
         </Field>
+        {isLettflixAdmin && <Field label="Who can watch"><select className={inputClass} value={form.access ?? "premium"} onChange={(e) => set("access", e.target.value)}><option value="premium">Premium: plan or free trial</option><option value="free">Free: everyone</option></select></Field>}
         <Field label="Genre"><input className={inputClass} value={form.genre ?? ""} onChange={(e) => set("genre", e.target.value)} /></Field>
         <Field label="Year"><input type="number" className={inputClass} value={form.year ?? ""} onChange={(e) => set("year", e.target.value ? Number(e.target.value) : null)} /></Field>
         <Field label="Rating"><input className={inputClass} value={form.rating ?? ""} onChange={(e) => set("rating", e.target.value)} placeholder="TV-PG" /></Field>

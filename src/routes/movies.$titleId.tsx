@@ -25,11 +25,11 @@ export const Route = createFileRoute("/movies/$titleId")({
   head: () => ({
     meta: [
       { property: "og:title", content: "Watch on Lettflix" },
-      { property: "og:description", content: "Stream on-demand premium content on Lettflix." },
+      { property: "og:description", content: "Watch on demand on Lettflix." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { title: "Watch on Lettflix" },
-      { name: "description", content: "Stream on-demand premium content on Lettflix." },
+      { name: "description", content: "Watch on demand on Lettflix." },
     ],
   }),
   codeSplitGroupings: [["component", "notFoundComponent", "errorComponent"]],
@@ -184,7 +184,7 @@ function TitleDetail() {
       {/* DETAIL */}
       <section className="page-shell mt-10 grid gap-10 lg:grid-cols-[1fr_320px]">
         <div>
-          <div className="text-sm text-secondary-foreground font-semibold">{title.category} · {title.kind}</div>
+          <div className="text-sm text-secondary-foreground font-semibold">{title.category} · {title.kind}{title.premium && " · Premium"}</div>
           <h1 className="mt-2 type-display leading-[1.05]">{title.title}</h1>
 
           <div className="mt-3 flex items-center gap-3 text-sm text-[color:var(--muted-foreground)] flex-wrap">
