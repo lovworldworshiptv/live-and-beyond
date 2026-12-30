@@ -238,7 +238,7 @@ function AuthPage() {
               variant="ghost"
               onClick={onKingsChat}
               disabled={busy || kcLoading || kcWaiting}
-              className="auth-kingschat relative w-full h-12 rounded-lg border border-input text-foreground transition-all duration-200 gap-3 text-sm font-semibold overflow-hidden"
+              className="auth-kingschat compact-control relative w-full h-12 rounded-lg border border-input text-foreground transition-all duration-200 gap-3 text-sm font-semibold overflow-hidden"
             >
               {kcLoading || kcWaiting ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -310,7 +310,7 @@ function AuthPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full h-12 pl-4 pr-14 rounded-lg bg-surface border border-input text-base focus:outline-none focus:ring-2 focus:ring-ring"
             />
-            <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-0.5 size-11 text-secondary-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>
+            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-1 my-auto size-11 text-secondary-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>
               {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </Button>
             </div>

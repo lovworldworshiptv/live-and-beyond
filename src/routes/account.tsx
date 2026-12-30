@@ -111,7 +111,7 @@ function AccountPage() {
                   aria-pressed={isActive}
                   key={s.id}
                   onClick={() => setActive(s.id)}
-                  className={`flex justify-start items-center gap-2 h-auto min-h-12 px-3 py-3 rounded-md text-sm whitespace-normal text-left transition ${
+                  className={`compact-control flex justify-start items-center gap-2 h-auto min-h-12 px-3 py-3 rounded-md text-sm whitespace-normal text-left transition ${
                     isActive
                       ? "bg-primary text-primary-foreground"
                       : "hover:bg-surface text-[color:var(--secondary-foreground)]"
@@ -425,7 +425,7 @@ function Toggle({
       >
         <span
           className={`absolute top-0.5 size-5 rounded-full bg-foreground transition ${
-            value ? "left-[22px]" : "left-0.5"
+            value ? "left-5.5" : "left-0.5"
           }`}
         />
       </Button>

@@ -221,7 +221,7 @@ export function RadioPlayerProvider({ children }: { children: ReactNode }) {
         playbackStarted.current = false;
       }} onError={() => { setPlaying(false); setError("Station unavailable. Try again shortly."); }} />
       {station && !location.pathname.replace(/\/$/, "").endsWith(`/channels/${station.slug}`) && (
-        <div data-radio-player className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-50 lg:bottom-0">
+        <div data-radio-player className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))] z-50 lg:bottom-0">
           <div className="page-shell pb-3">
             <RadioNowPlaying compact />
           </div>

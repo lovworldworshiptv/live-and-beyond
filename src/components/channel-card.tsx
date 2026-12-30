@@ -182,7 +182,7 @@ export function ChannelCard({ c }: { c: Channel }) {
 
       {/* Actions: one row when the card is wide enough, two when it is not. */}
       <div className="@container mt-3">
-        <div className="grid grid-cols-3 gap-2 @[17rem]:grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.75rem]">
+        <div className="compact-control grid grid-cols-3 gap-2 @[17rem]:grid-cols-[minmax(0,1fr)_repeat(3,calc(var(--spacing)*11))]">
           <Link
             to="/channels/$channelId"
             params={{ channelId: c.id }}

@@ -9,9 +9,9 @@ import { useViewerProfiles } from "@/lib/viewer-profiles";
 import { isKidsViewerPath } from "@/lib/viewer-content";
 
 // Locked bar height (content area, excluding safe-area inset).
-const BAR_HEIGHT = "64px";
+const BAR_HEIGHT = "var(--bottom-nav-height)";
 // Indicator width — centered under each tab via calc().
-const INDICATOR_WIDTH = 28; // px
+const INDICATOR_WIDTH = 24; // px
 
 export function MobileBottomNav() {
   const { value: config } = useCmsSetting<BottomNavConfig>("bottomNav", defaultBottomNav);
@@ -69,7 +69,7 @@ export function MobileBottomNav() {
                 >
                   <Icon aria-hidden="true" className={`size-6 transition-colors duration-200 ${active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`} strokeWidth={active ? 2.4 : 1.8} />
                   <span
-                    className={`max-[359px]:hidden text-[11px] font-medium leading-tight truncate max-w-full px-1 transition-colors duration-200 ${
+                    className={`max-[359px]:hidden text-[10px] font-medium leading-tight truncate max-w-full px-1 transition-colors duration-200 ${
                       active
                         ? "text-foreground"
                         : "text-[color:var(--muted-foreground)] group-hover:text-foreground"

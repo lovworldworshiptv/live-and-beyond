@@ -312,16 +312,49 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
 }
 
 
+/* Phones and tablets: tabs and action buttons are 15% smaller than on desktop.
+   Scaling Tailwind's own size tokens keeps padding, icons, gaps and text in proportion.
+   Media players, artwork cards and form switches keep their size. */
+:root { --bottom-nav-height: 64px; }
+@media (max-width: 1023.98px) {
+  :root { --bottom-nav-height: 54px; }
+  @layer base {
+    [role="tablist"],
+    [data-bottom-nav] a,
+    .compact-control,
+    a[class*="rounded"]:is([class*="inline-flex"], [class*="h-10"], [class*="h-11"], [class*="h-12"], [class*="size-11"]):not(:has(img, h2, h3)),
+    button:not([role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [role="option"], [class*="text-left"], :has(img, h2, h3), :where(h3, [data-radio-player], [data-music-player], [data-video-player], .radio-podcast-player, .lyrics-room) *) {
+      --spacing: 0.2125rem;
+      --text-xs: 0.6875rem;
+      --text-sm: 0.75rem;
+      --text-base: 0.85rem;
+      --text-lg: 0.95625rem;
+      &:is(a, button):is([class*="h-1"], [class*="h-8"], [class*="h-9"], [class*="size-"]) {
+        position: relative;
+        font-size: max(0.75rem, 0.85em);
+        /* The visible control shrinks; the area a finger can hit does not. */
+        &:not([role])::after {
+          content: "";
+          position: absolute;
+          inset: -4px 0;
+        }
+        /* Inside swipeable strips the extra area would make the strip scroll up and down. */
+        [class*="overflow-x-auto"] &:not([role])::after { inset: 0; }
+      }
+    }
+  }
+}
+
 /* Mobile/tablet: reserve room for the fixed bottom nav (and radio mini-player).
    When the page ends with the site footer, the footer itself absorbs that room so
    its background runs to the very bottom of the screen with no empty strip. */
 @media (max-width: 1023.98px) {
-  body:has([data-bottom-nav]) { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  body:has([data-bottom-nav]):has([data-radio-player]) { padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]) { padding-bottom: calc(var(--bottom-nav-height) + 24px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]):has([data-radio-player]) { padding-bottom: calc(var(--bottom-nav-height) + 112px + env(safe-area-inset-bottom, 0px)); }
   body:has([data-bottom-nav]):has([data-site-footer]) { padding-bottom: 0; }
-  body:has([data-bottom-nav]) [data-site-footer] { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-  body:has([data-bottom-nav]):has([data-radio-player]) [data-site-footer] { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
-  html:has([data-bottom-nav]) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]) [data-site-footer] { padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]):has([data-radio-player]) [data-site-footer] { padding-bottom: calc(var(--bottom-nav-height) + 88px + env(safe-area-inset-bottom, 0px)); }
+  html:has([data-bottom-nav]) { scroll-padding-bottom: calc(var(--bottom-nav-height) + 24px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* App download dialog: a quiet panel, one maroon action. */
@@ -381,7 +414,7 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 
-@media (max-width: 1023.98px) { .feedback-toaster { bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; } body:has([data-radio-player]) .feedback-toaster { bottom: calc(176px + env(safe-area-inset-bottom, 0px)) !important; } }
+@media (max-width: 1023.98px) { .feedback-toaster { bottom: calc(var(--bottom-nav-height) + 24px + env(safe-area-inset-bottom, 0px)) !important; } body:has([data-radio-player]) .feedback-toaster { bottom: calc(var(--bottom-nav-height) + 112px + env(safe-area-inset-bottom, 0px)) !important; } }
 
 /* Content protection */
 @media (max-width: 359.98px) {
@@ -749,13 +782,13 @@ html[data-shielded] video { filter: brightness(0) !important; }
 @media (max-width: 639.98px) { .music-promo-record { opacity: 0.15; right: -110px; top: 12%; } .music-promo-beats { opacity: 0.25; right: -10px; } }
 
 /* LETT Music. The player bar stacks above the bottom menu; pages, footer and messages make room for it. */
-[data-music-player] { position: fixed; inset-inline: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--elevated); }
-[data-music-player].music-player-smallest { inset-inline: auto 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; max-width: calc(100vw - 24px); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+[data-music-player] { position: fixed; inset-inline: 0; bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--elevated); }
+[data-music-player].music-player-smallest { inset-inline: auto 12px; bottom: calc(var(--bottom-nav-height) + 12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; max-width: calc(100vw - 24px); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
 @media (max-width: 1023.98px) {
-  body:has([data-bottom-nav]):has([data-music-player]) { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-bottom-nav]):has([data-music-player]) { padding-bottom: calc(var(--bottom-nav-height) + 88px + env(safe-area-inset-bottom, 0px)); }
   body:has([data-bottom-nav]):has([data-music-player]):has([data-site-footer]) { padding-bottom: 0; }
-  body:has([data-bottom-nav]):has([data-music-player]) [data-site-footer] { padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
-  body:has([data-music-player]) .feedback-toaster { bottom: calc(152px + env(safe-area-inset-bottom, 0px)) !important; }
+  body:has([data-bottom-nav]):has([data-music-player]) [data-site-footer] { padding-bottom: calc(var(--bottom-nav-height) + 72px + env(safe-area-inset-bottom, 0px)); }
+  body:has([data-music-player]) .feedback-toaster { bottom: calc(var(--bottom-nav-height) + 88px + env(safe-area-inset-bottom, 0px)) !important; }
   body:not(:has([data-bottom-nav])) [data-music-player] { bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 @media (min-width: 1024px) {

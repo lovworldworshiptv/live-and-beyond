@@ -194,7 +194,7 @@ export function SiteHeader({ overlay = false, sidebar }: { overlay?: boolean; si
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="group/avatar grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold text-primary-foreground"
+                  className="group/avatar compact-control grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold text-primary-foreground"
                   aria-label="Profile"
                 >
                   <UserAvatar src={viewer ? null : avatarSrc} name={initial} className="size-9 text-sm ring-2 ring-transparent transition-shadow duration-200 group-hover/avatar:ring-foreground" />
