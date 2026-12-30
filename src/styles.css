@@ -345,13 +345,14 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
   }
 }
 
-/* Phones and tablets: a row of tabs or action buttons is 15% narrower than the
-   page, with an even gap on each side. */
+/* Phones and tablets: a row of tabs or action buttons spans the page, so the
+   first item sits flush against the left margin and the last against the right.
+   Swipeable strips keep their own scroll behaviour. */
 @media (max-width: 1023.98px) {
-  [role="tablist"],
-  .cta-row {
-    max-width: 85%;
-    margin-inline: auto;
+  .cta-row:not(.overflow-x-auto) {
+    max-width: 100%;
+    margin-inline: 0;
+    justify-content: space-between;
   }
 }
 
