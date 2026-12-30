@@ -513,9 +513,9 @@
       return Promise.reject(new Error("This radio station is not available right now."));
     },
     /** Fire-and-forget analytics for creator Studio (playback_events). */
-    /** A Premium title or station carries our own address; the server swaps it for the real one after checking the plan. */
+    /** A Premium title, station or automated-channel video carries our own address; the server swaps it for the real one after checking the plan. */
     unlock: function (src, retried) {
-      var locked = /^https:\/\/[^/]+(\/api\/public\/watch\/(?:title|radio)\/[0-9a-f-]{36})$/.exec(src.url || "");
+      var locked = /^https:\/\/[^/]+(\/api\/public\/watch\/(?:title|radio|asset)\/[0-9a-f-]{36})$/.exec(src.url || "");
       if (!locked) return Promise.resolve(src);
       var token = Auth.token();
       return fetch(LETT_CONFIG.API_ORIGIN + locked[1], token ? { headers: { Authorization: "Bearer " + token } } : {}).then(function (r) {

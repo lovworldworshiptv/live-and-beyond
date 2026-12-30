@@ -157,8 +157,22 @@ describe("premium channels", () => {
     await db.exec(`UPDATE cms_channels SET access = 'premium' WHERE id = '${MINE}'`);
     expect(await seen()).toBe(0);
   }));
-  it("refuses an automated channel, whose playlist addresses are public", async () => undone(async () => {
-    await expect(db.exec(`UPDATE cms_channels SET tv_source = 'playout', access = 'premium' WHERE id = '${MINE}'`)).rejects.toThrow("Automated channels");
+  it("locks an automated channel's playlist videos once plans open and restores them when free or closed", async () => undone(async () => {
+    const ASSET = id(81), VIDEO = "https://cdn.example.com/movie.mp4", LOCKED = `https://lettflix.com/api/public/watch/asset/${ASSET}`;
+    await db.exec(`UPDATE cms_channels SET is_published = true, tv_source = 'playout', access = 'premium' WHERE id = '${MINE}';
+      INSERT INTO media_assets (id, channel_id, title, source_url, duration_seconds, status) VALUES ('${ASSET}', '${MINE}', 'M', '${VIDEO}', 600, 'ready');`);
+    expect(await one(`SELECT source_url FROM media_assets WHERE id = '${ASSET}'`)).toEqual({ source_url: VIDEO });
+    await settings(true);
+    expect(await one(`SELECT source_url FROM media_assets WHERE id = '${ASSET}'`)).toEqual({ source_url: LOCKED });
+    expect(await one(`SELECT allowed, stream_url FROM premium_address('asset', '${ASSET}', '${people.viewer}')`)).toEqual({ allowed: false, stream_url: VIDEO });
+    expect(await one(`SELECT allowed, stream_url FROM premium_address('asset', '${ASSET}', '${people.creator}')`)).toEqual({ allowed: true, stream_url: VIDEO });
+    await as("viewer", "SELECT billing_start_trial()");
+    expect(await one(`SELECT allowed, stream_url FROM premium_address('asset', '${ASSET}', '${people.viewer}')`)).toEqual({ allowed: true, stream_url: VIDEO });
+    await db.exec(`UPDATE media_assets SET source_url = '${LOCKED}', title = 'Edited' WHERE id = '${ASSET}'`);
+    expect(await one(`SELECT stream_url FROM private_addresses WHERE kind = 'asset' AND item_id = '${ASSET}'`)).toEqual({ stream_url: VIDEO });
+    await as("lettflixAdmin", `SELECT set_content_access('channel', ARRAY['${MINE}']::uuid[], 'free')`);
+    expect(await one(`SELECT source_url FROM media_assets WHERE id = '${ASSET}'`)).toEqual({ source_url: VIDEO });
+    expect(await one(`SELECT 1 FROM private_addresses WHERE kind = 'asset' AND item_id = '${ASSET}'`)).toBeUndefined();
   }));
 });
 

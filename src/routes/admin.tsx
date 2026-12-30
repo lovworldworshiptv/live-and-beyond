@@ -236,6 +236,7 @@ export type Channel = {
   is_live: boolean;
   is_published: boolean;
   access?: string;
+  tv_source?: string | null;
   creator_id?: string | null;
   now_playing: { title?: string; startsAt?: string; endsAt?: string; description?: string } | null;
   video_library: string[] | null;
@@ -461,7 +462,7 @@ export function ChannelEditor({ value, onClose, onSave, onSaved }: { value: Part
             <option value="free">Free — everyone</option>
             <option value="premium">Premium: plan or free trial</option>
           </select>
-          {form.access === "premium" && <p className="mt-1 text-xs text-muted-foreground">Only people with a plan or free trial can watch this channel's live TV, starting as soon as you save. It needs an .m3u8 stream address, which is hidden from visitors.</p>}
+          {form.access === "premium" && <p className="mt-1 text-xs text-muted-foreground">{form.tv_source === "playout" ? "Only people with a plan or free trial can watch this automated channel once paid plans are open. Its video addresses are hidden from visitors." : "Only people with a plan or free trial can watch this channel's live TV, starting as soon as you save. It needs an .m3u8 stream address, which is hidden from visitors."}</p>}
         </Field>
       </div>
 

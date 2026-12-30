@@ -21,7 +21,7 @@ async function loadItems(): Promise<Item[]> {
   if (failed || !channels.data || !titles.data || !radio.data) throw new Error(failed?.message ?? "content");
   const onAir = new Set(aired.data?.map((a) => a.title_id));
   return [
-    ...channels.data.map((c): Item => ({ key: `channel-${c.id}`, id: c.id, kind: "channel", group: "Channels", name: c.name, access: c.access, hidden: !c.is_published, ...(c.tv_source === "playout" ? { note: "Automated channels can only be Free for now." } : {}) })),
+    ...channels.data.map((c): Item => ({ key: `channel-${c.id}`, id: c.id, kind: "channel", group: "Channels", name: c.name, access: c.access, hidden: !c.is_published })),
     ...titles.data.map((t): Item => ({ key: `title-${t.id}`, id: t.id, kind: "title", group: GROUPS[t.kind] ?? "Other videos", name: t.title, access: t.access, hidden: !t.is_published,
       ...(resolveVideoSource(t.stream_url).type === "youtube" ? { note: "Also free on YouTube, so Premium can't fully lock it." } : onAir.has(t.id) ? { note: "Also in a channel's playlist, where it can be watched when that channel is Free." } : {}) })),
     ...radio.data.map((r): Item => ({ key: `radio-${r.channel_id}`, id: r.channel_id, kind: "radio", group: "Live radio", name: r.cms_channels.name, access: r.access, hidden: false })),
@@ -42,7 +42,7 @@ export function AccessCms() {
   const change = (next: "free" | "premium") => {
     const list = items.filter((i) => picked.has(i.key) && i.access !== next);
     const word = next === "free" ? "Free" : "Premium";
-    setConfirm({ title: list.length ? `Make ${list.length} ${list.length === 1 ? "item" : "items"} ${word}?` : `These are already ${word}`, body: list.length ? `${list.slice(0, 6).map((i) => i.name).join(", ")}${list.length > 6 ? ` and ${list.length - 6} more` : ""}.${next === "premium" ? " Premium channels lock straight away; everything else locks once paid plans are open." : ""}` : "Nothing will change.", action: list.length ? `Make ${word}` : "Close",
+    setConfirm({ title: list.length ? `Make ${list.length} ${list.length === 1 ? "item" : "items"} ${word}?` : `These are already ${word}`, body: list.length ? `${list.slice(0, 6).map((i) => i.name).join(", ")}${list.length > 6 ? ` and ${list.length - 6} more` : ""}.${next === "premium" ? " Live stream channels lock straight away; automated channels, videos and radio lock once paid plans are open." : ""}` : "Nothing will change.", action: list.length ? `Make ${word}` : "Close",
       run: async () => {
         for (const kind of ["channel", "title", "radio"] as const) {
           const ids = list.filter((i) => i.kind === kind).map((i) => i.id);

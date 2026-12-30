@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const LOCKED = /^https:\/\/[^/]+(\/api\/public\/watch\/(?:title|radio)\/[0-9a-f-]{36})$/;
-/** The database puts this address on a Premium title or station in place of the real one. */
+const LOCKED = /^https:\/\/[^/]+(\/api\/public\/watch\/(?:title|radio|asset)\/[0-9a-f-]{36})$/;
+/** The database puts this address on a Premium title, station or automated-channel video in place of the real one. */
 export const isPremiumSource = (src: string | null | undefined): src is string => !!src && LOCKED.test(src);
 
 export type PremiumSource = { ok: true; url: string } | { ok: false; reason: "sign-in" | "plan" };

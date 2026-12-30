@@ -9,7 +9,7 @@ import { Route } from "@/routes/api/public/watch/$kind.$id";
 import { money, premiumParts } from "./billing";
 import { isPremiumSource } from "./premium-source";
 
-const open = () => (Route.options.server?.handlers as unknown as { GET: (i: { params: object; request: Request }) => Promise<Response> }).GET({ params: { kind: "title", id: FILM }, request: new Request("https://lettflix.com/") });
+const open = (kind: "title" | "radio" | "asset" = "title") => (Route.options.server?.handlers as unknown as { GET: (i: { params: object; request: Request }) => Promise<Response> }).GET({ params: { kind, id: FILM }, request: new Request("https://lettflix.com/") });
 
 describe("opening a Premium video", () => {
   beforeEach(() => { state.viewer = null; state.allowed = false; });
@@ -23,9 +23,11 @@ describe("opening a Premium video", () => {
   it("gives the address to someone with a plan", async () => {
     Object.assign(state, { viewer: { userId: "u" }, allowed: true });
     expect(await (await open()).json()).toEqual({ url: REAL });
+    expect(await (await open("asset")).json()).toEqual({ url: REAL });
   });
   it("recognises only our own locked addresses", () => {
     expect(isPremiumSource(`https://lettflix.com/api/public/watch/title/${FILM}`)).toBe(true);
+    expect(isPremiumSource(`https://lettflix.com/api/public/watch/asset/${FILM}`)).toBe(true);
     expect(isPremiumSource(REAL)).toBe(false);
   });
 });

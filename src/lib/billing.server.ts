@@ -12,7 +12,7 @@ export async function viewerPlan(userId: string): Promise<ViewerPlan> {
   return data === "paid" || data === "trial" ? data : "none";
 }
 
-export async function premiumAddress(kind: "title" | "radio", id: string, userId: string) {
+export async function premiumAddress(kind: "title" | "radio" | "asset", id: string, userId: string) {
   const { data, error } = await supabaseAdmin.rpc("premium_address", { _kind: kind, _item_id: id, _user_id: userId });
   if (error) { console.error("premium address", error); return null; }
   return data?.[0] ?? null;

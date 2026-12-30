@@ -338,7 +338,7 @@
   function reloadChannel() {
     root.classList.add("buffering");
     var generation = loadGeneration;
-    Playback.resolveChannel(src.id).then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message); });
+    Playback.resolveChannel(src.id).then(Playback.unlock).then(function (s) { if (generation === loadGeneration) load(s); }, function (e) { if (generation === loadGeneration) fail(e.message); });
   }
 
   function load(s) {

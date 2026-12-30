@@ -358,6 +358,13 @@
       "when": 1798626189878,
       "tag": "0050_espees_and_free_or_premium",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798628042075,
+      "tag": "0051_premium_automated_channels",
+      "breakpoints": true
     }
   ]
 }
