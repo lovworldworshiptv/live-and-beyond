@@ -37,7 +37,7 @@ export function PremiumGate({ what }: { what: string }) {
         <Lock className="mx-auto hidden size-7 sm:block" aria-hidden="true" />
         <h2 className="text-lg font-semibold sm:mt-3 sm:text-2xl">This {what} is Premium</h2>
         <p className="mt-1.5 text-sm text-secondary-foreground sm:text-base">{trial ? `Try everything Premium free for ${offer.trialDays} days. No payment needed.` : "Choose a Lettflix plan to play it."}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
+        <div className="cta-row mt-4 flex flex-wrap justify-center gap-3">
           <Button asChild className="h-11 px-6"><Link to="/pricing">{trial ? "Start free trial" : "See plans"}</Link></Button>
           {!user && <Button asChild variant="secondary" className="h-11 px-6"><Link to="/auth" search={{ redirect: path }}>Sign in</Link></Button>}
         </div>

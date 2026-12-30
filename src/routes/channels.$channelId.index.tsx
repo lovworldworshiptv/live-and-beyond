@@ -374,7 +374,7 @@ function ChannelPage() {
 
       {radio?.is_enabled && radio.stream_url && (
         <div className="page-shell pt-4">
-          <div role="group" aria-label={`Choose how to follow ${channel.name}`} className="grid grid-cols-2 sm:inline-flex rounded-lg border border-border bg-elevated p-1">
+          <div role="group" aria-label={`Choose how to follow ${channel.name}`} className="cta-row grid grid-cols-2 sm:inline-flex rounded-lg border border-border bg-elevated p-1">
             {streamSrc && !isRadio && (
               <Button variant="ghost"
                 type="button"
@@ -530,7 +530,7 @@ function ChannelPage() {
       {/* META + ACTIONS */}
       <section className="page-shell mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>a]:min-w-0 [&>a]:justify-center [&>button]:min-w-0 [&>button]:px-2 sm:[&>button]:px-5 [&>button]:text-xs sm:[&>button]:text-sm [&>a]:text-xs sm:[&>a]:text-sm">
+          <div className="cta-row grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>a]:min-w-0 [&>a]:justify-center [&>button]:min-w-0 [&>button]:px-2 sm:[&>button]:px-5 [&>button]:text-xs sm:[&>button]:text-sm [&>a]:text-xs sm:[&>a]:text-sm">
             {!radioOnHere && <Button
               onClick={startPlayback}
               className="inline-flex items-center gap-2 px-5 h-11 rounded-md bg-[image:var(--gradient-live)] text-primary-foreground font-semibold hover:opacity-95 transition"

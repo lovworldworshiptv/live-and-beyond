@@ -26,7 +26,7 @@ export function AppDownloadActions({ links, platform = "desktop", compact = fals
   if (!actionCount) return null;
 
   return (
-    <div className={cn("grid gap-2", actionCount > 1 && compact && "grid-cols-2", className)}>
+    <div className={cn("cta-row grid gap-2", actionCount > 1 && compact && "grid-cols-2", className)}>
       {showApk && (
         <Button asChild size="lg" className={cn("app-cta-apk min-w-0", compact ? "h-10 px-2 text-xs" : "h-12 px-4")}>
           <a

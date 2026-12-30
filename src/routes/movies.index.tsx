@@ -89,7 +89,7 @@ function Movies() {
             <h1 className="type-cinema break-words">{titleCase(featured.title)}</h1>
             <p className="mt-3 text-sm text-foreground sm:text-base">{[featured.category && titleCase(featured.category), featured.year, featured.duration, featured.rating].filter(Boolean).join(", ")}</p>
             {featured.synopsis && <p className="mt-3 hidden max-w-xl text-base leading-relaxed text-secondary-foreground line-clamp-3 sm:block">{featured.synopsis}</p>}
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="cta-row mt-5 flex flex-wrap gap-3">
               <Link to="/movies/$titleId" params={{ titleId: featured.id }} className="inline-flex h-11 items-center gap-2 rounded-md bg-foreground px-6 text-sm font-semibold text-background transition-colors duration-200 hover:bg-secondary-foreground active:opacity-80"><Play className="size-5 fill-current" />Play</Link>
               <Link to="/movies/$titleId" params={{ titleId: featured.id }} className="inline-flex h-11 items-center gap-2 rounded-md bg-elevated px-6 text-sm font-semibold transition-colors duration-200 hover:bg-surface active:opacity-80"><Info className="size-5" />More info</Link>
             </div>

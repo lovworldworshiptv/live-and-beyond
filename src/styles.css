@@ -345,6 +345,16 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
   }
 }
 
+/* Phones and tablets: a row of tabs or action buttons is 15% narrower than the
+   page, with an even gap on each side. */
+@media (max-width: 1023.98px) {
+  [role="tablist"],
+  .cta-row {
+    max-width: 85%;
+    margin-inline: auto;
+  }
+}
+
 /* Mobile/tablet: reserve room for the fixed bottom nav (and radio mini-player).
    When the page ends with the site footer, the footer itself absorbs that room so
    its background runs to the very bottom of the screen with no empty strip. */

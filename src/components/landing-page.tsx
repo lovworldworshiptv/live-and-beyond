@@ -132,7 +132,7 @@ export function LandingPage() {
             <p style={{ animationDelay: "400ms" }} className="landing-fade-up mx-auto mt-4 max-w-xl text-base text-secondary-foreground">
               Watch live channels, discover movies and series, or listen to radio and podcasts — all in one place.
             </p>
-            <div style={{ animationDelay: "550ms" }} className="landing-fade-up mt-7 flex flex-wrap items-center justify-center gap-3">
+            <div style={{ animationDelay: "550ms" }} className="landing-fade-up cta-row mt-7 flex flex-wrap items-center justify-center gap-3">
               <StartHereCta />
               <Button asChild variant="outline" className="h-12 bg-background/50 px-6 text-base">
                 <Link to="/pricing">Explore plans</Link>

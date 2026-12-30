@@ -73,7 +73,7 @@ function ChannelsPage() {
           {/* Filters */}
           <div className="mt-7 min-w-0 space-y-2">
             <div className="flex min-w-0 items-center">
-              <div role="group" aria-label="Channel categories" className="flex min-w-0 flex-1 snap-x snap-proximity items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-none py-1 lg:flex-wrap lg:overflow-visible">
+              <div role="group" aria-label="Channel categories" className="cta-row flex min-w-0 flex-1 snap-x snap-proximity items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-none py-1 lg:flex-wrap lg:overflow-visible">
               {genres.map((g) => (
                 <FilterChip key={g} selected={genre === g} onClick={() => setGenre(g)}>{g}</FilterChip>
               ))}
