@@ -7,3 +7,4 @@
 - A premium channel's real stream address lives only in `channel_private_streams` (a trigger moves it), because channel rows are public; `canWatchChannel` decides who may open `/api/public/stream`.
 - Audience events go only through the server-only `record_audience_event`, which checks targets and limits each network, so counts cannot be inflated.
 - Every HTML response gets its headers from `security-headers.ts`; inline scripts need the per-request nonce, and `public/_headers` repeats the policy for the static TV page.
+- Plays and watch time are limited by the `guard_playback_event` trigger on `playback_events`, not in app code, because Android and TV apps insert directly; over-limit rows are skipped silently so playback never breaks.

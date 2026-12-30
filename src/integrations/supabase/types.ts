@@ -90,6 +90,22 @@ export type Database = {
         }
         Relationships: []
       }
+      audience_secret: {
+        Row: {
+          id: boolean
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          secret?: string
+        }
+        Update: {
+          id?: boolean
+          secret?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -3111,6 +3127,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      audience_hit: {
+        Args: {
+          _action: string
+          _amount?: number
+          _period: string
+          _visitor: string
+        }
+        Returns: number
       }
       can_manage_channel: {
         Args: { _channel_id: string; _user_id: string }

@@ -337,6 +337,13 @@
       "when": 1798577631982,
       "tag": "0047_fix_audience_events_without_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798607009020,
+      "tag": "0048_honest_play_records",
+      "breakpoints": true
     }
   ]
 }

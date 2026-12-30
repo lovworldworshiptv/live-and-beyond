@@ -244,7 +244,7 @@
 - [x] Music player colour follows the song or album artwork in all three sizes.
 - [x] Every side menu item and every music home row ("See all") opens its own page.
 - [x] Side menu order: Home, Songs, Albums, Artists, My Library, with new icons.
-- [ ] Bring all recent updates, including LETT Music, to the VIDAA TV version.
+- [x] Bring all recent updates, including LETT Music, to the VIDAA TV version.
 
 ## Before Phase 7, second round (owner request; no billing, no launch; stop after the test results)
 - [x] 1. LETT Music editors' changes to anything submitted or live wait for a LETT Music admin's approval (songs, albums, credits, lyrics, published artist pages), enforced in the database.
@@ -260,3 +260,4 @@
 - [x] 4. Audience events: real targets only, limited per network.
 - [x] 5. LETT Music storage confirmed private.
 - [x] Uploaded list (10 items): 1-5 are the items above; 6-10 (editor approvals, access tests, subscription-only launch check, failed songs, no free downloads) were already finished and are re-tested with the full suite.
+- [x] Watch hours, Featured and trending: repeated calls no longer inflate plays or watch time (limits per viewer and per signed-out network, published items only).

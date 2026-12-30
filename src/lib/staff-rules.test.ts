@@ -60,6 +60,8 @@ const rules: [string, string, Person[]][] = [
   ["edit a channel", `UPDATE cms_channels SET name = 'x' WHERE id = '${MINE}' RETURNING 1`, ["creator", ...ADMINS]],
   ["make a channel Premium", `UPDATE cms_channels SET access = 'premium' WHERE id = '${MINE}' RETURNING 1`, ADMINS],
   ["read hidden stream addresses", "SELECT 1 FROM channel_private_streams", []],
+  ["read or change play limits", "SELECT 1 FROM audience_secret", []],
+  ["raise a play limit counter", "SELECT audience_hit('me', 'x', now())", []],
   ["record a view directly", "SELECT 1 WHERE record_audience_event('me', 'visit', 'channel', 'mine')", []],
   ["delete a channel", `DELETE FROM cms_channels WHERE id = '${MINE}' RETURNING 1`, ["creator", ...ADMINS]],
   ["see a hidden title", `SELECT 1 FROM cms_titles WHERE slug = 't-mine'`, ["creator", ...STAFF]],
@@ -174,5 +176,54 @@ describe("visit and view counts", () => {
     await db.exec("SELECT record_audience_event('me', 'visit', 'channel', 'mine') FROM generate_series(1, 200)");
     expect(await one("SELECT count(*)::int AS n FROM audience_events")).toEqual({ n: 60 });
     expect(await count("'visit', 'channel', 'mine'", "someone else")).toBe(true);
+  }));
+});
+
+describe("plays and watch time", () => {
+  const publish = `UPDATE cms_channels SET is_published = true WHERE id = '${MINE}'; UPDATE cms_titles SET is_published = true WHERE slug = 't-mine';`;
+  /** Sends the same record an app sends, `times` times, from one network. */
+  const send = async (o: { person?: Person; ip?: string; session?: string; event?: string; seconds?: number; title?: string; channel?: string; times?: number }) => {
+    const uid = people[o.person ?? "visitor"];
+    await db.exec(`SET LOCAL request.headers = '${JSON.stringify({ "cf-connecting-ip": o.ip ?? "1.1.1.1" })}'; SET LOCAL request.jwt.sub = '${uid ?? ""}'; SET LOCAL ROLE ${uid ? "authenticated" : "anon"};
+      INSERT INTO playback_events (title_id, channel_id, service, event, seconds, session_id, user_id, created_at)
+      SELECT ${o.title === "" ? "NULL" : `'${o.title ?? id(21)}'`}, ${o.channel ? `'${o.channel}'` : "NULL"}, 'vod', '${o.event ?? "start"}', ${o.seconds ?? 0}, ${o.session ? `'${o.session}'` : "'s' || n"}, ${uid ? `'${uid}'` : "NULL"}, '2020-01-01' FROM generate_series(1, ${o.times ?? 1}) n;
+      RESET ROLE;`);
+  };
+  const total = () => one("SELECT count(*)::int AS n, coalesce(sum(seconds), 0)::int AS secs FROM playback_events");
+
+  it("counts at most 5 plays per viewer, title and day", async () => undone(async () => {
+    await db.exec(publish);
+    await send({ session: "a", times: 40 });
+    expect(await total()).toEqual({ n: 5, secs: 0 });
+    await send({ person: "viewer", times: 40 });
+    expect(await total()).toEqual({ n: 10, secs: 0 });
+  }));
+  it("counts at most 50 signed-out viewers per network, even with made-up sessions", async () => undone(async () => {
+    await db.exec(publish);
+    await send({ times: 300 });
+    expect(await total()).toEqual({ n: 50, secs: 0 });
+    await send({ ip: "2.2.2.2" });
+    await send({ person: "viewer" });
+    expect(await total()).toEqual({ n: 52, secs: 0 });
+  }));
+  it("treats one IPv6 home as one network", async () => undone(async () => {
+    await db.exec(publish);
+    await send({ ip: "2001:db8:1:1::1", times: 50 });
+    await send({ ip: "2001:db8:1:1::2", session: "new" });
+    expect(await total()).toEqual({ n: 50, secs: 0 });
+  }));
+  it("never adds more watch time than really passed", async () => undone(async () => {
+    await db.exec(publish);
+    await send({ event: "heartbeat", seconds: 30, session: "a", times: 20 });
+    expect(await total()).toEqual({ n: 3, secs: 90 });
+    await send({ person: "viewer", event: "heartbeat", seconds: 86_400, times: 20 });
+    expect(await total()).toEqual({ n: 8, secs: 390 });
+  }));
+  it("ignores hidden or missing titles and channels, and stamps its own time", async () => undone(async () => {
+    await db.exec(publish);
+    for (const o of [{ title: id(22) }, { title: id(99) }, { title: "", channel: THEIRS }, { title: "" }]) await send(o);
+    expect(await total()).toEqual({ n: 0, secs: 0 });
+    await send({ title: "", channel: MINE });
+    expect(await one("SELECT created_at = now() AS ok FROM playback_events")).toEqual({ ok: true });
   }));
 });
