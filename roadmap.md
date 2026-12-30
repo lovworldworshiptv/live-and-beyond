@@ -261,3 +261,13 @@
 - [x] 5. LETT Music storage confirmed private.
 - [x] Uploaded list (10 items): 1-5 are the items above; 6-10 (editor approvals, access tests, subscription-only launch check, failed songs, no free downloads) were already finished and are re-tested with the full suite.
 - [x] Watch hours, Featured and trending: repeated calls no longer inflate plays or watch time (limits per viewer and per signed-out network, published items only).
+
+## Phase 7: one Lettflix subscription (closed to visitors until the owner opens it)
+- [ ] Espees first, following Loveworld Music Karaoke+: 5 monthly, 25 for 6 months, 50 yearly.
+- [ ] One subscription opens Lettflix and LETT Music; the 3-day trial opens Premium songs and channels.
+- [ ] Pricing, Account > Subscription, payment return page, Admin > Subscriptions, hourly rechecks and reminders.
+- [ ] Say "coming soon" for creators' billing.
+- [ ] Artist statements from confirmed income.
+- [ ] Dollar cards: hidden until Squad approves USD; build renewals when it does.
+- [ ] Google Play verification and app downloads: needs the owner's Google Play access.
+- [ ] Free or Premium for movies, series, podcasts and radio: show the owner the design first.

@@ -146,6 +146,298 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_cards: {
+        Row: {
+          label: string | null
+          sandbox: boolean
+          token_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          label?: string | null
+          sandbox: boolean
+          token_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          label?: string | null
+          sandbox?: boolean
+          token_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      billing_google_purchases: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          expires_at: string
+          plan_id: string
+          sandbox: boolean
+          token_hash: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          expires_at: string
+          plan_id: string
+          sandbox?: boolean
+          token_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          expires_at?: string
+          plan_id?: string
+          sandbox?: boolean
+          token_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_google_purchases_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_orders: {
+        Row: {
+          amount_minor: number
+          checkout_expires_at: string
+          checkout_url: string | null
+          created_at: string
+          currency: string
+          fee_minor: number | null
+          id: string
+          kind: string
+          months: number
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_id: string
+          provider: string
+          provider_ref: string | null
+          reference: string
+          refund_reason: string | null
+          refunded_at: string | null
+          refunded_by: string | null
+          renewal_consent_at: string | null
+          renews: boolean
+          renews_from: string | null
+          sandbox: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          checkout_expires_at?: string
+          checkout_url?: string | null
+          created_at?: string
+          currency: string
+          fee_minor?: number | null
+          id?: string
+          kind?: string
+          months: number
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id: string
+          provider: string
+          provider_ref?: string | null
+          reference: string
+          refund_reason?: string | null
+          refunded_at?: string | null
+          refunded_by?: string | null
+          renewal_consent_at?: string | null
+          renews?: boolean
+          renews_from?: string | null
+          sandbox?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          checkout_expires_at?: string
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          fee_minor?: number | null
+          id?: string
+          kind?: string
+          months?: number
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string
+          provider?: string
+          provider_ref?: string | null
+          reference?: string
+          refund_reason?: string | null
+          refunded_at?: string | null
+          refunded_by?: string | null
+          renewal_consent_at?: string | null
+          renews?: boolean
+          renews_from?: string | null
+          sandbox?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_plans: {
+        Row: {
+          id: string
+          months: number
+          previous_usd_minor: number | null
+          price_esp_minor: number
+          price_usd_minor: number
+          updated_at: string
+          usd_changed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          months: number
+          previous_usd_minor?: number | null
+          price_esp_minor: number
+          price_usd_minor: number
+          updated_at?: string
+          usd_changed_at?: string | null
+        }
+        Update: {
+          id?: string
+          months?: number
+          previous_usd_minor?: number | null
+          price_esp_minor?: number
+          price_usd_minor?: number
+          updated_at?: string
+          usd_changed_at?: string | null
+        }
+        Relationships: []
+      }
+      billing_settings: {
+        Row: {
+          card_enabled: boolean
+          espees_enabled: boolean
+          id: boolean
+          is_open: boolean
+          trial_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_enabled?: boolean
+          espees_enabled?: boolean
+          id?: boolean
+          is_open?: boolean
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          card_enabled?: boolean
+          espees_enabled?: boolean
+          id?: boolean
+          is_open?: boolean
+          trial_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      billing_subscriptions: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          paid_until: string | null
+          plan_id: string | null
+          reminded_day: string | null
+          reminded_week: string | null
+          source: string | null
+          told_ended: string | null
+          told_trial_ended: string | null
+          trial_ends_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          paid_until?: string | null
+          plan_id?: string | null
+          reminded_day?: string | null
+          reminded_week?: string | null
+          source?: string | null
+          told_ended?: string | null
+          told_trial_ended?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          paid_until?: string | null
+          plan_id?: string | null
+          reminded_day?: string | null
+          reminded_week?: string | null
+          source?: string | null
+          told_ended?: string | null
+          told_trial_ended?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_trial_claims: {
+        Row: {
+          claimed_at: string
+          email_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          email_hash: string
+        }
+        Update: {
+          claimed_at?: string
+          email_hash?: string
+        }
+        Relationships: []
+      }
       channel_follows: {
         Row: {
           channel_id: string
@@ -3137,6 +3429,169 @@ export type Database = {
         }
         Returns: number
       }
+      billing_admin_orders: {
+        Args: { _before?: string; _search?: string; _status?: string }
+        Returns: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          email: string
+          id: string
+          kind: string
+          period_end: string
+          plan_id: string
+          provider: string
+          reference: string
+          refund_reason: string
+          sandbox: boolean
+          status: string
+        }[]
+      }
+      billing_admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      billing_admin_price: {
+        Args: { _esp: number; _plan_id: string; _usd: number }
+        Returns: number
+      }
+      billing_admin_refund: {
+        Args: { _order_id: string; _reason: string }
+        Returns: undefined
+      }
+      billing_admin_save: {
+        Args: { _card: boolean; _espees: boolean; _open: boolean }
+        Returns: undefined
+      }
+      billing_apply_google: {
+        Args: {
+          _amount: number
+          _auto_renew: boolean
+          _currency: string
+          _expires_at: string
+          _order_ref: string
+          _plan_id: string
+          _replaces?: string
+          _sandbox: boolean
+          _token_hash: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      billing_draft_statements: {
+        Args: { _currency: string; _fees: number; _month: string }
+        Returns: number
+      }
+      billing_due_renewals: { Args: { _limit: number }; Returns: string[] }
+      billing_email_hash: { Args: { _user_id: string }; Returns: string }
+      billing_forget_user: { Args: { _user_id: string }; Returns: undefined }
+      billing_housekeeping: { Args: Record<PropertyKey, never>; Returns: Json }
+      billing_lock: { Args: { _user_id: string }; Returns: undefined }
+      billing_mine: { Args: Record<PropertyKey, never>; Returns: Json }
+      billing_money: {
+        Args: { _currency: string; _minor: number }
+        Returns: string
+      }
+      billing_month_income: {
+        Args: { _month: string }
+        Returns: {
+          currency: string
+          gross_minor: number
+          known_fees_minor: number
+          missing_fees: number
+          payments: number
+          refunds_minor: number
+        }[]
+      }
+      billing_offer: { Args: Record<PropertyKey, never>; Returns: Json }
+      billing_paid_until: { Args: { _user_id: string }; Returns: string }
+      billing_prepare_order: {
+        Args: {
+          _plan_id: string
+          _provider: string
+          _reference: string
+          _renews: boolean
+          _sandbox: boolean
+          _user_id: string
+        }
+        Returns: {
+          amount_minor: number
+          checkout_expires_at: string
+          checkout_url: string | null
+          created_at: string
+          currency: string
+          fee_minor: number | null
+          id: string
+          kind: string
+          months: number
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_id: string
+          provider: string
+          provider_ref: string | null
+          reference: string
+          refund_reason: string | null
+          refunded_at: string | null
+          refunded_by: string | null
+          renewal_consent_at: string | null
+          renews: boolean
+          renews_from: string | null
+          sandbox: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      billing_prepare_renewal: {
+        Args: { _reference: string; _user_id: string }
+        Returns: {
+          amount_minor: number
+          order_id: string
+          reference: string
+          sandbox: boolean
+          token_id: string
+        }[]
+      }
+      billing_require_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      billing_revoke_order: {
+        Args: { _by: string; _order_id: string; _reason: string }
+        Returns: undefined
+      }
+      billing_save_card: {
+        Args: { _label: string; _order_id: string; _token_id: string }
+        Returns: undefined
+      }
+      billing_set_renewal: { Args: { _on: boolean }; Returns: undefined }
+      billing_settle_order: {
+        Args: {
+          _amount: number
+          _currency: string
+          _fee?: number
+          _order_id: string
+          _reference: string
+          _user_id: string
+        }
+        Returns: string
+      }
+      billing_start_trial: { Args: Record<PropertyKey, never>; Returns: string }
+      billing_tell: {
+        Args: { _body: string; _title: string; _user_id: string }
+        Returns: undefined
+      }
+      billing_void_google: {
+        Args: { _order_ref: string; _token_hash: string }
+        Returns: undefined
+      }
       can_manage_channel: {
         Args: { _channel_id: string; _user_id: string }
         Returns: boolean
@@ -3454,6 +3909,7 @@ export type Database = {
           slug: string
         }[]
       }
+      viewer_plan: { Args: { _user_id: string }; Returns: string }
     }
     Enums: {
       app_role:
