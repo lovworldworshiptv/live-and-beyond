@@ -144,19 +144,19 @@ export function useCmsChannels() {
   const [error, setError] = useState(false);
   useEffect(() => {
     supabase
-      .from("cms_channels")
+      .from("public_channels")
       .select("*")
       .eq("is_published", true)
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false })
       .then(({ data, error: failure }) => {
         setError(Boolean(failure));
-        setChannels((data ?? []).map((r) => mapChannelRow(r as ChannelRow)));
+        setChannels((data ?? []).map((r) => mapChannelRow(r as unknown as ChannelRow)));
         if (data?.length) {
           void supabase.from("cms_schedule").select("*").eq("is_published", true).is("deleted_at", null).order("starts_at", { ascending: true }).then(({ data: schedules }) => {
             if (!schedules) return;
             setChannels(data.map((r) => {
-              const channel = mapChannelRow(r as ChannelRow);
+              const channel = mapChannelRow(r as unknown as ChannelRow);
               const schedule = schedules.filter((slot) => slot.channel_id === r.id).map((slot) => ({ time: slot.starts_at, endsAt: slot.ends_at, title: slot.program_title, kind: slot.category ?? "Programme", live: new Date(slot.starts_at).getTime() <= Date.now() && new Date(slot.ends_at).getTime() > Date.now() }));
               return { ...channel, schedule, nowPlaying: resolveScheduledNowPlaying(channel.nowPlaying, schedule) };
             }));

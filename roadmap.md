@@ -272,6 +272,8 @@
 - [x] Free or Premium for on-demand titles and radio: Premium by default, Admin picks what is Free; locks start only when plans open.
 - [x] LETT Music lyrics are Premium.
 - [x] Admin marks songs as a free download.
+- [x] Creator contact details private; stream and Premium addresses answer only Lettflix sites.
+- [ ] Owner: add .env, .env.*, *.key and *.keystore to .gitignore (Lovable manages that file).
 - [ ] Owner: Espees wallet, then approve the Pricing wording and open paid plans.
 - [ ] Updated Android app that opens Premium films and radio, before plans open.
 - [ ] Films also in the free Lettflix Movies playlist can still be watched there; the playlist needs its own protection to lock them fully.

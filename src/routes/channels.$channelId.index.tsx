@@ -126,7 +126,7 @@ function ChannelPage() {
     setSchedule([]);
     (async () => {
       const { data } = await supabase
-        .from("cms_channels")
+        .from("public_channels")
         .select("*")
         .eq("slug", channelId)
         .eq("is_published", true)
@@ -205,7 +205,7 @@ function ChannelPage() {
     const slug = channelId;
     (async () => {
       const { data: ch } = await supabase
-        .from("cms_channels")
+        .from("public_channels")
         .select("id, playout_enabled, tv_source, fallback_playlist_id")
         .eq("slug", slug)
         .maybeSingle();

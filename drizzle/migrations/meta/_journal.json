@@ -365,6 +365,13 @@
       "when": 1798628042075,
       "tag": "0051_premium_automated_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798633316626,
+      "tag": "0052_private_channel_contacts",
+      "breakpoints": true
     }
   ]
 }

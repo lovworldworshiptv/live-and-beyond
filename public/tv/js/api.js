@@ -284,7 +284,7 @@
       var since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
       var soft = function (p) { return p.catch(function () { return null; }); };
       return Promise.all([
-        rest("cms_channels", "select=*&is_published=eq.true&deleted_at=is.null&order=display_order.asc,created_at.desc"),
+        rest("public_channels", "select=*&is_published=eq.true&deleted_at=is.null&order=display_order.asc,created_at.desc"),
         rest("cms_titles", "select=*&is_published=eq.true&deleted_at=is.null&order=display_order.asc,created_at.desc"),
         soft(rest("radio_settings", "select=" + encodeURIComponent(RADIO_COLUMNS) + "&is_enabled=eq.true")),
         soft(rest("rpc/featured_on_demand_rankings", "", { method: "POST", jsonResult: true })),

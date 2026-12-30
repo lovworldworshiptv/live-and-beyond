@@ -1,6 +1,6 @@
 import { LANGUAGES } from "@/lib/languages";
 import { COUNTRIES } from "@/lib/countries";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { MediaPicker } from "@/components/media-picker";
@@ -12,6 +12,7 @@ import {
   type ServiceKey,
 } from "@/lib/channel-services";
 import { supabase } from "@/integrations/supabase/client";
+import { loadChannelContact, saveChannelContact, type ChannelContact } from "@/lib/channel-contact";
 
 const CATEGORIES = [
   "Sports", "News", "Entertainment", "Christian Living", "Music",
@@ -46,6 +47,26 @@ export function ChannelSetupWizard({ channel, creatorId, initialServices, onClos
     initialServices.length ? initialServices : ["tv"],
   );
 
+  // Contact details are private to the channel's team, so they load and save apart from the public channel row.
+  const existingId = channel?.id;
+  const [contact, setContact] = useState<ChannelContact | null>(existingId ? null : { email: "", phone: "" });
+  const [contactEdited, setContactEdited] = useState(false);
+  const [contactNote, setContactNote] = useState(existingId ? "Loading contact details…" : "");
+  useEffect(() => {
+    if (!existingId) return;
+    let cancelled = false;
+    loadChannelContact(existingId).then((found) => {
+      if (cancelled) return;
+      setContact(found);
+      setContactNote(found ? "" : "Only this channel's team and overall admins can see its contact email and phone.");
+    }).catch(() => { if (!cancelled) setContactNote("Contact details couldn't be loaded. Close and reopen this window to edit them."); });
+    return () => { cancelled = true; };
+  }, [existingId]);
+  const editContact = (patch: Partial<ChannelContact>) => {
+    setContactEdited(true);
+    setContact((c) => (c ? { ...c, ...patch } : c));
+  };
+
   const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
   const str = (k: string) => (form[k] as string | null | undefined) ?? "";
   const social = (form["social_links"] as Record<string, string> | null) ?? {};
@@ -71,6 +92,8 @@ export function ChannelSetupWizard({ channel, creatorId, initialServices, onClos
       } as Record<string, unknown>;
       delete payload["created_at"];
       delete payload["updated_at"];
+      delete payload["contact_email"];
+      delete payload["contact_phone"];
 
       let channelId = form["id"] as string | undefined;
       if (channelId) {
@@ -84,8 +107,10 @@ export function ChannelSetupWizard({ channel, creatorId, initialServices, onClos
           .single();
         if (error) throw error;
         channelId = (data as { id: string }).id;
+        set("id", channelId);
       }
       await saveChannelServices(channelId!, services);
+      if (contact && contactEdited) await saveChannelContact(channelId!, contact);
       toast.success("Channel saved");
       onDone();
     } catch (e) {
@@ -246,12 +271,18 @@ export function ChannelSetupWizard({ channel, creatorId, initialServices, onClos
               <Field label="Website">
                 <input className={inputClass} value={str("website")} onChange={(e) => set("website", e.target.value)} placeholder="https://example.com" />
               </Field>
-              <Field label="Contact email">
-                <input className={inputClass} value={str("contact_email")} onChange={(e) => set("contact_email", e.target.value)} placeholder="hello@example.com" />
-              </Field>
-              <Field label="Contact phone">
-                <input className={inputClass} value={str("contact_phone")} onChange={(e) => set("contact_phone", e.target.value)} />
-              </Field>
+              {contact ? (
+                <>
+                  <Field label="Contact email (private)">
+                    <input className={inputClass} value={contact.email} onChange={(e) => editContact({ email: e.target.value })} placeholder="hello@example.com" />
+                  </Field>
+                  <Field label="Contact phone (private)">
+                    <input className={inputClass} value={contact.phone} onChange={(e) => editContact({ phone: e.target.value })} />
+                  </Field>
+                </>
+              ) : (
+                <p role="status" className="self-center text-sm text-[color:var(--muted-foreground)]">{contactNote}</p>
+              )}
               {(["youtube", "instagram", "x", "facebook"] as const).map((k) => (
                 <Field key={k} label={k === "x" ? "X (Twitter)" : k[0]!.toUpperCase() + k.slice(1)}>
                   <input className={inputClass} value={social[k] ?? ""} onChange={(e) => setSocial(k, e.target.value)} placeholder="https://…" />

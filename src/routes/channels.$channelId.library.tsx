@@ -87,14 +87,14 @@ function ChannelLibraryPage() {
     (async () => {
 
       const { data: chRow } = await supabase
-        .from("cms_channels")
+        .from("public_channels")
         .select("*")
         .eq("slug", channelId)
         .eq("is_published", true)
         .maybeSingle();
       const merged: Channel | null = chRow ? mapChannelRow(chRow as never) : null;
       if (cancelled) return;
-      if (!merged || !chRow || !canOpenForViewer(merged, kids)) { setNotFoundState(true); setLoading(false); return; }
+      if (!merged || !chRow?.id || !canOpenForViewer(merged, kids)) { setNotFoundState(true); setLoading(false); return; }
       setChannel(merged);
 
       try {

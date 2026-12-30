@@ -305,7 +305,7 @@ function BackToLive({ channelId, onRadio }: { channelId: string; onRadio: () => 
   const [radio, setRadio] = useState<Awaited<ReturnType<typeof fetchRadioSettings>>>(null);
   useEffect(() => {
     let cancelled = false;
-    void supabase.from("cms_channels").select("id,slug,name,tagline,logo_url,banner_url,category,country,language,stream_url,is_live")
+    void supabase.from("public_channels").select("id,slug,name,tagline,logo_url,banner_url,category,country,language,stream_url,is_live")
       .eq("id", channelId).eq("is_published", true).is("deleted_at", null).maybeSingle()
       .then(({ data }) => { if (!cancelled) setChannel(data as LiveChannel | null); });
     fetchRadioSettings(channelId).then((r) => { if (!cancelled) setRadio(r?.is_enabled && r.stream_url ? r : null); }).catch(() => {});

@@ -11,3 +11,5 @@
 - One subscription covers Lettflix and LETT Music: `viewer_plan()` is the only answer to "what does this person have", and `billing_*` tables are server-only so browsers can never grant access.
 - Espees payments are approved by hand and settle only through `billing_settle_order`, so a proof alone never opens access and no payment counts twice.
 - `access` on channels, titles and radio is the admin's choice; while plans are open, `guard_item_access` and `guard_asset_access` swap Premium title, radio and automated-channel asset addresses for `/api/public/watch/...` and keep the real ones in `private_addresses`, because those rows are public. Players resolve them through `premium-source.ts` (TV: `Playback.unlock`).
+- Channel contact email and phone live only in `channel_contacts` (team and overall admins); a trigger keeps them off `cms_channels`, whose rows are public. Viewer pages and TV read `public_channels`, so new private channel fields must not be added to either.
+- Browser access to `/api/public/stream` and `/api/public/watch` goes through `withMediaCors`, never a wildcard, so other websites cannot read playback addresses.

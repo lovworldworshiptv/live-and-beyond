@@ -67,6 +67,23 @@ export function tvPreflight(request: Request): Response {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** Lets only our own sites read the stream and Premium addresses from a browser, sign-in included. */
+export function withMediaCors(request: Request, response: Response): Response {
+  const headers = new Headers(response.headers);
+  const allowed = tvCorsHeaders(request.headers.get("origin"), ["https://lettflix.lovable.app", process.env.TV_ALLOWED_ORIGINS].filter(Boolean).join());
+  for (const [k, v] of Object.entries(allowed)) headers.set(k, v);
+  if (headers.has("Access-Control-Allow-Origin")) {
+    headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Authorization");
+  }
+  return new Response(response.body, { status: response.status, headers });
+}
+
+export function mediaPreflight(request: Request): Response {
+  const response = withMediaCors(request, new Response(null, { status: 204 }));
+  return response.headers.has("Access-Control-Allow-Origin") ? response : new Response(null, { status: 403, headers: response.headers });
+}
+
 /** Static phone page used for TV sign-in results and expired codes. Never redirects. */
 export function phoneMessagePage(title: string, message: string, ok: boolean, status = 200): Response {
   return new Response(

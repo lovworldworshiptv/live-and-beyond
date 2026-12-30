@@ -66,6 +66,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "audience_events_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       audience_limits: {
@@ -468,6 +475,43 @@ export type Database = {
         }
         Relationships: []
       }
+      channel_contacts: {
+        Row: {
+          channel_id: string
+          contact_email: string | null
+          contact_phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_contacts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_contacts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channel_follows: {
         Row: {
           channel_id: string
@@ -497,6 +541,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_follows_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -538,6 +589,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "channel_members_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       channel_private_streams: {
@@ -563,6 +621,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: true
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_private_streams_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -605,6 +670,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_services_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -863,6 +935,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "cms_events_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       cms_schedule: {
@@ -921,6 +1000,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cms_schedule_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -1123,6 +1209,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "cms_titles_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       creator_applications: {
@@ -1304,6 +1397,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hero_requests_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hero_requests_ppv_event_id_fkey"
             columns: ["ppv_event_id"]
             isOneToOne: false
@@ -1469,6 +1569,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "live_inputs_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       live_sessions: {
@@ -1530,6 +1637,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_sessions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
           {
@@ -1631,6 +1745,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_assets_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
           {
@@ -2715,6 +2836,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "playback_events_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "playback_events_title_id_fkey"
             columns: ["title_id"]
             isOneToOne: false
@@ -2812,6 +2940,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "playlists_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       playout_schedules: {
@@ -2873,6 +3008,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "playout_schedules_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "playout_schedules_playlist_id_fkey"
             columns: ["playlist_id"]
             isOneToOne: false
@@ -2910,6 +3052,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: true
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppv_channel_settings_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -2985,6 +3134,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "cms_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppv_events_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "public_channels"
             referencedColumns: ["id"]
           },
         ]
@@ -3421,6 +3577,13 @@ export type Database = {
             referencedRelation: "cms_channels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "radio_settings_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "public_channels"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -3447,6 +3610,126 @@ export type Database = {
       }
     }
     Views: {
+      public_channels: {
+        Row: {
+          access: string | null
+          banner_url: string | null
+          category: string | null
+          country: string | null
+          created_at: string | null
+          creator_id: string | null
+          deleted_at: string | null
+          description: string | null
+          display_order: number | null
+          fallback_playlist_id: string | null
+          featured_content: string[] | null
+          id: string | null
+          is_live: boolean | null
+          is_published: boolean | null
+          is_trending: boolean | null
+          kind: string | null
+          language: string | null
+          library_filter_mode: string | null
+          logo_url: string | null
+          name: string | null
+          now_playing: Json | null
+          playout_enabled: boolean | null
+          podcast_library: string[] | null
+          popularity: number | null
+          region: string | null
+          slug: string | null
+          social_links: Json | null
+          stream_url: string | null
+          tagline: string | null
+          tv_source: string | null
+          updated_at: string | null
+          video_library: string[] | null
+          viewers: string | null
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access?: string | null
+          banner_url?: string | null
+          category?: string | null
+          country?: string | null
+          created_at?: string | null
+          creator_id?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          fallback_playlist_id?: string | null
+          featured_content?: string[] | null
+          id?: string | null
+          is_live?: boolean | null
+          is_published?: boolean | null
+          is_trending?: boolean | null
+          kind?: string | null
+          language?: string | null
+          library_filter_mode?: string | null
+          logo_url?: string | null
+          name?: string | null
+          now_playing?: Json | null
+          playout_enabled?: boolean | null
+          podcast_library?: string[] | null
+          popularity?: number | null
+          region?: string | null
+          slug?: string | null
+          social_links?: Json | null
+          stream_url?: string | null
+          tagline?: string | null
+          tv_source?: string | null
+          updated_at?: string | null
+          video_library?: string[] | null
+          viewers?: string | null
+          website?: string | null
+        }
+        Update: {
+          access?: string | null
+          banner_url?: string | null
+          category?: string | null
+          country?: string | null
+          created_at?: string | null
+          creator_id?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          fallback_playlist_id?: string | null
+          featured_content?: string[] | null
+          id?: string | null
+          is_live?: boolean | null
+          is_published?: boolean | null
+          is_trending?: boolean | null
+          kind?: string | null
+          language?: string | null
+          library_filter_mode?: string | null
+          logo_url?: string | null
+          name?: string | null
+          now_playing?: Json | null
+          playout_enabled?: boolean | null
+          podcast_library?: string[] | null
+          popularity?: number | null
+          region?: string | null
+          slug?: string | null
+          social_links?: Json | null
+          stream_url?: string | null
+          tagline?: string | null
+          tv_source?: string | null
+          updated_at?: string | null
+          video_library?: string[] | null
+          viewers?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cms_channels_fallback_playlist_id_fkey"
+            columns: ["fallback_playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_profiles: {
         Row: {
           avatar_url: string | null
@@ -3715,6 +3998,10 @@ export type Database = {
       }
       can_read_lyrics: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_read_ppv_finance: { Args: { _order_id: string }; Returns: boolean }
+      can_see_channel_contact: {
+        Args: { _channel_id: string }
+        Returns: boolean
+      }
       channel_follower_count: { Args: { _channel_id: string }; Returns: number }
       channel_view_stats: {
         Args: { _channel_id: string; _days?: number }

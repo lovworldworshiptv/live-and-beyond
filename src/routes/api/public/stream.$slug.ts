@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { canWatchChannel } from "@/lib/channel-watch";
+import { mediaPreflight, withMediaCors } from "@/lib/tv-support";
 
 /**
  * Manifest proxy for live channels.
@@ -73,36 +74,39 @@ function rewriteManifest(body: string, upstream: string) {
     .join("\n");
 }
 
+async function manifest(rawSlug: string, request: Request): Promise<Response> {
+  const slug = rawSlug.replace(/\.m3u8$/i, "");
+  if (!slug) return new Response("Not found", { status: 404 });
+
+  const channel = await findChannel(slug);
+  if (!channel) return new Response("Not found", { status: 404 });
+  if (!(await hasPaidAccess(request, channel.access))) {
+    return new Response("This channel needs a Lettflix plan", { status: 403, headers: { "cache-control": "no-store" } });
+  }
+
+  const upstream = await resolveUpstream(channel);
+  if (!upstream || !/\.m3u8(\?|$)/i.test(upstream)) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const res = await fetch(upstream, { headers: { accept: "application/vnd.apple.mpegurl,*/*" } });
+  if (!res.ok) return new Response("Stream unavailable", { status: 502 });
+  const text = await res.text();
+
+  return new Response(rewriteManifest(text, upstream), {
+    status: 200,
+    headers: {
+      "content-type": "application/vnd.apple.mpegurl",
+      "cache-control": "no-store",
+    },
+  });
+}
+
 export const Route = createFileRoute("/api/public/stream/$slug")({
   server: {
     handlers: {
-      GET: async ({ params, request }) => {
-        const slug = String((params as { slug?: string }).slug ?? "").replace(/\.m3u8$/i, "");
-        if (!slug) return new Response("Not found", { status: 404 });
-
-        const channel = await findChannel(slug);
-        if (!channel) return new Response("Not found", { status: 404 });
-        if (!(await hasPaidAccess(request, channel.access))) {
-          return new Response("This channel needs a Lettflix plan", { status: 403, headers: { "cache-control": "no-store" } });
-        }
-
-        const upstream = await resolveUpstream(channel);
-        if (!upstream || !/\.m3u8(\?|$)/i.test(upstream)) {
-          return new Response("Not found", { status: 404 });
-        }
-
-        const res = await fetch(upstream, { headers: { accept: "application/vnd.apple.mpegurl,*/*" } });
-        if (!res.ok) return new Response("Stream unavailable", { status: 502 });
-        const text = await res.text();
-
-        return new Response(rewriteManifest(text, upstream), {
-          status: 200,
-          headers: {
-            "content-type": "application/vnd.apple.mpegurl",
-            "cache-control": "no-store",
-          },
-        });
-      },
+      OPTIONS: async ({ request }) => mediaPreflight(request),
+      GET: async ({ params, request }) => withMediaCors(request, await manifest(String((params as { slug?: string }).slug ?? ""), request)),
     },
   },
 });

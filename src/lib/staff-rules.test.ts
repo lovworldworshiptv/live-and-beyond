@@ -128,6 +128,45 @@ describe("a creator manages only their own channels", () => {
 async function undone(work: () => Promise<void>) { await db.exec("BEGIN"); try { await work(); } finally { await db.exec("ROLLBACK"); } }
 const one = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows[0];
 
+describe("channel contact details", () => {
+  const as = async (person: Person, sql: string) => {
+    const uid = people[person];
+    await db.exec(`SET LOCAL request.jwt.sub = '${uid ?? ""}'; SET LOCAL ROLE ${uid ? "authenticated" : "anon"};`);
+    const { rows } = await db.query<Record<string, unknown>>(sql);
+    await db.exec("RESET ROLE");
+    return rows;
+  };
+  const EMAIL = "team@mine.example", PHONE = "+2348000000000", TEAM: Person[] = ["viewer", "creator", "overallAdmin"];
+  // Saved the way older apps do, on the channel itself; the viewer has joined this channel's team.
+  const setup = `UPDATE cms_channels SET is_published = true, tagline = 'Hello', contact_email = '${EMAIL}', contact_phone = '${PHONE}' WHERE id = '${MINE}';
+    INSERT INTO channel_members (channel_id, user_id) VALUES ('${MINE}', '${people.viewer}'); SET CONSTRAINTS ALL IMMEDIATE;`;
+  it("never reach a visitor, who still gets the published channel", async () => undone(async () => {
+    await db.exec(setup);
+    const [listed] = await as("visitor", `SELECT * FROM public_channels WHERE id = '${MINE}'`);
+    expect(listed).toMatchObject({ id: MINE, name: "Mine", tagline: "Hello" });
+    expect(Object.keys(listed ?? {}).filter((key) => key.startsWith("contact"))).toEqual([]);
+    for (const person of everyone) expect(JSON.stringify(await as(person, "SELECT * FROM cms_channels")), person).not.toMatch(/team@mine|2348000/);
+  }));
+  it("are read only by the channel's own team and overall admins", async () => undone(async () => {
+    await db.exec(setup);
+    for (const person of everyone.filter((p) => p !== "visitor")) {
+      expect(await as(person, "SELECT contact_email, contact_phone FROM channel_contacts"), person).toEqual(TEAM.includes(person) ? [{ contact_email: EMAIL, contact_phone: PHONE }] : []);
+    }
+    await expect(as("visitor", "SELECT * FROM channel_contacts")).rejects.toThrow(/permission denied/);
+  }));
+  it("can be changed only by that team and overall admins", async () => {
+    await db.exec(`INSERT INTO channel_contacts (channel_id, contact_email) VALUES ('${MINE}', '${EMAIL}')`);
+    expect(await who(`UPDATE channel_contacts SET contact_email = 'x@x.co' WHERE channel_id = '${MINE}' RETURNING 1`)).toEqual(sorted(["creator", "overallAdmin"]));
+    expect(await who(`INSERT INTO channel_contacts (channel_id, contact_email) VALUES ('${THEIRS}', 'x@x.co') RETURNING 1`)).toEqual(sorted(["otherCreator", "overallAdmin"]));
+    await db.exec("DELETE FROM channel_contacts");
+  });
+  it("survive an older app saving the channel back with them blank", async () => undone(async () => {
+    await db.exec(`${setup} UPDATE cms_channels SET name = 'Again', contact_email = NULL, contact_phone = '' WHERE id = '${MINE}';`);
+    expect(await one("SELECT contact_email, contact_phone FROM channel_contacts")).toEqual({ contact_email: EMAIL, contact_phone: PHONE });
+  }));
+  it("leave hidden channels out of the public list", async () => { expect(await who(`SELECT 1 FROM public_channels WHERE id = '${MINE}'`)).toEqual([]); });
+});
+
 describe("premium channels", () => {
   const REAL = "https://cdn.example.com/live.m3u8", PUBLIC = "https://lettflix.com/api/public/stream/mine.m3u8";
   const mine = () => one(`SELECT access, stream_url FROM cms_channels WHERE id = '${MINE}'`);
