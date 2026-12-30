@@ -453,7 +453,7 @@ function ChannelPage() {
 
           {playing && !isRadio && !youtubeId && (
             <>
-              <div className="player-overlay-controls absolute bottom-14 right-3 z-20 flex items-center gap-2">
+              <div className="player-overlay-controls absolute bottom-7 right-24 z-20 flex items-center gap-2">
                 <QualityMenu controller={hls} />
               </div>
             </>

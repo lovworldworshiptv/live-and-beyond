@@ -515,7 +515,7 @@ input, textarea, select, [contenteditable] { -webkit-touch-callout: default; }
 }
 [data-protected-player]:fullscreen { border-radius: 0; border: 0; width: 100%; height: 100%; aspect-ratio: auto; max-width: none; }
 [data-protected-player]:-webkit-full-screen { border-radius: 0; border: 0; width: 100%; height: 100%; aspect-ratio: auto; max-width: none; }
-[data-protected-player]:fullscreen .player-overlay-controls { bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)); right: calc(0.75rem + env(safe-area-inset-right, 0px)); }
+[data-protected-player]:fullscreen .player-overlay-controls { bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px)); right: calc(6rem + env(safe-area-inset-right, 0px)); }
 .player-overlay-controls { transition: opacity 0.3s ease; }
 [data-protected-player][data-idle] .player-overlay-controls { opacity: 0; pointer-events: none; }
 [data-protected-player][data-idle] { cursor: none; }

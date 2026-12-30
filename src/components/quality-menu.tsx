@@ -26,19 +26,19 @@ export function QualityMenu({ controller, className }: { controller: HlsControll
   const activeLabel = levels.find((l) => l.index === active)?.label;
   const selectedLabel = selected === -1 ? null : levels.find((l) => l.index === selected)?.label;
   const current = selectedLabel ?? (activeLabel ? `Auto · ${activeLabel}` : "Auto");
+  const label = `Video quality: ${current}`;
 
   return (
     <div ref={ref} className={`relative ${className ?? ""}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="h-9 px-3 rounded-md bg-black/75 backdrop-blur text-white text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-black/90 border border-white/15"
-        aria-label="Quality"
-        title="Quality"
+        className="size-9 rounded-md bg-black/75 backdrop-blur text-white grid place-items-center hover:bg-black/90 border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
       >
         <Settings2 className="size-4" />
-        <span className="hidden sm:inline">Quality</span>
-        <span className="text-white/60 font-medium">{current}</span>
       </button>
       {open && (
         <div className="absolute right-0 bottom-11 min-w-[170px] rounded-lg border border-white/15 bg-black/95 backdrop-blur p-1 shadow-xl z-30">
