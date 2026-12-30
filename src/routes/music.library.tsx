@@ -5,6 +5,7 @@ import { Heart, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { songsByIds, type MusicCatalog } from "@/lib/music-catalog";
+import { useOfflineSongs } from "@/lib/music-offline";
 import { FilterChip, LoadFailed, StateMessage } from "@/components/page-parts";
 import { BrandLoader } from "@/components/brand-loader";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { AlbumTile, ArtistTile, PlaylistTile, WithMusic } from "@/components/mus
 import { SongList } from "@/components/music/song-list";
 import { useMusicLibrary } from "@/components/music/use-library";
 
-const TABS = ["playlists", "artists", "albums", "songs"] as const;
+const TABS = ["playlists", "artists", "albums", "songs", "offline"] as const;
 type Tab = (typeof TABS)[number];
 export const Route = createFileRoute("/music/library")({
   validateSearch: (s: Record<string, unknown>): { show?: Tab } => (TABS.includes(s["show"] as Tab) ? { show: s["show"] as Tab } : {}),
@@ -25,6 +26,7 @@ function LibraryPage({ catalog }: { catalog: MusicCatalog }) {
   const navigate = Route.useNavigate();
   const client = useQueryClient();
   const { saved, loading, failed, signedIn, userId } = useMusicLibrary();
+  const offlineIds = useOfflineSongs(userId);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!signedIn) return <StateMessage title="Your music, in one place" description="Sign in to like songs, follow artists and make playlists." action={<Button asChild className="h-11"><Link to="/auth" search={{ redirect: "/music/library" }}>Sign in</Link></Button>} />;
@@ -34,6 +36,7 @@ function LibraryPage({ catalog }: { catalog: MusicCatalog }) {
   const albums = saved.albums.flatMap((id) => catalog.albums.find((a) => a.id === id) ?? []);
   const artists = saved.artists.flatMap((id) => catalog.artists.find((a) => a.id === id) ?? []);
   const songs = songsByIds(catalog, saved.tracks);
+  const offlineSongs = songsByIds(catalog, offlineIds).filter((s) => s.download);
   async function create(title: string) {
     setBusy(true);
     const { data, error } = await supabase.from("music_playlists").insert({ owner_user_id: userId!, title: title.trim() }).select("id").single();
@@ -53,7 +56,8 @@ function LibraryPage({ catalog }: { catalog: MusicCatalog }) {
         {show === "playlists" ? playlists.length ? <div className="grid-square">{playlists.map((p) => <PlaylistTile key={p.id} playlist={p} catalog={catalog} />)}</div> : empty("No playlists yet", "Make one above, or save a Lettflix playlist.")
           : show === "artists" ? artists.length ? <div className="grid-square">{artists.map((a) => <ArtistTile key={a.id} artist={a} />)}</div> : empty("No artists yet", "Follow an artist to hear about new releases.")
             : show === "albums" ? albums.length ? <div className="grid-square">{albums.map((a) => <AlbumTile key={a.id} album={a} catalog={catalog} />)}</div> : empty("No albums yet", "Save an album to find it here.")
-              : songs.length ? <SongList label="Your songs" songs={songs} source="library" /> : empty("No songs yet", "Tap the heart on any song to keep it here.")}
+              : show === "offline" ? offlineSongs.length ? <SongList label="Offline downloads" songs={offlineSongs} source="library" /> : empty("No offline songs yet", "Open a song's menu and choose Download offline to listen inside LETT Music without internet.")
+                : songs.length ? <SongList label="Your songs" songs={songs} source="library" /> : empty("No songs yet", "Tap the heart on any song to keep it here.")}
       </div>
     </>
   );

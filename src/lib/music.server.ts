@@ -14,13 +14,12 @@ async function trackFacts(trackId: string, userId: string) {
 /** What this person has now. A trial opens every song but never earns an artist money. */
 export async function musicPlan(userId: string): Promise<ViewerPlan> { const { viewerPlan } = await import("./billing.server"); return viewerPlan(userId); }
 
-/** A signed address that saves the song, only for songs a LETT Music admin offers as a free download. */
+/** A short-lived signed address for in-app offline caching only (never Content-Disposition: attachment). */
 export async function songDownload(trackId: string, userId: string, country: string) {
   const [facts, { data: song }] = await Promise.all([trackFacts(trackId, userId), supabaseAdmin.from("music_tracks").select("title, free_download").eq("id", trackId).maybeSingle()]);
   const open = facts && (facts.is_public || facts.is_admin) && (facts.is_admin || !blockedIn(facts.blocked_countries, country));
   if (!open || !song?.free_download || !facts.audio_path) return { url: null };
-  const extension = facts.audio_path.split(".").pop() ?? "mp3";
-  const { data } = await bucket().createSignedUrl(facts.audio_path, 300, { download: `${song.title.replace(/[^\p{L}\p{N} ()'-]+/gu, " ").trim() || "song"}.${extension}` });
+  const { data } = await bucket().createSignedUrl(facts.audio_path, 300);
   return { url: data?.signedUrl ?? null };
 }
 const hasMusicPlan = async (userId: string) => (await musicPlan(userId)) !== "none";

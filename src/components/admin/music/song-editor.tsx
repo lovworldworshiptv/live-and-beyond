@@ -71,7 +71,7 @@ export function SongEditor({ song, artists, albums, onClose, onChanged }: { song
       <Labelled label="Genre"><input className={field} value={d.genre ?? ""} onChange={(e) => set({ genre: e.target.value })} /></Labelled>
       <Labelled label="Language"><select className={field} value={d.language ?? ""} onChange={(e) => set({ language: e.target.value })}><option value="">Not set</option>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select></Labelled>
       {canPublish && <Labelled label="Who can hear it"><select className={field} value={d.access} onChange={(e) => set({ access: e.target.value, access_confirmed_at: null })}><option value="premium">Premium: preview without a plan</option><option value="free">Free: full song when signed in</option></select></Labelled>}
-      {canPublish && <label className="flex min-h-11 items-center justify-between gap-3 text-sm">Free download for signed-in listeners<Switch checked={d.free_download} onCheckedChange={(free_download) => set({ free_download })} /></label>}
+      {canPublish && <label className="flex min-h-11 items-center justify-between gap-3 text-sm">Free offline download (in-app only)<Switch checked={d.free_download} onCheckedChange={(free_download) => set({ free_download })} /></label>}
       <Labelled label="Release date" hint="A future date keeps it hidden until then"><input type="date" className={field} value={d.release_date ?? ""} onChange={(e) => set({ release_date: e.target.value })} /></Labelled>
       <div className="md:col-span-2"><Group label="Other artists"><CreditsPicker artists={artists} exclude={d.primary_artist_id} value={d.people} onChange={(people) => set({ people })} /></Group></div>
       {!locked && <div className="md:col-span-2"><Group label="Replace song file">

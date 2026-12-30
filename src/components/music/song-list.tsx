@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDuration } from "@/lib/music-access";
 import { songArtists, useMusicCatalog, type MusicSong } from "@/lib/music-catalog";
+import { removeOfflineSong, saveOfflineSong, useOfflineSongs } from "@/lib/music-offline";
 import type { PlaySource } from "@/lib/music-queue";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -41,18 +42,29 @@ export function SongMenu({ song, open, onOpenChange, onRemove, className }: { so
   const { saved, toggle, userId } = useMusicLibrary();
   const client = useQueryClient();
   const [credits, setCredits] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
   const mine = catalog?.playlists.filter((p) => p.owner_user_id && p.owner_user_id === userId) ?? [];
   const liked = saved.tracks.includes(song.id);
+  const offlineIds = useOfflineSongs(userId);
+  const isOffline = offlineIds.includes(song.id);
 
   const openDownload = useServerFn(getSongDownload);
   async function download() {
-    if (!userId) { toast("Sign in to download this song"); return; }
+    if (!userId) { toast("Sign in to save this song offline"); return; }
+    if (savingOffline) return;
+    setSavingOffline(true);
     try {
       const { url } = await openDownload({ data: { trackId: song.id } });
-      if (!url) { toast.error("This song isn't available to download right now."); return; }
-      const link = document.createElement("a");
-      link.href = url; link.click();
-    } catch { toast.error("The download didn't start. Try again."); }
+      if (!url) { toast.error("This song isn't available for offline listening right now."); return; }
+      await saveOfflineSong(userId, song.id, url);
+      toast.success("Saved for offline listening in LETT Music");
+    } catch { toast.error("Couldn't save offline. Try again."); }
+    finally { setSavingOffline(false); }
+  }
+  async function removeOffline() {
+    if (!userId) return;
+    await removeOfflineSong(userId, song.id);
+    toast("Removed from offline downloads");
   }
 
   async function addTo(playlistId: string | null) {
@@ -90,7 +102,8 @@ export function SongMenu({ song, open, onOpenChange, onRemove, className }: { so
           <DropdownMenuItem asChild><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={() => player.setPanel(null)}><UserRound />Go to artist</Link></DropdownMenuItem>
           {song.albumSlug && <DropdownMenuItem asChild><Link to="/music/album/$slug" params={{ slug: song.albumSlug }} onClick={() => player.setPanel(null)}><Disc3 />Go to album</Link></DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => { if (player.queue.current?.song.id !== song.id) player.play([song], 0, "other"); if (userId) player.setPanel("lyrics"); }}><MicVocal />View lyrics</DropdownMenuItem>
-          {song.download && <DropdownMenuItem onSelect={() => void download()}><Download />Download free</DropdownMenuItem>}
+          {isOffline ? <DropdownMenuItem onSelect={() => void removeOffline()}><Trash2 />Remove offline download</DropdownMenuItem>
+            : song.download ? <DropdownMenuItem disabled={savingOffline} onSelect={() => void download()}><Download />{savingOffline ? "Saving offline…" : "Download offline"}</DropdownMenuItem> : null}
           <DropdownMenuItem onSelect={() => setCredits(true)}><Info />View credits</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void shareSong(song)}><Share2 />Share</DropdownMenuItem>
         </DropdownMenuContent>

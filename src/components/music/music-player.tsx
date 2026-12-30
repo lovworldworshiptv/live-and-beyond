@@ -10,6 +10,7 @@ import { claimMediaSession, ownsMediaSession, releaseMediaSession } from "@/lib/
 import { getMusicAccess, getMusicPlayback, recordMusicPlay } from "@/lib/music.functions";
 import { songArtists, useMusicCatalog, type MusicSong } from "@/lib/music-catalog";
 import { blockedIn } from "@/lib/music-access";
+import { loadOfflineSong, removeOfflineSong } from "@/lib/music-offline";
 import * as Q from "@/lib/music-queue";
 
 export type PlayerStatus = "paused" | "loading" | "playing" | "blocked" | "error";
@@ -77,6 +78,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const resumeAt = useRef(0);
   const recent = useRef<string[]>([]);
   const links = useRef(new Map<string, { url: string; preview: boolean; until: number }>());
+  const offlineUrls = useRef(new Set<string>());
   const listen = useRef<{ session: string | null; seconds: number; last: number }>({ session: null, seconds: 0, last: 0 });
   const offered = useRef(false);
   const failures = useRef(0);
@@ -99,6 +101,20 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const linkFor = useCallback(async (song: MusicSong) => {
     const known = links.current.get(song.id);
     if (known && known.until > Date.now() + song.duration * 1000) return known;
+    if (userId) {
+      if (song.download) {
+        const cached = await loadOfflineSong(userId, song.id);
+        if (cached) {
+          const url = URL.createObjectURL(cached);
+          offlineUrls.current.add(url);
+          const link = { url, preview: false, until: Number.MAX_SAFE_INTEGER };
+          links.current.set(song.id, link);
+          return link;
+        }
+      } else {
+        void removeOfflineSong(userId, song.id);
+      }
+    }
     const result = await openPlayback({ data: { trackId: song.id } });
     if (result.mode === "none" && result.reason === "sign_in") throw new Error("Sign in to play music.");
     if (result.mode === "none") { refused.current.add(song.id); throw new CannotHear(song.id, `“${song.title}” isn't available ${result.reason === "country" ? "in your country" : "right now"}.`); }
@@ -107,7 +123,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const link = { url: result.url, preview: result.mode === "preview", until: Date.now() + (song.duration + 3000) * 1000 };
     links.current.set(song.id, link);
     return link;
-  }, [openPlayback]);
+  }, [openPlayback, userId]);
 
   const begin = useCallback((el: HTMLAudioElement, token: number) => {
     // Never retried muted: silent music is worse than a clear "tap to play".
@@ -244,6 +260,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (authLoading || restoredFor.current === userId) return;
     if (restoredFor.current) close();
+    for (const u of offlineUrls.current) URL.revokeObjectURL(u);
+    offlineUrls.current.clear();
     restoredFor.current = userId; links.current.clear(); refused.current.clear(); failures.current = 0; recent.current = [];
     if (!userId) return;
     try {
