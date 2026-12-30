@@ -350,9 +350,9 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
    scroll behaviour. */
 @media (max-width: 1023.98px) {
   .cta-row:not(.overflow-x-auto) {
-    max-width: 85%;
+    max-width: 100%;
     margin-inline: 0;
-    justify-content: flex-start;
+    justify-content: space-between;
   }
 }
 
