@@ -352,6 +352,7 @@ div:has(> .channel-cutout) > div.pointer-events-none.absolute.inset-0 {
   .cta-row:not(.overflow-x-auto) {
     max-width: 85%;
     margin-inline: 0;
+    justify-content: flex-start;
   }
 }
 
