@@ -122,6 +122,7 @@
 - [x] Landing page hover effects and entrance/scroll animations
 
 ## UI/UX polish
+- [x] Match the quality icon's show/hide behaviour to the other player controls and reduce its icon size by 20%; verified hover/touch visibility, menu opening and 12.8px sizing on desktop and phone.
 - [x] Put the icon-only quality control in the player's bottom control row beside volume and fullscreen; removed the visible Auto quality tab and verified the menu on desktop and phone.
 - [x] Functionality audit: main public pages, footer destinations, Guide/Account/Admin tabs, game completion, movie saving and playback; reproduced defects corrected with six regression tests.
 - [x] Functionality audit: authenticated Profile and Account actions and Creator setup checked; channel operations fail closed on permission errors. Live broadcasting and radio remain dependent on configured working sources.
