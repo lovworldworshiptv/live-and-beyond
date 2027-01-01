@@ -13,6 +13,7 @@ import { CardSkeletons, LoadFailed } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { titleCase } from "@/lib/title-case";
 import { ChannelPlayIndicator } from "@/components/channel-play-indicator";
+import { CollectionCard } from "@/components/collection-card";
 
 import { SponsorBanner } from "@/components/sponsor-banner";
 import { programmeTitle, useCmsChannels, useCmsTitles, useCmsEvents, useCmsCollections, useCmsSetting } from "@/lib/cms-catalog";
@@ -441,22 +442,13 @@ function Index() {
         </Row>
       )}
 
-      {/* COLLECTIONS — quiet text tiles; collection artwork leads when it exists */}
+      {/* COLLECTIONS — editorial artwork on tilted mini-posters */}
       {cmsCollections.length > 0 && (
         <section className="page-shell section-gap">
           <h2 className="type-section mb-4">Collections</h2>
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+          <div className="collection-grid">
             {cmsCollections.slice(0, 8).map((col) => (
-              <Link
-                key={col.id}
-                to="/collections/$collectionId"
-                params={{ collectionId: col.slug }}
-                className="group relative isolate flex min-h-24 flex-col overflow-hidden rounded-lg bg-surface p-4 transition-colors duration-200 hover:bg-elevated active:opacity-80 sm:p-5"
-              >
-                {col.coverUrl && <img src={col.coverUrl} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover opacity-40" />}
-                <div className="font-display text-base font-semibold">{col.name}</div>
-                {col.description && <div className="mt-1 line-clamp-2 text-sm text-secondary-foreground">{col.description}</div>}
-              </Link>
+              <CollectionCard key={col.id} collection={col} />
             ))}
           </div>
         </section>

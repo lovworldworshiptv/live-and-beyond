@@ -1,5 +1,8 @@
 # Lettflix Roadmap
 
+## Collections cards
+- [x] Modernize the published homepage Collections cards with title-matched editorial images, tilted posters, gold headings and graceful phone/tablet/desktop layouts; keep collection links and uploaded-cover priority unchanged.
+
 ## Gold section titles and actions
 - [x] Apply logo gold to headings and formerly solid-white action buttons, preserving maroon actions and non-button white details; verify loaded Movies Play controls and public headings at phone/tablet/desktop widths, plus TV headings.
 - [x] Use gold channel names and white labels/icons on gold actions across the website and TV.
