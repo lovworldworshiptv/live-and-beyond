@@ -1,6 +1,8 @@
 # Lettflix Roadmap
 
 ## Full music player
+- [x] Align the song title and artist name with the artwork’s left edge; verified at 360/394/820/1280px.
+- [x] Make the whole mini-player bar open the full player; verified background clicks and independent play/size controls on phone, tablet and desktop, plus TV fixture opening and remote controls.
 - [x] Rearrange full-player controls: vertical Volume before Shuffle, Queue after Repeat, and timer/share/lyrics in the three-dot menu; verified at 360/394/820/1280px and TV remote volume/menu/queue navigation. All 41 targeted regression tests pass.
 - [x] Replace double right-side scrolling bars with one short movable full-player scrollbar; verified dragging and suppressed background scrolling on phone, tablet and desktop.
 - [x] Refine the full player controls, show editable upcoming songs beneath them, and include the published artist biography without interrupting playback; verified at 394/618/820/1280px, with shared volume, shuffle, repeat, lyrics and minimize checks.

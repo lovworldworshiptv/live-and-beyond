@@ -237,6 +237,7 @@
       control("prev", "Previous song", previous), ui.play = control("play", "Play", toggle, "big"), control("next", "Next song", function () { advance(false); }),
       control("down", "Use smallest player", function () { resize("smallest"); })
     ]);
+    ui.mini.onclick = function (event) { if (!event.target.closest("[role=button], input")) openFull(); };
     ui.small = h("div.mbar-small", null, [
       ui.up = UI.sel(h("div.mbar-pill", null, [ui.art2 = h("div"), ui.title2 = h("span"), icon("up")]), function () { resize("mini"); }),
       ui.play2 = control("play", "Play", toggle, "big")

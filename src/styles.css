@@ -869,6 +869,8 @@ button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, tra
 .music-full-body { width: 100%; max-width: 960px; margin-inline: auto; padding: 20px 0 48px; }
 .music-full-art { max-width: 448px; margin-inline: auto; padding: 0 24px 12px; }
 .music-full-cover { max-width: min(100%, 42vh); margin-inline: auto; box-shadow: 0 18px 48px color-mix(in oklab, var(--background) 65%, transparent); }
+.music-full-details { padding-top: 12px; }
+.music-full-song { width: 100%; max-width: min(100%, 42vh); margin-inline: auto; text-align: left; }
 .music-full-upcoming, .music-full-biography { margin: 24px 20px 0; }
 .music-full-upcoming { border-top: 1px solid var(--border); scroll-margin-top: 20px; }
 .music-full-controls > button { flex-shrink: 0; }

@@ -149,8 +149,10 @@ function FullPlayer({ onMinimize, tint }: { onMinimize: () => void; tint: CSSPro
           <ScrollAreaPrimitive.Viewport className="h-full w-full" aria-label="Full player content">
           <div className="music-full-body">
           <div className="music-full-art">{p.panel === "lyrics" ? <div className="flex h-[min(55vh,480px)] min-h-72 flex-col"><LyricsView /></div> : <Art src={song.cover} alt={`${song.title} cover`} className="music-full-cover aspect-square w-full rounded-2xl" />}</div>
-          <div className="mx-auto w-full max-w-md px-5 pb-4 pt-3">
-            <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={onMinimize} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
+          <div className="music-full-art music-full-details">
+            <div className="music-full-song flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={onMinimize} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
+          </div>
+          <div className="mx-auto w-full max-w-md px-5 pb-4">
             <SeekBar className="mt-2" />
             <div className="mt-3"><Controls large onQueue={() => { upcoming.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); upcoming.current?.focus({ preventScroll: true }); }} /></div>
           </div>
@@ -202,7 +204,7 @@ function Keyboard() {
 
 /**
  * Three sizes, one arrow: down makes the player smaller (full page, mini, smallest), up brings it back.
- * Tapping the song in the mini player opens the full page.
+ * Tapping the mini bar opens the full page; its controls keep their own actions.
  */
 export function MusicPlayerUi() {
   const p = useMusicPlayer();
@@ -221,7 +223,10 @@ export function MusicPlayerUi() {
   return (
     <>
       <Keyboard />
-      <section data-music-player data-player-mode="mini" style={tint} className="music-tint" aria-label="Music player">
+      <section data-music-player data-player-mode="mini" style={tint} className="music-tint cursor-pointer" aria-label="Music player" onClick={(e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (target && e.currentTarget.contains(target) && !target.closest("button, a, input, [role=button], [role=slider], [role=menu]")) expand();
+      }}>
         <div className="relative grid h-16 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center touch-none gap-1 pl-3 pr-2 lg:hidden" onTouchStart={(e) => { swipe.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const from = swipe.current, to = e.changedTouches[0]; swipe.current = null; if (from !== null && to && to.clientY - from > 40) tuck(); }}>
           <ThinProgress />
           <button type="button" className="flex h-full min-w-0 items-center gap-3 text-left" aria-label={`Open player: ${song.title} by ${songArtists(song)}`} onClick={expand}><Art src={song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{song.title}</span>{p.status === "blocked" || p.status === "error" || p.preview ? <Notice className="truncate" /> : <span className="block truncate text-xs text-muted-foreground">{songArtists(song)}</span>}</span></button>
