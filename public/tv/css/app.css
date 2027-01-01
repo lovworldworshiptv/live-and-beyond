@@ -519,6 +519,11 @@ body.playing .mbar { display: none; }
 .mfull .pbar.focused .pbar-knob { box-shadow: 0 0 0 8px rgba(255,255,255,.4); }
 .mfull-buttons { display: flex; align-items: center; }
 .mfull-buttons .spacer { flex: 1; }
+.music-volume-dialog { width: 240px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.music-volume-dialog .btn { margin: 0; }
+.music-volume-value { font-size: 26px; }
+.music-volume-track { width: 8px; height: 180px; border-radius: 8px; background: var(--border); position: relative; overflow: hidden; }
+.music-volume-fill { position: absolute; bottom: 0; width: 100%; background: var(--brand-gold); }
 .mfull { overflow-y: auto; }
 .mfull-stage { position: relative; height: 1080px; }
 .mfull-upcoming, .mfull-bio { margin: 0 120px 48px 140px; padding: 32px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }

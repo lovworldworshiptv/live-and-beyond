@@ -36,7 +36,7 @@ async function shareSong(song: MusicSong) {
   } catch (e) { if (!(e instanceof Error) || e.name !== "AbortError") toast.error("Couldn't share. Try again."); }
 }
 
-export function SongMenu({ song, open, onOpenChange, onRemove, className }: { song: MusicSong; open?: boolean; onOpenChange?: (open: boolean) => void; onRemove?: () => void; className?: string }) {
+export function SongMenu({ song, open, onOpenChange, onRemove, className, extraItems, onLyrics }: { song: MusicSong; open?: boolean; onOpenChange?: (open: boolean) => void; onRemove?: () => void; className?: string; extraItems?: ReactNode; onLyrics?: () => void }) {
   const player = useMusicPlayer();
   const { catalog } = useMusicCatalog();
   const { saved, toggle, userId } = useMusicLibrary();
@@ -101,11 +101,12 @@ export function SongMenu({ song, open, onOpenChange, onRemove, className }: { so
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={() => player.setPanel(null)}><UserRound />Go to artist</Link></DropdownMenuItem>
           {song.albumSlug && <DropdownMenuItem asChild><Link to="/music/album/$slug" params={{ slug: song.albumSlug }} onClick={() => player.setPanel(null)}><Disc3 />Go to album</Link></DropdownMenuItem>}
-          <DropdownMenuItem onSelect={() => { if (player.queue.current?.song.id !== song.id) player.play([song], 0, "other"); if (userId) player.setPanel("lyrics"); }}><MicVocal />View lyrics</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { if (onLyrics) { onLyrics(); return; } if (player.queue.current?.song.id !== song.id) player.play([song], 0, "other"); if (userId) player.setPanel("lyrics"); }}><MicVocal />{onLyrics && player.panel === "lyrics" ? "Hide lyrics" : "View lyrics"}</DropdownMenuItem>
           {isOffline ? <DropdownMenuItem onSelect={() => void removeOffline()}><Trash2 />Remove offline download</DropdownMenuItem>
             : song.download ? <DropdownMenuItem disabled={savingOffline} onSelect={() => void download()}><Download />{savingOffline ? "Saving offline…" : "Download offline"}</DropdownMenuItem> : null}
           <DropdownMenuItem onSelect={() => setCredits(true)}><Info />View credits</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void shareSong(song)}><Share2 />Share</DropdownMenuItem>
+          {extraItems}
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={credits} onOpenChange={setCredits}>

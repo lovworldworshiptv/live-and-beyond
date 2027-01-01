@@ -287,13 +287,14 @@
         full.name = h("div.mfull-name"),
         h("div.pbar-row", null, [full.at = h("div.ptime"), full.bar = UI.sel(h("div.pbar", { "aria-label": "Song position. Left and right move 10 seconds" }, [full.fill = h("div.pbar-fill"), full.knob = h("div.pbar-knob")]), toggle), full.len = h("div.ptime.right")]),
         h("div.mfull-buttons", null, [
+          control("volume", "Volume", openMusicVolume),
           full.shuffle = control("shuffle", "Shuffle", function () { q.shuffle = !q.shuffle; if (q.shuffle) q.next = shuffled(q.next); paint(); UI.toast(q.shuffle ? "Shuffle on" : "Shuffle off"); }),
           control("prev", "Previous song", previous), full.play = control("play", "Play", toggle, "huge.autofocus"), control("next", "Next song", function () { advance(false); }),
           full.repeat = control("repeat", "Repeat off", function () { q.repeat = q.repeat === "off" ? "all" : q.repeat === "all" ? "one" : "off"; paint(); UI.toast(q.repeat === "off" ? "Repeat off" : q.repeat === "all" ? "Repeat all" : "Repeat this song"); }),
+          full.queue = control("queue", "Queue", function () { var first = full.upcoming.querySelector(".focusable"); if (first) Nav.focus(first); else UI.toast("Nothing queued."); }),
           h("div.spacer"),
           full.like = control("heartO", "Like", function () { var id = q.current.id; toggleSaved("track", id).then(paint, paint); paint(); }),
-          full.lyrics = control("mic", "Lyrics", function () { panel = panel === "lyrics" ? null : "lyrics"; paintFull(true); }),
-          full.queue = control("queue", "Queue", function () { var first = full.upcoming.querySelector(".focusable"); if (first) Nav.focus(first); else UI.toast("Nothing queued."); }),
+          control("more", "More song options", function () { UI.dialog("Song options", "", [{ label: panel === "lyrics" ? "Hide lyrics" : "View lyrics", icon: "mic", run: function () { panel = panel === "lyrics" ? null : "lyrics"; paintFull(true); } }, { label: "Close" }]); }),
           control("down", "Minimize to mini player", closeFull)
         ])
       ])
@@ -310,6 +311,16 @@
     document.getElementById("overlay").appendChild(full.root);
     Nav.push(full.root, { focus: full.play, onBack: closeFull, onKey: fullKey });
     paintFull(true); paintTime();
+  }
+  function openMusicVolume() {
+    var el = sound(), value = h("div.music-volume-value"), fill = h("div.music-volume-fill"), box, wrap;
+    function paintVolume() { var v = el.muted ? 0 : el.volume; value.textContent = Math.round(v * 100) + "%"; fill.style.height = v * 100 + "%"; }
+    function change(delta) { el.volume = Math.max(0, Math.min(1, (el.muted ? 0 : el.volume) + delta)); el.muted = el.volume === 0; paintVolume(); }
+    function close() { Nav.pop(box); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    var up = UI.button("Increase volume", "add", function () { change(.1); }, "round");
+    var down = UI.button("Decrease volume", "", function () { change(-.1); }, "round"); down.querySelector("span").textContent = "−";
+    box = h("div.dialog.music-volume-dialog", { role: "dialog", "aria-label": "Volume controls" }, [value, up, h("div.music-volume-track", null, fill), down, UI.button("Close", "", close)]);
+    wrap = h("div.dialog-wrap", null, box); document.getElementById("overlay").appendChild(wrap); paintVolume(); Nav.push(box, { focus: up, onBack: close });
   }
   function closeFull() {
     if (!full) return;
@@ -345,7 +356,7 @@
     swap(full.shuffle, "shuffle", q.shuffle ? "Shuffle on" : "Shuffle off", q.shuffle);
     swap(full.repeat, q.repeat === "one" ? "repeatOne" : "repeat", q.repeat === "off" ? "Repeat off" : q.repeat === "all" ? "Repeat all" : "Repeat this song", q.repeat !== "off");
     swap(full.like, liked ? "heart" : "heartO", liked ? "Unlike" : "Like", liked);
-    swap(full.lyrics, "mic", "Lyrics", panel === "lyrics"); swap(full.queue, "queue", "Queue", false);
+    swap(full.queue, "queue", "Queue", false);
     full.name.textContent = panel ? song.title + " — " + song.by : preview ? "30-second preview" : "";
     var queuePrint = q.next.map(function (s) { return s.id; }).join(",");
     if (fresh || full.queuePrint !== queuePrint) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListMusic, MicVocal, Moon, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { formatDuration } from "@/lib/music-access";
 import { songArtists, useMusicCatalog } from "@/lib/music-catalog";
@@ -8,11 +9,12 @@ import * as Q from "@/lib/music-queue";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollBar } from "@/components/ui/scroll-area";
 import { useBrandColor } from "@/hooks/use-brand-color";
 import { playerTint } from "@/lib/player-tint";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { ShareMenu } from "@/components/share-menu";
 import { useMusicPlayer, useMusicTime } from "./music-player";
 import { Art, LikeButton, PlayPause, SongMenu } from "./song-list";
 import { LyricsView, useLyrics } from "./lyrics-view";
@@ -32,18 +34,43 @@ function ThinProgress() {
   const { time, duration } = useMusicTime();
   return <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-border"><span className="block h-full bg-foreground" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} /></span>;
 }
-function Controls({ large }: { large?: boolean }) {
+function Controls({ large, onQueue }: { large?: boolean; onQueue?: () => void }) {
   const p = useMusicPlayer();
   const repeat = p.queue.repeat;
   return (
-    <div className={cn("flex items-center justify-center", large ? "gap-3 sm:gap-5" : "gap-1")}>
+    <div className={cn("flex items-center justify-center", large ? "music-full-controls gap-0 sm:gap-2" : "gap-1")}>
+      {large && <VolumeControl />}
       <Button variant="ghost" size="icon" className={cn(round, !p.queue.shuffle && "text-muted-foreground")} aria-pressed={p.queue.shuffle} aria-label="Shuffle" onClick={() => p.edit(Q.toggleShuffle)}><Shuffle className="size-5" /></Button>
       <Button variant="ghost" size="icon" className={round} aria-label="Previous song" onClick={p.previous}><SkipBack className={cn("fill-current", large ? "size-7" : "size-5")} /></Button>
       <PlayPause className={large ? "size-16" : "size-11"} icon={large ? "size-7" : "size-5"} />
       <Button variant="ghost" size="icon" className={round} aria-label="Next song" disabled={!p.queue.next.length && repeat !== "all"} onClick={p.next}><SkipForward className={cn("fill-current", large ? "size-7" : "size-5")} /></Button>
       <Button variant="ghost" size="icon" className={cn(round, repeat === "off" && "text-muted-foreground")} aria-label={repeat === "off" ? "Repeat off" : repeat === "all" ? "Repeat all" : "Repeat this song"} onClick={p.cycleRepeat}>{repeat === "one" ? <Repeat1 className="size-5" /> : <Repeat className="size-5" />}</Button>
+      {large && <QueueButton {...(onQueue ? { onClick: onQueue } : {})} />}
     </div>
   );
+}
+function VolumeControl() {
+  const p = useMusicPlayer();
+  const volume = p.muted ? 0 : Math.round(p.volume * 100);
+  return <Popover>
+    <PopoverTrigger asChild><Button variant="ghost" size="icon" className={round} aria-label="Volume" title="Volume">{volume === 0 ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button></PopoverTrigger>
+    <PopoverContent side="top" sideOffset={12} className="music-volume-popover z-[80] flex w-16 flex-col items-center gap-3 rounded-full px-3 py-4" aria-label="Volume controls">
+      <span className="text-xs tabular-nums text-muted-foreground">{volume}%</span>
+      <input type="range" min={0} max={100} step={1} value={volume} aria-label="Playback volume" aria-orientation="vertical" aria-valuetext={`${volume}%`} onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-volume-vertical" style={{ "--at": `${volume}%` } as CSSProperties} />
+      <Button variant="ghost" size="icon" className="size-9 rounded-full" aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</Button>
+    </PopoverContent>
+  </Popover>;
+}
+function SleepMenuItems() {
+  const { sleep, setSleep } = useMusicPlayer();
+  return <DropdownMenuSub>
+    <DropdownMenuSubTrigger className="min-h-11 gap-2"><Moon className={cn("size-4", sleep && "fill-current")} />Sleep timer{sleep && <span className="ml-auto text-xs text-muted-foreground">{sleep === "song" ? "End of song" : `${sleep.minutes} min`}</span>}</DropdownMenuSubTrigger>
+    <DropdownMenuSubContent className="z-[90] w-44 [&_[role=menuitem]]:min-h-11">
+      {[5, 15, 30, 45, 60].map((m) => <DropdownMenuItem key={m} onSelect={() => setSleep({ until: Date.now() + m * 60_000, minutes: m })}>{m} minutes</DropdownMenuItem>)}
+      <DropdownMenuItem onSelect={() => setSleep("song")}>End of song</DropdownMenuItem>
+      {sleep && <DropdownMenuItem onSelect={() => setSleep(null)}>Turn off</DropdownMenuItem>}
+    </DropdownMenuSubContent>
+  </DropdownMenuSub>;
 }
 function SleepMenu() {
   const { sleep, setSleep } = useMusicPlayer();
@@ -110,28 +137,29 @@ function FullPlayer({ onMinimize, tint }: { onMinimize: () => void; tint: CSSPro
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onMinimize(); }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content aria-describedby={undefined} data-full-player style={tint} className="music-tint fixed inset-0 z-[70] flex flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8"
-          onTouchStart={(e) => { const t = e.touches[0]; const scroller = (e.target as Element).closest("[data-lyrics-scroll], .overflow-y-auto, input"); touch.current = t && !scroller ? { x: t.clientX, y: t.clientY } : null; }}
+        <DialogPrimitive.Content aria-describedby={undefined} data-full-player style={tint} className="music-tint fixed inset-0 z-[70] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8"
+          onTouchStart={(e) => { const t = e.touches[0]; const scroller = (e.target as Element).closest("[data-lyrics-scroll], [data-radix-scroll-area-viewport], .overflow-y-auto, input"); touch.current = t && !scroller ? { x: t.clientX, y: t.clientY } : null; }}
           onTouchEnd={(e) => { const from = touch.current, t = e.changedTouches[0]; touch.current = null; if (!from || !t) return; const x = t.clientX - from.x, y = t.clientY - from.y; if (y > 90 && y > Math.abs(x)) onMinimize(); else if (p.panel === "now" && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y)) { if (x < 0) { if (p.queue.next.length) p.next(); } else p.previous(); } }}>
           <div className="flex h-14 shrink-0 items-center justify-between px-3">
             <Button variant="ghost" size="icon" className={round} aria-label="Minimize to mini player" onClick={onMinimize}><ChevronDown className="!size-6" /></Button>
             <DialogPrimitive.Title className="text-sm font-medium">{p.panel === "lyrics" ? "Lyrics" : "Now playing"}</DialogPrimitive.Title>
-            <SongMenu song={song} />
+            <SongMenu song={song} extraItems={<SleepMenuItems />} onLyrics={() => p.setPanel(p.panel === "lyrics" ? "now" : "lyrics")} />
           </div>
-          <div className="music-full-scroll min-h-0 flex-1 overflow-y-auto">
+          <ScrollAreaPrimitive.Root type="always" className="music-full-scroll relative min-h-0 flex-1 overflow-hidden">
+          <ScrollAreaPrimitive.Viewport className="h-full w-full" aria-label="Full player content">
           <div className="music-full-body">
           <div className="music-full-art">{p.panel === "lyrics" ? <div className="flex h-[min(55vh,480px)] min-h-72 flex-col"><LyricsView /></div> : <Art src={song.cover} alt={`${song.title} cover`} className="music-full-cover aspect-square w-full rounded-2xl" />}</div>
           <div className="mx-auto w-full max-w-md px-5 pb-4 pt-3">
             <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={onMinimize} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
             <SeekBar className="mt-2" />
-            <div className="mt-2"><Controls large /></div>
-            <div className="mt-3 flex items-center justify-between"><LyricsButton fullPage /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton onClick={() => { upcoming.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); upcoming.current?.focus({ preventScroll: true }); }} /></div>
-            <div className="mt-2 flex items-center gap-3"><Button variant="ghost" size="icon" className={round} aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button><input type="range" min={0} max={100} value={p.muted ? 0 : Math.round(p.volume * 100)} aria-label="Volume" onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-range" style={{ "--at": `${p.muted ? 0 : p.volume * 100}%` } as CSSProperties} /></div>
+            <div className="mt-3"><Controls large onQueue={() => { upcoming.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); upcoming.current?.focus({ preventScroll: true }); }} /></div>
           </div>
           <section ref={upcoming} tabIndex={-1} aria-label="Upcoming songs" className="music-full-upcoming"><QueueView inline /></section>
           {artist && <div className="music-full-biography"><ArtistBiography key={artist.id} artist={artist} onNavigate={onMinimize} /></div>}
           </div>
-          </div>
+          </ScrollAreaPrimitive.Viewport>
+          <ScrollBar className="music-player-scrollbar" />
+          </ScrollAreaPrimitive.Root>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
