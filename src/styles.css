@@ -866,6 +866,17 @@ button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, tra
 
 /* Collection mini-posters: imagery supplies the colour, copy stays unobstructed. */
 .collection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.music-full-body { width: 100%; max-width: 960px; margin-inline: auto; padding: 20px 0 48px; }
+.music-full-art { max-width: 448px; margin-inline: auto; padding: 0 24px 12px; }
+.music-full-cover { max-width: min(100%, 42vh); margin-inline: auto; box-shadow: 0 18px 48px color-mix(in oklab, var(--background) 65%, transparent); }
+.music-full-upcoming, .music-full-biography { margin: 24px 20px 0; }
+.music-full-upcoming { border-top: 1px solid var(--border); scroll-margin-top: 20px; }
+.artist-biography { padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+@media (min-width: 768px) {
+  .music-full-body { padding-inline: 32px; }
+  .music-full-art { max-width: 520px; }
+  .music-full-upcoming, .music-full-biography { margin-inline: 0; }
+}
 .collection-card { position: relative; isolation: isolate; min-width: 0; height: 286px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: background-color 200ms, border-color 200ms; }
 .collection-card-copy { position: relative; z-index: 2; padding: 18px 16px 0; }
 .collection-card-copy h3 { font-family: var(--font-sans); font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: balance; }

@@ -1,5 +1,9 @@
 # Lettflix Roadmap
 
+## Full music player
+- [x] Refine the full player controls, show editable upcoming songs beneath them, and include the published artist biography without interrupting playback; verified at 394/618/820/1280px, with shared volume, shuffle, repeat, lyrics and minimize checks.
+- [x] Adapt the queue and biography for TV remote navigation; fixture checks verified Queue focus/scroll, artist biography and Back. All 41 targeted music and remote-control tests pass; physical TV acceptance remains device testing.
+
 ## Collections cards
 - [x] Match every collection poster to Africa Rising’s tilt and placement; change All channels and Browse all text to gold without moving the links.
 - [x] Modernize the published homepage Collections cards with title-matched editorial images, tilted posters, gold headings and graceful phone/tablet/desktop layouts; keep collection links and uploaded-cover priority unchanged.

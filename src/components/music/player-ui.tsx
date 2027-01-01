@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListMusic, MicVocal, Moon, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { formatDuration } from "@/lib/music-access";
-import { songArtists } from "@/lib/music-catalog";
+import { songArtists, useMusicCatalog } from "@/lib/music-catalog";
 import * as Q from "@/lib/music-queue";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { useMusicPlayer, useMusicTime } from "./music-player";
 import { Art, LikeButton, PlayPause, SongMenu } from "./song-list";
 import { LyricsView, useLyrics } from "./lyrics-view";
 import { useMusicLibrary } from "./use-library";
+import { ArtistBiography } from "./artist-biography";
 
 const clock = (s: number) => (s > 0 ? formatDuration(s) : "0:00");
 const round = "size-11 rounded-full";
@@ -65,9 +66,9 @@ function LyricsButton({ fullPage = false }: { fullPage?: boolean }) {
   const none = !lyrics.isPending && !lyrics.isError && !lyrics.data;
   return <Button variant="ghost" size={fullPage ? "default" : "icon"} className={cn(fullPage ? "h-11 gap-2 rounded-full px-3" : round, panel !== "lyrics" && "text-muted-foreground")} title={none ? "No lyrics for this song yet" : "View lyrics"} aria-pressed={panel === "lyrics"} aria-label="Lyrics" onClick={() => setPanel(panel === "lyrics" ? (fullPage ? "now" : rest()) : "lyrics")}><MicVocal className="size-5" />{fullPage && "Lyrics"}</Button>;
 }
-function QueueButton() {
+function QueueButton({ onClick }: { onClick?: () => void }) {
   const { panel, setPanel } = useMusicPlayer();
-  return <Button variant="ghost" size="icon" className={cn(round, panel !== "queue" && "text-muted-foreground")} aria-pressed={panel === "queue"} aria-label="Queue" onClick={() => setPanel(panel === "queue" ? rest() : "queue")}><ListMusic className="size-5" /></Button>;
+  return <Button variant="ghost" size="icon" className={cn(round, panel !== "queue" && "text-muted-foreground")} aria-pressed={panel === "queue"} aria-label="Queue" onClick={onClick ?? (() => setPanel(panel === "queue" ? rest() : "queue"))}><ListMusic className="size-5" /></Button>;
 }
 /** Says plainly when a tap or another try is needed. */
 function Notice({ className }: { className?: string }) {
@@ -76,15 +77,15 @@ function Notice({ className }: { className?: string }) {
   return text ? <span role={status === "error" ? "alert" : "status"} className={cn("block text-xs text-secondary-foreground", className)}>{text}</span> : null;
 }
 
-function QueueView() {
+function QueueView({ inline = false }: { inline?: boolean }) {
   const p = useMusicPlayer();
   const { queue } = p;
   const drag = useRef<number | null>(null);
   const songLine = (i: Q.QueueItem) => <><Art src={i.song.cover} className="size-11" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{i.song.title}</span><span className="block truncate text-xs text-muted-foreground">{songArtists(i.song)}</span></span></>;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
-      {queue.current && <><h3 className="mb-2 mt-4 text-sm font-semibold">Now playing</h3><div className="flex items-center gap-3 px-1">{songLine(queue.current)}</div></>}
-      <div className="mb-1 mt-6 flex items-center justify-between"><h3 className="text-sm font-semibold">Next</h3>{queue.next.length > 0 && <Button variant="ghost" className="h-11" onClick={() => p.edit(Q.clearQueue)}>Clear</Button>}</div>
+    <div className={inline ? "min-w-0" : "min-h-0 flex-1 overflow-y-auto px-4 pb-8"}>
+      {!inline && queue.current && <><h3 className="mb-2 mt-4 text-sm font-semibold">Now playing</h3><div className="flex items-center gap-3 px-1">{songLine(queue.current)}</div></>}
+      <div className="mb-1 mt-6 flex items-center justify-between"><h3 className={inline ? "type-section" : "text-sm font-semibold"}>{inline ? "Up next" : "Next"}</h3>{queue.next.length > 0 && <Button variant="ghost" className="h-11" onClick={() => p.edit(Q.clearQueue)}>Clear</Button>}</div>
       {queue.next.length ? <ol>{queue.next.map((i, n) => (
         <li key={i.key} draggable onDragStart={() => { drag.current = n; }} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag.current !== null) p.edit((q) => Q.moveInQueue(q, drag.current!, n)); drag.current = null; }} className="flex items-center">
           <button type="button" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-1 text-left hover:bg-elevated" aria-label={`Play ${i.song.title}`} onClick={() => p.jump(i.key)}>{songLine(i)}{i.source === "autoplay" && <span className="ml-auto shrink-0 text-xs text-muted-foreground">Autoplay</span>}</button>
@@ -93,7 +94,7 @@ function QueueView() {
           <Button variant="ghost" size="icon" className="size-11" aria-label={`Remove ${i.song.title}`} onClick={() => p.edit((q) => Q.removeFromQueue(q, i.key))}><X /></Button>
         </li>))}</ol> : <p className="py-3 text-sm text-muted-foreground">Nothing queued.</p>}
       <label className="mt-5 flex min-h-11 items-center justify-between gap-4 text-sm"><span>Autoplay<span className="block text-xs text-muted-foreground">Keep playing similar songs</span></span><Switch checked={p.autoplay} onCheckedChange={p.setAutoplay} /></label>
-      {queue.history.length > 0 && <><h3 className="mb-2 mt-6 text-sm font-semibold">History</h3><ol>{[...queue.history].reverse().slice(0, 20).map((i) => <li key={i.key}><button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-1 text-left hover:bg-elevated" aria-label={`Play ${i.song.title} again`} onClick={() => { p.edit((q) => ({ ...q, next: [{ ...i, key: `${i.key}+` }, ...q.next] })); p.jump(`${i.key}+`); }}>{songLine(i)}</button></li>)}</ol></>}
+      {!inline && queue.history.length > 0 && <><h3 className="mb-2 mt-6 text-sm font-semibold">History</h3><ol>{[...queue.history].reverse().slice(0, 20).map((i) => <li key={i.key}><button type="button" className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-1 text-left hover:bg-elevated" aria-label={`Play ${i.song.title} again`} onClick={() => { p.edit((q) => ({ ...q, next: [{ ...i, key: `${i.key}+` }, ...q.next] })); p.jump(`${i.key}+`); }}>{songLine(i)}</button></li>)}</ol></>}
     </div>
   );
 }
@@ -101,6 +102,9 @@ function QueueView() {
 function FullPlayer({ onMinimize, tint }: { onMinimize: () => void; tint: CSSProperties }) {
   const p = useMusicPlayer();
   const song = p.queue.current?.song;
+  const { catalog } = useMusicCatalog();
+  const artist = catalog?.artists.find((a) => a.id === song?.artistId);
+  const upcoming = useRef<HTMLElement | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   if (!song) return null;
   return (
@@ -111,15 +115,22 @@ function FullPlayer({ onMinimize, tint }: { onMinimize: () => void; tint: CSSPro
           onTouchEnd={(e) => { const from = touch.current, t = e.changedTouches[0]; touch.current = null; if (!from || !t) return; const x = t.clientX - from.x, y = t.clientY - from.y; if (y > 90 && y > Math.abs(x)) onMinimize(); else if (p.panel === "now" && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y)) { if (x < 0) { if (p.queue.next.length) p.next(); } else p.previous(); } }}>
           <div className="flex h-14 shrink-0 items-center justify-between px-3">
             <Button variant="ghost" size="icon" className={round} aria-label="Minimize to mini player" onClick={onMinimize}><ChevronDown className="!size-6" /></Button>
-            <DialogPrimitive.Title className="text-sm font-medium">{p.panel === "queue" ? "Queue" : p.panel === "lyrics" ? "Lyrics" : "Now playing"}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-sm font-medium">{p.panel === "lyrics" ? "Lyrics" : "Now playing"}</DialogPrimitive.Title>
             <SongMenu song={song} />
           </div>
-          {p.panel === "queue" ? <QueueView /> : p.panel === "lyrics" ? <LyricsView /> : <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-4"><Art src={song.cover} alt={`${song.title} cover`} className="aspect-square h-auto max-h-full w-full max-w-md rounded-lg" /></div>}
-          <div className="mx-auto w-full max-w-md shrink-0 px-5 pb-4 pt-3">
+          <div className="music-full-scroll min-h-0 flex-1 overflow-y-auto">
+          <div className="music-full-body">
+          <div className="music-full-art">{p.panel === "lyrics" ? <div className="flex h-[min(55vh,480px)] min-h-72 flex-col"><LyricsView /></div> : <Art src={song.cover} alt={`${song.title} cover`} className="music-full-cover aspect-square w-full rounded-2xl" />}</div>
+          <div className="mx-auto w-full max-w-md px-5 pb-4 pt-3">
             <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xl font-semibold">{song.title}</div><Link to="/music/artist/$slug" params={{ slug: song.artistSlug }} onClick={onMinimize} className="block truncate py-1 text-secondary-foreground">{songArtists(song)}</Link><Notice /></div><LikeButton song={song} /></div>
             <SeekBar className="mt-2" />
             <div className="mt-2"><Controls large /></div>
-            <div className="mt-3 flex items-center justify-between"><LyricsButton fullPage /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton /></div>
+            <div className="mt-3 flex items-center justify-between"><LyricsButton fullPage /><SleepMenu /><ShareMenu title={song.title} subtitle={songArtists(song)} verb="Listen to" image={song.cover} path={song.albumSlug ? `/music/album/${song.albumSlug}` : `/music/artist/${song.artistSlug}`} /><QueueButton onClick={() => { upcoming.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); upcoming.current?.focus({ preventScroll: true }); }} /></div>
+            <div className="mt-2 flex items-center gap-3"><Button variant="ghost" size="icon" className={round} aria-label={p.muted ? "Unmute" : "Mute"} onClick={p.toggleMute}>{p.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</Button><input type="range" min={0} max={100} value={p.muted ? 0 : Math.round(p.volume * 100)} aria-label="Volume" onChange={(e) => p.setVolume(Number(e.target.value) / 100)} className="music-range" style={{ "--at": `${p.muted ? 0 : p.volume * 100}%` } as CSSProperties} /></div>
+          </div>
+          <section ref={upcoming} tabIndex={-1} aria-label="Upcoming songs" className="music-full-upcoming"><QueueView inline /></section>
+          {artist && <div className="music-full-biography"><ArtistBiography key={artist.id} artist={artist} onNavigate={onMinimize} /></div>}
+          </div>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

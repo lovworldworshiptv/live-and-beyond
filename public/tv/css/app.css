@@ -519,6 +519,13 @@ body.playing .mbar { display: none; }
 .mfull .pbar.focused .pbar-knob { box-shadow: 0 0 0 8px rgba(255,255,255,.4); }
 .mfull-buttons { display: flex; align-items: center; }
 .mfull-buttons .spacer { flex: 1; }
+.mfull { overflow-y: auto; }
+.mfull-stage { position: relative; height: 1080px; }
+.mfull-upcoming, .mfull-bio { margin: 0 120px 48px 140px; padding: 32px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.mfull-upcoming h2, .mfull-bio h2 { font-size: 34px; margin-bottom: 20px; }
+.mfull-bio h3 { font-size: 28px; }
+.mfull-bio p { font-size: 28px; line-height: 1.55; white-space: pre-line; }
+.mfull-bio:empty { display: none; }
 .mrow { height: 72px; margin-bottom: 4px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; }
 .mrow .mart { width: 58px; height: 58px; margin-right: 20px; font-size: 26px; }
 .mrow-words { min-width: 0; }

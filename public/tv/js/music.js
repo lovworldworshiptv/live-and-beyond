@@ -281,6 +281,7 @@
     if (!q.current || full) return;
     full = {};
     full.root = h("div.mfull", { role: "dialog", "aria-label": "Now playing" }, [
+      h("div.mfull-stage", null, [
       h("div.mfull-art", null, full.art = h("div")), full.side = h("div.mfull-side"),
       h("div.mfull-bottom", null, [
         full.name = h("div.mfull-name"),
@@ -292,17 +293,27 @@
           h("div.spacer"),
           full.like = control("heartO", "Like", function () { var id = q.current.id; toggleSaved("track", id).then(paint, paint); paint(); }),
           full.lyrics = control("mic", "Lyrics", function () { panel = panel === "lyrics" ? null : "lyrics"; paintFull(true); }),
-          full.queue = control("queue", "Queue", function () { panel = panel === "queue" ? null : "queue"; paintFull(true); }),
+          full.queue = control("queue", "Queue", function () { var first = full.upcoming.querySelector(".focusable"); if (first) Nav.focus(first); else UI.toast("Nothing queued."); }),
           control("down", "Minimize to mini player", closeFull)
         ])
       ])
+      ]),
+      full.upcoming = h("div.mfull-upcoming"), full.bio = UI.sel(h("div.mfull-bio", { "aria-label": "About the artist" }), function () {})
     ]);
+    full.reveal = function (event) {
+      if (!full || !full.root.contains(event.detail)) return;
+      var r = event.detail.getBoundingClientRect(), box = full.root.getBoundingClientRect();
+      if (r.top < box.top + 60) full.root.scrollTop += r.top - box.top - 60;
+      else if (r.bottom > box.bottom - 60) full.root.scrollTop += r.bottom - box.bottom + 60;
+    };
+    document.addEventListener("tvfocus", full.reveal);
     document.getElementById("overlay").appendChild(full.root);
     Nav.push(full.root, { focus: full.play, onBack: closeFull, onKey: fullKey });
     paintFull(true); paintTime();
   }
   function closeFull() {
     if (!full) return;
+    document.removeEventListener("tvfocus", full.reveal);
     var root = full.root; full = null; panel = null;
     Nav.pop(root); if (root.parentNode) root.parentNode.removeChild(root);
   }
@@ -334,8 +345,22 @@
     swap(full.shuffle, "shuffle", q.shuffle ? "Shuffle on" : "Shuffle off", q.shuffle);
     swap(full.repeat, q.repeat === "one" ? "repeatOne" : "repeat", q.repeat === "off" ? "Repeat off" : q.repeat === "all" ? "Repeat all" : "Repeat this song", q.repeat !== "off");
     swap(full.like, liked ? "heart" : "heartO", liked ? "Unlike" : "Like", liked);
-    swap(full.lyrics, "mic", "Lyrics", panel === "lyrics"); swap(full.queue, "queue", "Queue", panel === "queue");
+    swap(full.lyrics, "mic", "Lyrics", panel === "lyrics"); swap(full.queue, "queue", "Queue", false);
     full.name.textContent = panel ? song.title + " — " + song.by : preview ? "30-second preview" : "";
+    var queuePrint = q.next.map(function (s) { return s.id; }).join(",");
+    if (fresh || full.queuePrint !== queuePrint) {
+      full.queuePrint = queuePrint;
+      var queueHeld = full.upcoming.contains(Nav.current());
+      full.upcoming.innerHTML = "";
+      var nextRows = q.next.map(function (s, i) { return UI.sel(h("div.mrow", null, [cover(s.cover), h("div.mrow-words", null, [h("b", { text: s.title }), h("span", { text: s.by })])]), function () { q.history = q.history.concat(q.current, q.next.slice(0, i)); q.current = s; q.next = q.next.slice(i + 1); start(); }); });
+      U.append(full.upcoming, [h("h2", { text: "Up next" }), nextRows.length ? nextRows : h("p.muted", { text: "Nothing queued. A similar song plays next." })]);
+      if (queueHeld) Nav.focus(full.upcoming.querySelector(".focusable") || full.play);
+    }
+    if (fresh) {
+      full.bio.innerHTML = "";
+      var artist = by(data.artists, song.artistId);
+      if (artist) U.append(full.bio, [h("h2", { text: "About the artist" }), h("h3", { text: artist.name }), h("p", { text: artist.biography || "This artist hasn’t added a biography yet." })]);
+    }
     if (!fresh && !force && panel !== "queue") return;
     var held = full.side.contains(Nav.current());
     full.side.innerHTML = ""; full.words = null; full.timed = null;
