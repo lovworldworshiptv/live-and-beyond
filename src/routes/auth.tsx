@@ -168,7 +168,7 @@ function AuthPage() {
       <header className="relative z-10 flex items-center justify-between w-full max-w-6xl mx-auto">
         <Link to="/" className="flex items-center gap-2" aria-label="Lettflix home">
           <img src={logoIcon.url} alt="" className="size-9 object-contain" />
-          <span className="font-display font-extrabold text-2xl">
+          <span className="font-display font-extrabold text-2xl text-brand-gold">
             LETT<span className="text-primary">FLIX</span>
           </span>
         </Link>

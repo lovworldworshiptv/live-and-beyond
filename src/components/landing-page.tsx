@@ -108,7 +108,7 @@ export function LandingPage() {
           <header className="flex items-center justify-between py-5">
             <Link to="/" className="group flex items-center gap-2.5 landing-fade-up">
               <img src={logoIcon.url} alt="Lettflix" className="size-8 sm:size-9" />
-              <span className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+              <span className="font-display text-brand-gold text-xl font-extrabold tracking-tight sm:text-2xl">
                 LETT<span className="text-live-bright">FLIX</span>
               </span>
             </Link>
@@ -251,7 +251,7 @@ export function LandingPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link to="/" className="flex items-center gap-2">
               <img src={logoIcon.url} alt="Lettflix" className="size-7" />
-              <span className="font-display font-extrabold tracking-tight">
+              <span className="font-display font-extrabold tracking-tight text-brand-gold">
                 LETT<span className="text-live-bright">FLIX</span>
               </span>
             </Link>

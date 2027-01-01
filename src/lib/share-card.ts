@@ -70,10 +70,12 @@ export async function createShareCard(opts: {
   }
   ctx.restore();
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#d4af37";
   ctx.font = "800 64px Oswald, sans-serif";
   ctx.textAlign = "left";
   ctx.fillText("LETTFLIX", 90, 170);
+
+  ctx.fillStyle = "#ffffff";
 
   ctx.font = "700 76px Oswald, sans-serif";
   const lines = wrap(ctx, opts.title, 900);
