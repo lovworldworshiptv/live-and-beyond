@@ -11,7 +11,7 @@
 :root {
   --bg: #111315; --surface: #1a1e24; --elevated: #262c36; --maroon: #9c1533; --maroon-deep: #6e0e24; --maroon-bright: #c21e45;
   --blue: #1e5eff; --text: #ffffff; --text2: #b7c0cc; --muted: #7d8794; --border: rgba(255,255,255,.08); --error: #ef4444;
-  --ease: cubic-bezier(.2,.8,.2,1);
+  --ease: cubic-bezier(.2,.8,.2,1); --brand-gold: #d4af37;
 }
 * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 html { color-scheme: dark; }
@@ -64,8 +64,8 @@ p { margin: 0; }
 .btn { display: inline-flex; align-items: center; height: 68px; padding: 0 34px; margin-right: 18px; border-radius: 10px; background: rgba(255,255,255,.16); color: #fff; font-size: 26px; font-weight: 600; white-space: nowrap; }
 .btn .ic { font-size: 34px; margin-right: 12px; margin-left: -6px; }
 .btn .kc-logo { width: 38px; height: 38px; margin: 0 12px 0 -10px; padding: 4px; border-radius: 50%; background: #fff; }
-.btn.primary { background: rgba(255,255,255,.88); color: #111; }
-.btn.focused { background: #fff; color: #111; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 36px rgba(0,0,0,.5); }
+.btn.primary { background: var(--brand-gold); color: #111; }
+.btn.focused { background: var(--brand-gold); color: #111; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 36px rgba(0,0,0,.5); }
 .btn.wide { display: flex; justify-content: center; width: 100%; margin: 28px 0 0; }
 .btn.primary.wide { background: var(--maroon); color: #fff; }
 .btn.primary.wide.focused { background: var(--maroon-bright); color: #fff; box-shadow: 0 0 0 4px #fff; transform: scale(1.03); }
@@ -75,7 +75,7 @@ p { margin: 0; }
 .btn.round span { position: absolute; bottom: 8px; font-size: 14px; font-weight: 700; }
 .btn.round.autofocus span { display: none; }
 .btn.ghost { background: transparent; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
-.btn.ghost.focused { background: #fff; }
+.btn.ghost.focused { background: var(--brand-gold); }
 .bb-actions { display: flex; align-items: center; margin-top: 40px; }
 .bb-actions.center { justify-content: center; }
 .chips { margin-top: 36px; }
@@ -89,7 +89,7 @@ p { margin: 0; }
 .hrow { position: relative; overflow: visible; }
 .htrack { position: relative; display: flex; flex-wrap: nowrap; transition: transform .35s var(--ease); }
 .row { position: relative; padding: 0 0 18px; }
-.row-title { font-family: "Inter", sans-serif; font-size: 30px; font-weight: 600; margin: 0 0 4px 160px; color: #e9edf2; }
+.row-title { font-family: "Inter", sans-serif; font-size: 30px; font-weight: 600; margin: 0 0 4px 160px; color: var(--brand-gold); }
 .row .hrow { padding: 18px 0 26px; }
 .row .htrack { padding-left: 160px; }
 .card { position: relative; flex: none; width: 400px; height: 225px; margin-right: 24px; border-radius: 10px; overflow: hidden; background: var(--elevated); }
@@ -534,3 +534,6 @@ body.playing .mbar { display: none; }
 .mlyrics-track p { margin: 0; padding: 10px 0; font-family: "Oswald", sans-serif; font-weight: 700; font-size: 42px; line-height: 1.25; }
 .mlyrics.synced p { color: rgba(255,255,255,.5); transition: color .25s; }
 .mlyrics.synced p.on { color: #fff; }
+
+/* Shared section-heading colour; captions and playback lyrics stay unchanged. */
+h1, h2, h3, h4, h5, h6 { color: var(--brand-gold); }

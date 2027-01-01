@@ -1,5 +1,8 @@
 # Lettflix Roadmap
 
+## Gold section titles and actions
+- [x] Apply logo gold to headings and formerly solid-white action buttons, preserving dark labels, maroon actions and non-button white details; verify loaded Movies Play controls and public headings at phone/tablet/desktop widths, plus TV headings.
+
 ## Music sidebar and lyrics
 - [x] Turn the featured banner into swipeable Sister Wisdom, Protek and LETT Music coming-soon promo slides; artist/application links and layouts verified at nine widths, with shelves below.
 - [x] Design the coming-soon slide as a funky lime, purple and pink card with bold lettering, a vinyl motif and rhythm lines; no launch date or billing promise.
