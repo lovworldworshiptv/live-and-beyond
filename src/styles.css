@@ -845,15 +845,21 @@ button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, tra
 :is(h1, h2, h3, h4, h5, h6) { color: var(--brand-gold); }
 
 /* Recolour only solid white actions, not tabs, artwork, QR codes or progress bars.
-   Keep existing dark labels, maroon actions and comfortable hit areas. */
+   Use white labels/icons, preserving maroon actions and comfortable hit areas. */
 :is(button, a):not([role="tab"], [aria-pressed]):is([class~="bg-foreground"], [class~="bg-foreground/95"], [class~="bg-white"], [class~="bg-white/95"]),
 :is(button, a) :is([class~="bg-foreground/95"], [class~="bg-white/95"]) {
   background-color: var(--brand-gold);
-  color: var(--background);
+  color: #fff;
 }
 @media (hover: hover) {
   :is(button, a):not([role="tab"], [aria-pressed]):is([class~="bg-foreground"], [class~="bg-foreground/95"], [class~="bg-white"], [class~="bg-white/95"]):hover {
     background-color: color-mix(in oklab, var(--brand-gold) 90%, var(--background));
-    color: var(--background);
+    color: #fff;
   }
 }
+
+/* Gold action content inherits white even when a nested label has its own colour. */
+:is(button, a):not([role="tab"], [aria-pressed]):is([class~="bg-foreground"], [class~="bg-foreground/95"], [class~="bg-white"], [class~="bg-white/95"], [class~="bg-brand-gold"]) :is(span, svg),
+:is(button, a) :is([class~="bg-foreground/95"], [class~="bg-white/95"]) :is(span, svg),
+.channel-play-indicator svg { color: #fff; }
+:is(button, a)[class~="bg-brand-gold"] { color: #fff; }

@@ -160,7 +160,7 @@ export function ChannelCard({ c }: { c: Channel }) {
 
         <div className="mt-3 flex min-w-0 flex-1 items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="line-clamp-2 wrap-anywhere font-sans text-base font-semibold leading-snug">{c.name}</h2>
+            <h2 className="line-clamp-2 wrap-anywhere font-sans text-base font-semibold leading-snug text-brand-gold">{c.name}</h2>
             {summary && <p className="mt-0.5 line-clamp-1 text-sm text-secondary-foreground">{summary}</p>}
             <p className="mt-0.5 truncate text-sm text-muted-foreground">{[c.category, c.region].filter(Boolean).join(", ")}</p>
           </div>

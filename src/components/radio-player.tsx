@@ -242,7 +242,7 @@ export function RadioNowPlaying({ compact = false }: { compact?: boolean }) {
       <div className="radio-podcast-shade" />
       <div className="radio-podcast-mic" aria-hidden="true"><span className="radio-mic-ring" /><span className="radio-mic-ring radio-mic-ring-2" /><Mic /></div>
       <div className="radio-podcast-copy">
-        <Link to="/channels/$channelId" params={{ channelId: station.slug }} className="text-xs text-muted-foreground">{station.name}</Link>
+        <Link to="/channels/$channelId" params={{ channelId: station.slug }} className="text-xs text-brand-gold">{station.name}</Link>
         <h2 className="radio-show-title">{titleCase(station.stationMessage || station.name)}</h2>
         <div role="status" className="radio-song-status">
           {!error && <span className="radio-now-label"><span className="radio-now-dot" aria-hidden="true" />{song ? "Now playing" : "On air"}</span>}

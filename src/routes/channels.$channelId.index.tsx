@@ -353,7 +353,7 @@ function ChannelPage() {
           <div className="text-xs text-[color:var(--muted-foreground)] flex items-center gap-1.5 mb-4">
             <Link to="/channels" className="hover:text-foreground">Channels</Link>
             <ChevronRight className="size-3" />
-            <span className="text-foreground">{channel.name}</span>
+            <span className="text-brand-gold">{channel.name}</span>
           </div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3 sm:flex sm:gap-5">
             <div className="size-24 lg:size-28 rounded-lg overflow-hidden border border-border shadow-[var(--shadow-card)] shrink-0 bg-elevated grid place-items-center">

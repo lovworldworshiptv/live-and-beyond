@@ -138,7 +138,7 @@ function ChannelLibraryPage() {
         <div className="text-xs text-[color:var(--muted-foreground)] flex items-center gap-1.5">
           <Link to="/channels" className="hover:text-foreground">Channels</Link>
           <ChevronRight className="size-3" />
-          <Link to="/channels/$channelId" params={{ channelId: channel.id }} className="hover:text-foreground">{channel.name}</Link>
+          <Link to="/channels/$channelId" params={{ channelId: channel.id }} className="text-brand-gold">{channel.name}</Link>
           <ChevronRight className="size-3" />
           <span className="text-foreground">Library</span>
         </div>

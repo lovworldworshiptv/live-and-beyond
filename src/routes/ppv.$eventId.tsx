@@ -41,7 +41,7 @@ function EventPage() {
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-semibold text-accent"><Ticket className="size-4 shrink-0" />Pay-Per-View</p>
             <h1 className="mt-2 break-words text-2xl font-bold sm:text-3xl">{event.title}</h1>
-            <Link to="/channels/$channelId" params={{ channelId: event.channel_slug }} className="mt-1 inline-block text-sm text-muted-foreground hover:text-foreground">by {event.channel_name}</Link>
+            <Link to="/channels/$channelId" params={{ channelId: event.channel_slug }} className="mt-1 inline-block text-sm text-brand-gold">by {event.channel_name}</Link>
           </div>
           <ShareMenu title={event.title} path={`/ppv/${eventId}`} image={event.poster_url} subtitle={`Pay-Per-View · ${event.channel_name}`} />
         </div>

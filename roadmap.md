@@ -1,7 +1,8 @@
 # Lettflix Roadmap
 
 ## Gold section titles and actions
-- [x] Apply logo gold to headings and formerly solid-white action buttons, preserving dark labels, maroon actions and non-button white details; verify loaded Movies Play controls and public headings at phone/tablet/desktop widths, plus TV headings.
+- [x] Apply logo gold to headings and formerly solid-white action buttons, preserving maroon actions and non-button white details; verify loaded Movies Play controls and public headings at phone/tablet/desktop widths, plus TV headings.
+- [x] Use gold channel names and white labels/icons on gold actions across the website and TV.
 
 ## Music sidebar and lyrics
 - [x] Turn the featured banner into swipeable Sister Wisdom, Protek and LETT Music coming-soon promo slides; artist/application links and layouts verified at nine widths, with shelves below.

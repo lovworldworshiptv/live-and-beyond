@@ -44,7 +44,7 @@ function PpvEventCard({ event }: { event: PublicPpvEvent }) {
       <span className="absolute left-2 top-2 rounded bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">{PPV_CATEGORY}</span>
     </Link>
     <div className="space-y-2 p-4">
-      <p className="truncate text-xs text-muted-foreground">{event.channel_name}</p>
+      <p className="truncate text-xs text-brand-gold">{event.channel_name}</p>
       <Link to="/ppv/$eventId" params={{ eventId: event.id }} className="block min-h-12 break-words text-base font-semibold line-clamp-2">{event.title}</Link>
       <p className="text-xs text-muted-foreground">{new Date(event.starts_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}</p>
       <PpvCountdown startsAt={event.starts_at} />

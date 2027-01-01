@@ -64,8 +64,8 @@ p { margin: 0; }
 .btn { display: inline-flex; align-items: center; height: 68px; padding: 0 34px; margin-right: 18px; border-radius: 10px; background: rgba(255,255,255,.16); color: #fff; font-size: 26px; font-weight: 600; white-space: nowrap; }
 .btn .ic { font-size: 34px; margin-right: 12px; margin-left: -6px; }
 .btn .kc-logo { width: 38px; height: 38px; margin: 0 12px 0 -10px; padding: 4px; border-radius: 50%; background: #fff; }
-.btn.primary { background: var(--brand-gold); color: #111; }
-.btn.focused { background: var(--brand-gold); color: #111; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 36px rgba(0,0,0,.5); }
+.btn.primary { background: var(--brand-gold); color: #fff; }
+.btn.focused { background: var(--brand-gold); color: #fff; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 36px rgba(0,0,0,.5); }
 .btn.wide { display: flex; justify-content: center; width: 100%; margin: 28px 0 0; }
 .btn.primary.wide { background: var(--maroon); color: #fff; }
 .btn.primary.wide.focused { background: var(--maroon-bright); color: #fff; box-shadow: 0 0 0 4px #fff; transform: scale(1.03); }
@@ -109,7 +109,7 @@ p { margin: 0; }
 @keyframes pulse { 50% { opacity: .35; } }
 .card-logo { position: absolute; right: 14px; top: 14px; width: 72px; height: 72px; border-radius: 10px; object-fit: contain; background: rgba(0,0,0,.45); }
 .card-meta { position: absolute; left: 20px; right: 20px; bottom: 16px; }
-.card-name { font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.card-name { font-size: 26px; font-weight: 700; color: var(--brand-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
 .card-now { margin-top: 4px; font-size: 19px; color: #d4dae2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------- Billboard (browse screens) ---------------- */

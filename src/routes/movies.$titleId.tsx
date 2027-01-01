@@ -331,7 +331,7 @@ function BackToLive({ channelId, onRadio }: { channelId: string; onRadio: () => 
     <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/70 px-3 py-2">
       <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
         {channel.logo_url && <img src={channel.logo_url} alt="" className="size-6 shrink-0 rounded object-contain bg-elevated" />}
-        <span className="truncate">Back to live on <span className="font-semibold text-foreground">{channel.name}</span></span>
+        <span className="truncate">Back to live on <span className="font-semibold text-brand-gold">{channel.name}</span></span>
       </span>
       {hasTv && (
         <Button asChild size="sm" variant="secondary" className="h-9 gap-1.5">
