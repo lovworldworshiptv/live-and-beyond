@@ -11,7 +11,7 @@ import { pauseOtherMedia } from "@/lib/media-playback";
 import { BrandLoader } from "@/components/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { area, attempt, Editor, field, Labelled, musicMeta, Nothing, type Artist } from "./shared";
+import { area, attempt, Editor, field, Labelled, musicMeta, Nothing, refreshMusic, type Artist } from "./shared";
 
 /** Songs in a proposed playlist, by ID only: their titles are looked up, never taken from the proposal. */
 const songIds = (proposed: unknown) => ((proposed as { songs?: { id: string }[] } | null)?.songs ?? []).map((s) => s.id);
@@ -81,7 +81,7 @@ export function ApprovalsPanel({ artists }: { artists: Artist[] }) {
   const [busy, setBusy] = useState(false);
   const nameOf = (id: string) => artists.find((a) => a.id === id)?.name ?? "Unknown artist";
   const named = (row: Record<string, unknown>) => (Array.isArray(row["artists"]) ? { ...row, artists: (row["artists"] as { artist_id: string; role: string }[]).map((p) => `${nameOf(p.artist_id)} (${p.role})`).join("\n") } : row);
-  const decide = async (run: () => PromiseLike<{ error: { message: string } | null }>, done: string) => { setBusy(true); const ok = await attempt(run, done); setBusy(false); await client.invalidateQueries({ queryKey: ["admin-music"] }); return ok; };
+  const decide = async (run: () => PromiseLike<{ error: { message: string } | null }>, done: string) => { setBusy(true); const ok = await attempt(run, done); setBusy(false); await refreshMusic(client); return ok; };
   if (query.isPending) return <BrandLoader variant="section" label="Loading approvals" />;
   if (query.isError) return <div><p>Approvals didn't load.</p><Button className="mt-3 h-11" onClick={() => void query.refetch()}>Try again</Button></div>;
   const d = query.data;

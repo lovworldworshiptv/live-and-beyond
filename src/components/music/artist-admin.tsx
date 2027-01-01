@@ -70,15 +70,18 @@ function Profile({ artist, tracks }: { artist: Artist; tracks: { id: string; tit
   const client = useQueryClient();
   const [d, setD] = useState({ photo_url: artist.photo_url, banner_url: artist.banner_url, biography: artist.biography, social_links: (artist.social_links ?? {}) as Record<string, string>, pinned_track_id: artist.pinned_track_id });
   const [busy, setBusy] = useState(false);
+  const [uploads, setUploads] = useState(0);
+  // A picture can finish after more words are typed, so it must add to the latest form, not replace it.
+  const uploading = (on: boolean) => setUploads((n) => n + (on ? 1 : -1));
   return (
     <form className="grid max-w-3xl gap-5 md:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); const proposed = changedFields(artist, { ...d, biography: d.biography?.trim() || null, social_links: Object.fromEntries(Object.entries(d.social_links).filter(([, v]) => v.trim())) }); if (!Object.keys(proposed).length) { toast.error("Nothing has changed."); return; } setBusy(true); if (await attempt(() => proposeChange(artist.id, "artist", artist.id, proposed), "Profile sent for approval")) await client.invalidateQueries({ queryKey: ["admin-music"] }); setBusy(false); }}>
       <p className="text-sm text-secondary-foreground md:col-span-2">Lettflix checks profile changes before listeners see them.</p>
-      <Group label="Photo"><MusicImage label="Photo" value={d.photo_url} onChange={(photo_url) => setD({ ...d, photo_url })} /></Group>
-      <Group label="Banner"><MusicImage label="Banner" previewAspect="video" value={d.banner_url} onChange={(banner_url) => setD({ ...d, banner_url })} /></Group>
+      <Group label="Photo"><MusicImage onUploadingChange={uploading} label="Photo" value={d.photo_url} onChange={(photo_url) => setD((now) => ({ ...now, photo_url }))} /></Group>
+      <Group label="Banner"><MusicImage onUploadingChange={uploading} label="Banner" previewAspect="video" value={d.banner_url} onChange={(banner_url) => setD((now) => ({ ...now, banner_url }))} /></Group>
       <div className="md:col-span-2"><Labelled label="Biography"><textarea maxLength={5000} className={`${area} min-h-40`} value={d.biography ?? ""} onChange={(e) => setD({ ...d, biography: e.target.value })} /></Labelled></div>
       {["website", "instagram", "youtube", "facebook", "tiktok", "x"].map((k) => <Labelled key={k} label={k[0]!.toUpperCase() + k.slice(1)}><input type="url" placeholder="https://" className={field} value={d.social_links[k] ?? ""} onChange={(e) => setD({ ...d, social_links: { ...d.social_links, [k]: e.target.value } })} /></Labelled>)}
       <div className="md:col-span-2"><Labelled label="Pinned song"><select className={field} value={d.pinned_track_id ?? ""} onChange={(e) => setD({ ...d, pinned_track_id: e.target.value || null })}><option value="">None</option>{tracks.filter((t) => t.status === "approved").map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></Labelled></div>
-      <Button className="h-11 md:justify-self-start" disabled={busy}>Send for approval</Button>
+      <Button className="h-11 md:justify-self-start" disabled={busy || uploads > 0}>{uploads > 0 ? "Uploading picture" : "Send for approval"}</Button>
     </form>
   );
 }

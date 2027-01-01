@@ -4,10 +4,9 @@ import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/channel-services";
-import { MediaPicker } from "@/components/media-picker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { area, attempt, changedFields, proposeChange, ConfirmDialog, Cover, Editor, field, Group, Labelled, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Album, type Artist, type Confirmation } from "./shared";
+import { area, attempt, changedFields, proposeChange, ConfirmDialog, Cover, CoverButton, MusicImage, refreshMusic, Editor, field, Group, Labelled, MusicRow, Nothing, Panel, RowButton, StatusBadge, useCanPublish, type Album, type Artist, type Confirmation } from "./shared";
 
 const LINKS = [["website", "Website"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["x", "X"]] as const;
 type Draft = Partial<Omit<Artist, "social_links">> & { social_links: Record<string, string> };
@@ -17,7 +16,7 @@ export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }
   const canPublish = useCanPublish();
   const [editing, setEditing] = useState<Draft | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
-  const refresh = () => client.invalidateQueries({ queryKey: ["admin-music"] });
+  const refresh = () => refreshMusic(client);
   const active = artists.filter((a) => !a.deleted_at);
   const removed = artists.filter((a) => a.deleted_at);
   const update = async (id: string, values: Partial<Artist>, done: string) => {
@@ -70,15 +69,16 @@ export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }
     return ok;
   }
 
+  const edit = (a: Artist) => setEditing({ ...a, social_links: (a.social_links ?? {}) as Record<string, string> });
   const set = (values: Partial<Draft>) => setEditing((d) => d && { ...d, ...values });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{active.length} artists, in the order listeners will see them.</p><Button className="h-11" onClick={() => setEditing({ social_links: {} })}><Plus />New artist</Button></div>
       {active.length ? <Panel>{active.map((a, i) => (
-        <MusicRow key={a.id} art={<Cover url={a.photo_url} round />} title={a.name} detail={a.is_featured ? "Featured" : `/${a.slug}`} badge={<StatusBadge status={a.is_published ? "approved" : "hidden"} />}>
+        <MusicRow key={a.id} art={<CoverButton url={a.photo_url} round name={a.name} onClick={() => edit(a)} />} title={a.name} detail={a.is_featured ? "Featured" : `/${a.slug}`} badge={<StatusBadge status={a.is_published ? "approved" : "hidden"} />}>
           {canPublish && <><RowButton size="icon" className="size-11" disabled={i === 0} aria-label={`Move ${a.name} up`} onClick={() => void move(i, -1)}><ArrowUp /></RowButton>
           <RowButton size="icon" className="size-11" disabled={i === active.length - 1} aria-label={`Move ${a.name} down`} onClick={() => void move(i, 1)}><ArrowDown /></RowButton></>}
-          <RowButton aria-label={`Edit ${a.name}`} onClick={() => setEditing({ ...a, social_links: (a.social_links ?? {}) as Record<string, string> })}>{!canPublish && a.is_published ? "Propose change" : "Edit"}</RowButton>
+          <RowButton aria-label={`Edit ${a.name}`} onClick={() => edit(a)}>{!canPublish && a.is_published ? "Propose change" : "Edit"}</RowButton>
           {canPublish && <><RowButton aria-label={`${a.is_published ? "Hide" : "Publish"} ${a.name}`} onClick={() => a.is_published ? void impact(a, "Hide") : void update(a.id, { is_published: true }, `${a.name} published`)}>{a.is_published ? "Hide" : "Publish"}</RowButton>
           <RowButton aria-label={`Remove ${a.name}`} onClick={() => void impact(a, "Remove")}>Remove</RowButton></>}
         </MusicRow>))}</Panel> : <Nothing>No artists yet. Add the first one to begin.</Nothing>}
@@ -88,8 +88,8 @@ export function ArtistsPanel({ artists }: { artists: Artist[]; albums: Album[] }
         <Editor title={editing.id ? `Edit ${editing.name}` : "New artist"} description={!canPublish && editing.is_published ? "This page is published. A LETT Music admin reviews your change before anything is updated." : "Changes to a published artist go live when LETT Music is on."} onClose={() => setEditing(null)} onSave={() => save(editing)}>
           <Labelled label="Artist name"><input required maxLength={120} className={field} value={editing.name ?? ""} onChange={(e) => set({ name: e.target.value })} /></Labelled>
           <Labelled label="Page address" hint="Made from the name when left blank"><input className={field} value={editing.slug ?? ""} onChange={(e) => set({ slug: e.target.value })} /></Labelled>
-          <Group label="Photo"><MediaPicker label="Artist photo" folder="music/artists" value={editing.photo_url} onChange={(photo_url) => set({ photo_url })} /></Group>
-          <Group label="Banner"><MediaPicker label="Artist banner" folder="music/artists" previewAspect="video" value={editing.banner_url} onChange={(banner_url) => set({ banner_url })} /></Group>
+          <Group label="Photo"><MusicImage label="Artist photo" folder="music/artists" value={editing.photo_url} onChange={(photo_url) => set({ photo_url })} /></Group>
+          <Group label="Banner"><MusicImage label="Artist banner" folder="music/artists" previewAspect="video" value={editing.banner_url} onChange={(banner_url) => set({ banner_url })} /></Group>
           <div className="md:col-span-2"><Labelled label="Biography"><textarea maxLength={5000} className={area} value={editing.biography ?? ""} onChange={(e) => set({ biography: e.target.value })} /></Labelled></div>
           {LINKS.map(([key, label]) => <Labelled key={key} label={label}><input type="url" placeholder="https://" className={field} value={editing.social_links[key] ?? ""} onChange={(e) => set({ social_links: { ...editing.social_links, [key]: e.target.value } })} /></Labelled>)}
           {canPublish && <label className="flex min-h-11 items-center justify-between gap-3 text-sm md:col-span-2">Feature this artist<Switch checked={!!editing.is_featured} onCheckedChange={(is_featured) => set({ is_featured })} /></label>}

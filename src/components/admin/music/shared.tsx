@@ -1,11 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { MediaPicker } from "@/components/media-picker";
 import { beginArtistImage, completeArtistImage } from "@/lib/music.functions";
 import { sendFile } from "@/lib/music-upload";
 import { useAuth } from "@/hooks/use-auth";
-import { queryOptions } from "@tanstack/react-query";
-import { Loader2, Music } from "lucide-react";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { pictureProblem } from "@/lib/music-access";
+import { Camera, Loader2, Music } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -44,6 +45,9 @@ export const albumsQuery = queryOptions({
   queryKey: ["admin-music", "albums"], meta: musicMeta,
   queryFn: () => allRows<Album>((from) => supabase.from("music_albums").select("*").order("created_at", { ascending: false }).order("id").range(from, from + 499)),
 });
+
+/** After any save: the admin lists, and the pages and player where listeners see the same music. */
+export const refreshMusic = (client: QueryClient) => Promise.all([client.invalidateQueries({ queryKey: ["admin-music"] }), client.invalidateQueries({ queryKey: ["music", "catalog"] })]);
 
 export const newSlug = (title: string) => `${slugify(title) || "music"}-${crypto.randomUUID().slice(0, 6)}`;
 
@@ -85,17 +89,22 @@ export function Group({ label, children }: { label: string; children: ReactNode 
   return <div role="group" aria-label={label} className="min-w-0"><span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>{children}</div>;
 }
 
+/** Lets a picture hold the Save button until it has finished uploading. */
+const UploadingContext = createContext<(on: boolean) => void>(() => undefined);
+
 export function Editor({ title, description, onClose, onSave, children }: { title: string; description: string; onClose: () => void; onSave: () => Promise<boolean>; children: ReactNode }) {
   const [saving, setSaving] = useState(false);
+  const [uploads, setUploads] = useState(0);
+  const track = useCallback((on: boolean) => setUploads((n) => n + (on ? 1 : -1)), []);
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
       <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden p-0" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left"><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={async (e) => { e.preventDefault(); setSaving(true); const ok = await onSave(); setSaving(false); if (ok) onClose(); }}>
-          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-5 md:grid-cols-2 md:content-start">{children}</div>
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-5 md:grid-cols-2 md:content-start"><UploadingContext.Provider value={track}>{children}</UploadingContext.Provider></div>
           <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
             <Button type="button" variant="ghost" className="h-11" disabled={saving} onClick={onClose}>Cancel</Button>
-            <Button type="submit" className="h-11" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Save</Button>
+            <Button type="submit" className="h-11" disabled={saving || uploads > 0}>{(saving || uploads > 0) && <Loader2 className="animate-spin" />}{uploads > 0 ? "Uploading picture" : "Save"}</Button>
           </div>
         </form>
       </DialogContent>
@@ -122,6 +131,16 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function Cover({ url, round }: { url: string | null; round?: boolean }) {
   return <span className={`grid size-14 shrink-0 place-items-center overflow-hidden bg-elevated ${round ? "rounded-full" : "rounded-md"}`}>{url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : <Music className="size-5 text-muted-foreground" />}</span>;
+}
+
+/** The picture in a list row, as a shortcut to where it is changed. */
+export function CoverButton({ name, onClick, ...cover }: React.ComponentProps<typeof Cover> & { name: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={`${cover.url ? "Change" : "Add"} picture for ${name}`} onClick={onClick} className="relative shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <Cover {...cover} />
+      <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border border-border bg-surface text-foreground"><Camera className="size-3.5" /></span>
+    </button>
+  );
 }
 
 /** One list row: artwork, words, then actions that drop below on narrow screens. */
@@ -167,16 +186,16 @@ export const useArtistMode = () => useContext(ArtistModeContext);
 /** LETT Music admins publish, price, feature and remove. Editors prepare and submit; the database enforces the same line. */
 export const useCanPublish = () => { const { isMusicAdmin } = useAuth(); return !useArtistMode() && isMusicAdmin; };
 
-export function MusicImage(props: Omit<React.ComponentProps<typeof MediaPicker>, "upload">) {
+export function MusicImage({ onUploadingChange, ...given }: Omit<React.ComponentProps<typeof MediaPicker>, "upload" | "check" | "accept">) {
   const mode = useArtistMode();
   const begin = useServerFn(beginArtistImage);
   const complete = useServerFn(completeArtistImage);
+  const hold = useContext(UploadingContext);
+  const props = { previewAspect: "square" as const, ...given, accept: "image/jpeg,image/png,image/webp", check: pictureProblem, onUploadingChange: (on: boolean) => { hold(on); onUploadingChange?.(on); } };
   if (!mode) return <MediaPicker {...props} />;
-  return <MediaPicker {...props} accept="image/jpeg,image/png,image/webp" upload={async (file) => {
-    const type = file.type;
-    if (type !== "image/jpeg" && type !== "image/png" && type !== "image/webp") throw new Error("Use a JPG, PNG or WebP picture.");
-    const { path, url } = await begin({ data: { artistId: mode.artistId, type } });
-    await sendFile(url, file, type, () => undefined);
+  return <MediaPicker {...props} upload={async (file) => {
+    const { path, url } = await begin({ data: { artistId: mode.artistId, type: file.type as "image/jpeg" | "image/png" | "image/webp" } });
+    await sendFile(url, file, file.type, () => undefined);
     return (await complete({ data: { artistId: mode.artistId, path } })).url;
   }} />;
 }

@@ -11,10 +11,12 @@ type Props = {
   folder?: string;
   label?: string;
   kind?: "image" | "video";
-  previewAspect?: "video";
+  previewAspect?: "video" | "square";
   onUploadingChange?: (uploading: boolean) => void;
   /** Replaces the default staff upload, for people without staff storage access. */
   upload?: (file: File) => Promise<string>;
+  /** Says why a file cannot be used, before anything is sent. */
+  check?: (file: File) => string | null;
 };
 
 export function MediaPicker({
@@ -27,12 +29,15 @@ export function MediaPicker({
   previewAspect,
   onUploadingChange,
   upload,
+  check,
 }: Props) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const defaultAccept = kind === "video" ? "video/*" : "image/*";
 
   async function handleFile(file: File) {
+    const problem = check?.(file);
+    if (problem) { toast.error(problem); if (inputRef.current) inputRef.current.value = ""; return; }
     setUploading(true);
     onUploadingChange?.(true);
     try {
@@ -114,7 +119,7 @@ export function MediaPicker({
               <Icon className="size-4" /> <span className="truncate">{value}</span>
             </div>
           ) : (
-             <img src={value} alt={`${label} preview`} className={`w-full ${previewAspect === "video" ? "aspect-video object-contain" : `max-h-40 ${folder.startsWith("channels/") || folder.startsWith("radio/") ? "object-contain" : "object-cover"}`}`} />
+             <img src={value} alt={`${label} preview`} className={`${previewAspect === "square" ? "" : "w-full "}${previewAspect === "square" ? "mx-auto my-3 size-44 max-w-full rounded-md object-cover" : previewAspect === "video" ? "aspect-video object-contain" : `max-h-40 ${folder.startsWith("channels/") || folder.startsWith("radio/") ? "object-contain" : "object-cover"}`}`} />
           )}
         </div>
       )}

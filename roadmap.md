@@ -1,5 +1,11 @@
 # Lettflix Roadmap
 
+## Artist, song and album pictures
+- [x] Admins and artist admins add artist photo/banner, song artwork and album artwork; listener pages refresh after a save.
+
+## Footer
+- [x] Gold Platform/Creators titles, Privacy/Terms/Cookies links and Get the app button background.
+
 ## Full music player
 - [x] Align the song title and artist name with the artwork’s left edge; verified at 360/394/820/1280px.
 - [x] Make the whole mini-player bar open the full player; verified background clicks and independent play/size controls on phone, tablet and desktop, plus TV fixture opening and remote controls.

@@ -39,11 +39,11 @@ export function SiteFooter() {
           {footer.tagline && (
             <p className="mt-4 text-sm leading-relaxed text-[color:var(--muted-foreground)] max-w-sm">{footer.tagline}</p>
           )}
-          <div className="mt-4"><GetAppButton /></div>
+          <div className="mt-4"><GetAppButton gold /></div>
         </div>
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="min-w-0">
-            <div className="text-sm font-semibold mb-3">{col.title}</div>
+            <div className="text-sm font-semibold mb-3 text-brand-gold">{col.title}</div>
             <ul className="text-sm text-[color:var(--muted-foreground)]">
               {col.items.map((item) => (
                 <li key={`${item.label}-${item.href}`}>
@@ -61,7 +61,7 @@ export function SiteFooter() {
           <div>© {new Date().getFullYear()} {footer.copyright}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {LEGAL_LINKS.map((l) => (
-              <Link key={l.to} to={l.to} className="inline-flex min-h-11 items-center hover:text-foreground transition-colors">
+              <Link key={l.to} to={l.to} className="inline-flex min-h-11 items-center text-brand-gold underline-offset-4 hover:underline">
                 {l.label}
               </Link>
             ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPlayMusic, encodeWav, looksLikeSong, musicLinkSeconds, wavSeconds, type MusicTrackFacts } from "./music-access";
+import { MAX_PICTURE_BYTES, pictureProblem, canPlayMusic, encodeWav, looksLikeSong, musicLinkSeconds, wavSeconds, type MusicTrackFacts } from "./music-access";
 
 const song = (over: Partial<MusicTrackFacts> = {}): MusicTrackFacts => ({ is_public: true, is_admin: false, is_own: false, access: "premium", blocked_countries: [], ...over });
 const noPlan = { hasPlan: false, country: "NG" };
@@ -39,4 +39,10 @@ describe("audio files", () => {
     expect(looksLikeSong(new TextEncoder().encode("ID3xxxxx"))).toBe(true);
     expect(looksLikeSong(new TextEncoder().encode("<html>  "))).toBe(false);
   });
+});
+
+it("takes only pictures every listener's screen can show, up to 10 MB", () => {
+  for (const type of ["image/jpeg", "image/png", "image/webp"]) expect(pictureProblem({ type, size: MAX_PICTURE_BYTES })).toBeNull();
+  for (const type of ["image/heic", "image/svg+xml", ""]) expect(pictureProblem({ type, size: 1 })).toMatch(/JPG, PNG or WebP/);
+  expect(pictureProblem({ type: "image/png", size: MAX_PICTURE_BYTES + 1 })).toMatch(/10 MB/);
 });

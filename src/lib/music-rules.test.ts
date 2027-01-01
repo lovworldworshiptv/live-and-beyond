@@ -256,6 +256,14 @@ describe("LETT Music editors and anything submitted or live", () => {
     expect((await db.query(`SELECT 1 FROM notifications WHERE user_id = '${EDITOR}' AND title LIKE 'Approved:%'`)).rows).toHaveLength(3);
     await db.exec(`UPDATE music_artists SET name = 'One' WHERE id = '${A1}'; UPDATE music_lyrics SET plain_text = 'words' WHERE track_id = '${SONG}'`);
   });
+  it("shows a proposed artist photo, banner, song cover or album cover once approved", async () => {
+    const pictures = async () => (await db.query(`SELECT a.photo_url, a.banner_url, t.cover_url AS song, b.cover_url AS album FROM music_artists a, music_tracks t, music_albums b WHERE a.id = '${A1}' AND t.id = '${SONG}' AND b.id = '${ALBUM}'`)).rows[0];
+    const before = await pictures();
+    const made = [await propose(ARTIST, "artist", A1, { photo_url: "/p.jpg", banner_url: "/b.jpg" }), await propose(ARTIST, "track", SONG, { cover_url: "/s.jpg" }), await propose(ARTIST, "album", ALBUM, { cover_url: "/a.jpg" })];
+    expect(await pictures()).toEqual(before);
+    for (const [r] of made) await as(CHIEF, `SELECT music_review_revision('${r!.id}', true, NULL)`);
+    expect(await pictures()).toEqual({ photo_url: "/p.jpg", banner_url: "/b.jpg", song: "/s.jpg", album: "/a.jpg" });
+  });
   it("does the same for published playlists", async () => {
     const [change] = await as<{ id: string }>(EDITOR, `INSERT INTO music_playlist_revisions (playlist_id, proposed, submitted_by) VALUES ('${LIVE_LIST}', '${JSON.stringify({ title: "Better list", songs: [] })}', '${EDITOR}') RETURNING id`);
     const list = async () => (await db.query(`SELECT title, (SELECT count(*)::int FROM music_playlist_tracks WHERE playlist_id = p.id) AS songs FROM music_playlists p WHERE id = '${LIVE_LIST}'`)).rows[0];

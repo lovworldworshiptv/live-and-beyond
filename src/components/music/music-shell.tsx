@@ -1,3 +1,4 @@
+import { useArtistMembership } from "./artist-application";
 import { useState, type ReactNode } from "react";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -31,6 +32,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
   const live = useFeature("music");
   const { isMusicStaff } = useAuth();
   const open = live || isMusicStaff;
+  const managed = useArtistMembership().data?.member;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -48,6 +50,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
     </ul></nav>
     {lists.length > 0 && <nav aria-label="Your playlists" className="mt-6"><h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Playlists</h2><ul className="space-y-1">{lists.map((p) => <li key={p.id}><Link to="/music/playlist/$id" params={{ id: p.id }} className={row}><span className="truncate">{p.title}</span></Link></li>)}</ul></nav>}
     <nav aria-label="Music information" className="mt-auto pt-8"><ul className="space-y-1 border-t border-border/60 pt-3">
+      {managed && <li><Link to="/music/artist-admin" className={row}><span className={tile}><MicVocal className={icon} /></span>Artist dashboard</Link></li>}
       {isMusicStaff && <li><Link to="/music/admin" className={row}><span className={tile}><SlidersHorizontal className={icon} /></span>LETT Music Admin</Link></li>}
       {([["/terms", "Terms of use", FileText], ["/privacy", "Privacy policy", ShieldCheck], ["/support", "Feedback", MessageCircle]] as const).map(([to, label, Icon]) => <li key={to}><Link to={to} className={row}><span className={tile}><Icon className={icon} /></span>{label}</Link></li>)}
     </ul></nav>

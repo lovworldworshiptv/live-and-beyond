@@ -71,3 +71,10 @@ export function formatDuration(seconds: number): string {
 export function missingForPublish(track: { audio_ready: boolean; preview_ready: boolean; cover_url: string | null; rights_confirmed_at: string | null }, albumCover: string | null): string[] {
   return [!track.audio_ready && "song file", !track.preview_ready && "preview", !(track.cover_url || albumCover) && "cover", !track.rights_confirmed_at && "rights confirmation"].filter((x): x is string => !!x);
 }
+
+export const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
+/** Why a picture can't be used for an artist, song or album, or null. Other formats (such as iPhone HEIC) don't show in every browser or on TV. */
+export function pictureProblem(file: { type: string; size: number }): string | null {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return "Use a JPG, PNG or WebP picture.";
+  return file.size > MAX_PICTURE_BYTES ? "Pictures can be up to 10 MB." : null;
+}
