@@ -20,7 +20,8 @@ const order = z.object({
   created_at: z.string(), paid_at: z.string().nullable(), period_start: z.string().nullable(), period_end: z.string().nullable(), decline_reason: z.string().nullable(), payer_name: z.string().nullable(),
 });
 export type BillingOrder = z.infer<typeof order>;
-const mine = z.object({ plan: z.enum(["none", "trial", "paid"]), planId: planId.nullable(), source: z.string().nullable(), endsAt: z.string().nullable(), trialUsed: z.boolean(), orders: z.array(order) });
+const mine = z.object({ plan: z.enum(["none", "trial", "paid"]), planId: planId.nullable(), source: z.string().nullable(), endsAt: z.string().nullable(), trialUsed: z.boolean(), orders: z.array(order), staff: z.boolean().default(false) })
+  .transform(({ staff, ...m }) => ({ ...m, plan: staff ? ("staff" as const) : m.plan }));
 export type MySubscription = z.infer<typeof mine>;
 
 const overview = z.object({ open: z.boolean(), espees: z.boolean(), username: z.string().nullable(), wallet: z.string().nullable(), trialDays: z.number(), plans: z.array(plan), paid: z.number(), trial: z.number(), waiting: z.number() });

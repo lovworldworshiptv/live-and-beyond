@@ -9,7 +9,7 @@ const proofs = () => supabaseAdmin.storage.from("payment-proofs");
 export async function viewerPlan(userId: string): Promise<ViewerPlan> {
   const { data, error } = await supabaseAdmin.rpc("viewer_plan", { _user_id: userId });
   if (error) { console.error("plan lookup", error); return "none"; }
-  return data === "paid" || data === "trial" ? data : "none";
+  return data === "paid" || data === "trial" || data === "staff" ? data : "none";
 }
 
 export async function premiumAddress(kind: "title" | "radio" | "asset", id: string, userId: string) {

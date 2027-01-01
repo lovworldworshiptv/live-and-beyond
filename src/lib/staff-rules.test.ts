@@ -409,6 +409,15 @@ describe("Free and Premium videos and radio", () => {
     await as("viewer", "SELECT billing_start_trial()");
     expect(await opens("viewer")).toEqual({ allowed: true, stream_url: REAL });
   }));
+  it("opens everything Premium for Lettflix admins and editors without a plan, and never as a paid listener", async () => undone(async () => {
+    await ready();
+    await settings(true);
+    for (const person of STAFF) {
+      expect(await one(`SELECT viewer_plan('${people[person]}') AS plan`), person).toEqual({ plan: "staff" });
+      expect(await as(person, "SELECT can_read_lyrics() AS lyrics, billing_mine()->>'plan' AS plan, billing_mine()->'staff' AS staff"), person).toEqual([{ lyrics: true, plan: "none", staff: true }]);
+    }
+    for (const person of ["viewer", "creator", "musicAdmin", "musicEditor"] as const) expect(await one(`SELECT viewer_plan('${people[person]}') AS plan`), person).toEqual({ plan: "none" });
+  }));
   it("gives everyone the real address as soon as an admin makes it Free", async () => undone(async () => {
     await ready();
     await settings(true);

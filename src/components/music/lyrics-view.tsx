@@ -53,7 +53,7 @@ export function LyricsView() {
   const synced = !!lyrics.data?.timed?.length && !preview;
   if (!song) return null;
   // The database refuses lyrics without a plan; an empty answer then means "locked", not "none written".
-  if (offer?.open && mine?.plan !== "paid" && mine?.plan !== "trial" && lyrics.isSuccess && !lyrics.data) return (
+  if (offer?.open && (!mine || mine.plan === "none") && lyrics.isSuccess && !lyrics.data) return (
     <div role="region" aria-label={`Lyrics for ${song.title}`} className="flex min-h-0 flex-1 flex-col items-start gap-4 p-8"><p className="text-lg font-semibold">Lyrics are Premium</p><p className="text-secondary-foreground">Follow the words with a Lettflix plan or your free trial.</p><Button asChild className="h-11"><Link to="/pricing">See plans</Link></Button></div>
   );
   return (

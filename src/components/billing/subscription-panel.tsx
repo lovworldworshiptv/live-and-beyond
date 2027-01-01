@@ -18,12 +18,12 @@ export function SubscriptionPanel() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xl font-semibold">{plan === "paid" ? `Lettflix plan${planId ? `, ${planName(planId).toLowerCase()}` : ""}` : plan === "trial" ? "Free trial" : "Free"}</p>
+        <p className="text-xl font-semibold">{plan === "paid" ? `Lettflix plan${planId ? `, ${planName(planId).toLowerCase()}` : ""}` : plan === "trial" ? "Free trial" : plan === "staff" ? "Lettflix team" : "Free"}</p>
         <p className="mt-1 text-secondary-foreground">
-          {plan !== "none" && endsAt ? `Everything Premium on Lettflix and LETT Music is open until ${when(endsAt)}.` : endsAt ? `Your last plan ended on ${when(endsAt)}.` : "You're watching everything that is free."}
+          {plan === "staff" ? "Your Lettflix role opens everything Premium on Lettflix and LETT Music. You don't need a plan." : plan !== "none" && endsAt ? `Everything Premium on Lettflix and LETT Music is open until ${when(endsAt)}.` : endsAt ? `Your last plan ended on ${when(endsAt)}.` : "You're watching everything that is free."}
           {plan === "paid" && " It does not renew by itself."}
         </p>
-        <Button asChild className="mt-4 h-11"><Link to="/pricing">{plan === "paid" ? "Add time" : "See plans"}</Link></Button>
+        {plan !== "staff" && <Button asChild className="mt-4 h-11"><Link to="/pricing">{plan === "paid" ? "Add time" : "See plans"}</Link></Button>}
       </div>
       <section>
         <h3 className="font-semibold">Payments</h3>

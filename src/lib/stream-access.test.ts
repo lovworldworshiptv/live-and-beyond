@@ -42,7 +42,7 @@ describe("channel stream address", () => {
     Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan: "none" });
     expect((await open()).status).toBe(403);
   });
-  it.each(["trial", "paid"])("opens a premium channel for a signed-in viewer whose plan is %s", async (plan) => {
+  it.each(["trial", "paid", "staff"])("opens a premium channel for a signed-in viewer whose plan is %s", async (plan) => {
     Object.assign(state, { access: "premium", viewer: { userId: "u" }, plan });
     const response = await open();
     expect(response.status).toBe(200);
