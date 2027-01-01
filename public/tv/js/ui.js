@@ -96,7 +96,7 @@
     var art = h("div.card-art.fallback");
     U.bg(art, [t.backdrop, t.poster, "assets/lettflix_symbol.png"]);
     var p = Personal.progress(t.slug);
-    var badge = opts.badge ? h("span.card-badge", { text: opts.badge }) : null;
+    var badge = opts.badge ? h("span.card-badge" + (opts.badge.charAt(0) === "#" ? ".rank" : ""), { text: opts.badge }) : null;
     var el = h("div.card", null, [
       art, h("div.card-scrim"), badge,
       h("div.card-title", { text: U.titleCase(t.title) }),
