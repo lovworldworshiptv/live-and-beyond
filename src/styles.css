@@ -872,7 +872,6 @@ button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, tra
 .collection-card-copy p { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--secondary-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .collection-card-art { position: absolute; right: -10px; bottom: -24px; width: 70%; max-width: 180px; aspect-ratio: 3 / 4; transform: rotate(10deg); transform-origin: 50% 80%; border: 3px solid var(--elevated); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 28px color-mix(in oklab, var(--background) 70%, transparent); transition: transform 240ms; }
 .collection-card-art img { width: 100%; height: 100%; object-fit: cover; }
-.collection-card:nth-child(even) .collection-card-art { transform: rotate(-9deg); right: -3px; }
 .collection-card-arrow { position: absolute; bottom: 18px; left: 16px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; color: var(--foreground); background: var(--surface); }
 .collection-card-arrow svg { width: 18px; height: 18px; }
 @media (min-width: 640px) {
@@ -888,6 +887,5 @@ button.lyrics-line:hover { color: color-mix(in oklab, var(--foreground) 75%, tra
 @media (hover: hover) {
   .collection-card:hover { background: var(--elevated); border-color: color-mix(in oklab, var(--brand-gold) 45%, var(--border)); }
   .collection-card:hover .collection-card-art { transform: translateY(-5px) rotate(6deg); }
-  .collection-card:nth-child(even):hover .collection-card-art { transform: translateY(-5px) rotate(-5deg); }
 }
 @media (prefers-reduced-motion: reduce) { .collection-card, .collection-card-art { transition: none; } }

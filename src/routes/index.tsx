@@ -475,7 +475,7 @@ function Index() {
 
 function RowLink({ to, children }: { to: "/channels" | "/movies"; children: string }) {
   return (
-    <Link to={to} className="inline-flex h-11 shrink-0 items-center gap-1 text-sm font-medium text-secondary-foreground transition-colors duration-200 hover:text-foreground">
+    <Link to={to} className="inline-flex h-11 shrink-0 items-center gap-1 text-sm font-medium text-brand-gold transition-colors duration-200 hover:text-brand-gold">
       {children} <ChevronRight className="size-4" />
     </Link>
   );

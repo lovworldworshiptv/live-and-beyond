@@ -1,6 +1,7 @@
 # Lettflix Roadmap
 
 ## Collections cards
+- [x] Match every collection poster to Africa Rising’s tilt and placement; change All channels and Browse all text to gold without moving the links.
 - [x] Modernize the published homepage Collections cards with title-matched editorial images, tilted posters, gold headings and graceful phone/tablet/desktop layouts; keep collection links and uploaded-cover priority unchanged.
 
 ## Gold section titles and actions
